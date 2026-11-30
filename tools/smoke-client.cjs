@@ -1,31 +1,43 @@
 /**
- * Local activation smoke test for the side-discussion client bundle.
+ * Headless activation smoke test for the side-discussion client bundle (2.3.x).
  *
- * This is not a visual preview. It loads the exact `client.js` through a fake
- * ModuleLoader, applies the plugin against small service doubles, and renders
- * the registered views with React's server renderer. It catches factory,
- * registration-shape, and render-time mistakes before a page reload is needed.
+ * Loads the real `client.js` through a fake ModuleLoader with a minimal React
+ * shim, applies the plugin against small service doubles, and asserts the
+ * activation surface a page reload would exercise: the declared services, the
+ * locale dictionaries, every slot registration and the sidebar tab type.
  *
- * Run with Electron-as-Node so React can be resolved from the installed DSH
- * modules inside app.asar:
+ * Deliberately render-free: the 2.3 launcher, composer takeover and handoff
+ * card are slot components that need the real host hooks and DOM, so their
+ * behaviour is covered by the live UI rather than by this script. The previous
+ * revision of this file asserted the pre-2.3 architecture (a `resources`
+ * provider and a `sidebarRightTabs` tab body), which no longer exists.
  *
- *   $env:ELECTRON_RUN_AS_NODE='1'
- *   & $env:DSH_NODE_EXECUTABLE tools\smoke-client.cjs
+ * Run with any Node 22+ (no Electron-as-Node needed):
+ *
+ *   node tools/smoke-client.cjs
  */
+'use strict';
+
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const Module = require('node:module');
-
-const nodeModules = path.dirname(path.dirname(process.env.DSH_INSTALL_DIR));
-const React = require(path.join(nodeModules, 'react'));
-const { renderToStaticMarkup } = require(path.join(nodeModules, 'react-dom/server'));
 
 let definition;
+
+/** Just enough React for module evaluation; nothing renders here. */
+const React = {
+  createElement: () => null,
+  Fragment: Symbol('react.fragment'),
+  useState: (value) => [value, () => {}],
+  useRef: (value) => ({ current: value }),
+  useEffect: () => {},
+  useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
+};
+
 global.window = {
   __ModuleLoader__: {
     load({ id, factory }) {
-      if (id !== '@local/dsh-side-discussion') throw new Error(`unexpected id ${id}`);
+      if (id !== '@local/dsh-side-discussion') throw new Error(`unexpected client id: ${id}`);
       definition = factory(() => React);
     },
   },
@@ -39,172 +51,145 @@ const assert = (condition, message) => {
   console.log(`ok - ${message}`);
 };
 
+const equal = (actual, expected, message) => {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`ASSERT: ${message} (expected ${e}, got ${a})`);
+  console.log(`ok - ${message}`);
+};
+
 assert(definition && typeof definition.apply === 'function', 'factory returns a plugin with apply');
-assert(Array.isArray(definition.inject), 'plugin declares services');
-assert(definition.inject.includes('resources'), 'declares resources service');
-assert(definition.inject.includes('sidebarRightTabs'), 'declares sidebarRightTabs service');
-assert(definition.inject.includes('sessions'), 'declares sessions service');
+equal(
+  definition.inject,
+  ['slots', 'locale', 'sessions', 'uiWorkspace', 'sidebarRight'],
+  'declares the 2.3 service set',
+);
 
-const dicts = {};
-const disposers = [];
-const tabTypes = [];
-const slotEntries = [];
-const resourceProviders = [];
 const effects = [];
+const slotEntries = [];
+const tabTypes = [];
+let localeRegistration = null;
 
-function createLocale() {
-  return {
-    register(ns, next) {
-      dicts[ns] = next;
-      return () => { delete dicts[ns]; };
+const ctx = {
+  locale: {
+    register(ns, dict) {
+      localeRegistration = { ns, dict };
+      return () => {};
     },
     bind(ns) {
+      const dict = localeRegistration && localeRegistration.ns === ns ? localeRegistration.dict.zh : {};
       return (key, vars) => {
-        const table = dicts[ns] || {};
-        let text = table[key] ?? key;
-        if (vars && typeof text === 'string') {
-          for (const [name, value] of Object.entries(vars)) {
-            text = text.replaceAll(`{${name}}`, String(value));
-          }
+        let text = dict[key] === undefined ? key : dict[key];
+        for (const [name, value] of Object.entries(vars || {})) {
+          text = text.replaceAll(`{${name}}`, String(value));
         }
         return text;
       };
     },
-  };
-}
-
-const ctx = {
-  locale: createLocale(),
+  },
   effect(fn, label) {
-    const dispose = fn();
-    effects.push({ label, dispose });
-    return dispose;
+    effects.push({ label, dispose: fn() });
+    return () => {};
   },
   inject(services, callback) {
-    callback({ resources: ctx.resources, sidebarRightTabs: ctx.sidebarRightTabs });
-  },
-  resources: {
-    register(provider) {
-      resourceProviders.push(provider);
-      return () => {};
-    },
-  },
-  sidebarRightTabs: {
-    register(definition) {
-      tabTypes.push(definition);
-      return () => {};
-    },
+    const scope = {};
+    for (const service of services) {
+      const value = ctx[service];
+      if (value === undefined) throw new Error(`service not provided: ${service}`);
+      scope[service] = value;
+    }
+    callback(scope);
   },
   slots: {
-    inject(key, callback) {
-      const dispose = callback();
-      return typeof dispose === 'function' ? dispose : () => {};
+    inject(_name, callback) {
+      return callback();
     },
     register(options, component) {
       slotEntries.push({ options, component });
       return () => {};
     },
   },
+  sidebarRight: {
+    openTabs: { getSnapshot: () => [] },
+    openResource() {},
+  },
   sessions: {
-    list: { getSnapshot: () => ({ ids: ['parent-1'], byId: { 'parent-1': { displayTitle: 'Parent session' } } }) },
-    fork: async () => 'child-1',
-    retain: () => ({ release: () => {}, ready: Promise.resolve({}) }),
+    list: { getSnapshot: () => ({ ids: [], byId: {} }) },
+    retain: () => ({ release() {}, ready: Promise.resolve({}) }),
+  },
+  uiWorkspace: { openSession() {} },
+  sidebarRightTabs: {
+    register(type) {
+      tabTypes.push(type);
+      return () => {};
+    },
   },
 };
 
 definition.apply(ctx);
 
-assert(tabTypes.length === 1, 'registers one tab type');
-const tabType = tabTypes[0];
-assert(tabType.id === '@local/dsh-side-discussion', 'tab type id is unique');
-assert(tabType.kind === 'side-discussion', 'tab kind is not better-sidebar sidechat');
-assert(tabType.patterns[0] === 'dsh-resource://side-discussion/**', 'resource pattern is owned');
-assert(tabType.guide.length === 1 && tabType.guide[0].id === 'new', 'guide entry is present');
-assert(typeof tabType.title('sidebar://side-discussion') === 'string', 'page title resolves');
-assert(typeof tabType.title('dsh-resource://side-discussion/session/child-1?parent=parent-1') === 'string', 'resource title resolves');
+assert(localeRegistration !== null && localeRegistration.ns === 'sideDiscussion', 'registers the sideDiscussion dictionaries');
+assert(typeof localeRegistration.dict.zh['tab.title'] === 'string', 'zh dictionary carries tab.title');
+assert(typeof localeRegistration.dict.en['tab.title'] === 'string', 'en dictionary carries tab.title');
+equal(effects.length, 12, 'activation registers twelve effects');
 
-assert(resourceProviders.length === 1 && resourceProviders[0].protocol === 'side-discussion', 'resource provider registered');
-assert(slotEntries.some(entry => entry.options.name === 'sidebar.right.pane.tab' && entry.options.key === tabType.id), 'tab body registered');
-assert(slotEntries.some(entry => entry.options.name === 'sidebar.right.pane.tab.title' && entry.options.key === tabType.id), 'tab title registered');
-assert(slotEntries.some(entry => entry.options.name === 'conversation.chat.assistant-actions' && entry.options.id === 'side-discussion-forward'), 'forward action registered');
-assert(slotEntries.some(entry => entry.options.name === 'shell.overlay' && entry.options.id === 'side-discussion-forward-dialog'), 'forward dialog registered');
+const spec = (name, id) => slotEntries.find((entry) => entry.options.name === name && entry.options.id === id);
 
-const tabBody = slotEntries.find(entry => entry.options.name === 'sidebar.right.pane.tab').component;
-const tabTitle = slotEntries.find(entry => entry.options.name === 'sidebar.right.pane.tab.title').component;
-const forwardAction = slotEntries.find(entry => entry.options.name === 'conversation.chat.assistant-actions').component;
-const forwardDialog = slotEntries.find(entry => entry.options.name === 'shell.overlay').component;
-
-const pageTab = {
-  contentId: 'sidebar://side-discussion',
-  kind: 'side-discussion',
-  navigation: { address: 'sidebar://side-discussion', params: undefined, revision: 1 },
-  signal: new AbortController().signal,
-  actions: { openResource: () => {}, openTab: () => {}, close: () => {} },
-};
-const resourceTab = {
-  ...pageTab,
-  contentId: 'dsh-resource://side-discussion/session/child-1?parent=parent-1',
-  navigation: { address: 'dsh-resource://side-discussion/session/child-1?parent=parent-1', params: undefined, revision: 1 },
-};
-
-function renderLauncher() {
-  const markup = renderToStaticMarkup(React.createElement(tabBody, {
-    sessionId: 'parent-1',
-    useTabInfo: () => ({ tab: pageTab, sidebar: { expanded: true }, panel: { id: 'pane-1', isFloating: false } }),
-    useSessions: (selector) => selector({ byId: { 'parent-1': { displayTitle: 'Parent session' } }, ids: ['parent-1'] }),
-    useSession: (selector) => selector({ blank: false }),
-    useResource: () => ({ status: 'none', value: undefined, failure: undefined }),
-  }));
-  assert(markup.includes('data-side-discussion-launcher'), 'launcher tab renders');
-  assert(markup.includes('Parent session'), 'launcher shows parent title');
+const ordered = [
+  ['conversation.composer.dock', 'side-discussion-entry', 2],
+  ['conversation.input.left', 'side-discussion-save', 30],
+  ['conversation.input.left', 'side-discussion-readonly', 28],
+  ['conversation.input.left', 'side-discussion-history', 29],
+  ['conversation.chat.assistant-actions', 'side-discussion-entry', 30],
+  ['conversation.chat.assistant-actions', 'side-discussion-forward', 40],
+  ['shell.overlay', 'side-discussion-forward-dialog', 100],
+];
+for (const [name, id, order] of ordered) {
+  const entry = spec(name, id);
+  assert(entry !== undefined, `${name} registers ${id}`);
+  equal(entry.options.order, order, `${id} keeps order ${order}`);
+  assert(typeof entry.component === 'function', `${id} carries a component`);
 }
 
-function renderChat() {
-  const markup = renderToStaticMarkup(React.createElement(tabBody, {
-    sessionId: 'parent-1',
-    useTabInfo: () => ({ tab: resourceTab, sidebar: { expanded: true }, panel: { id: 'pane-1', isFloating: false } }),
-    useSessions: (selector) => selector({ byId: {}, ids: [] }),
-    useSession: (selector) => selector({ blank: false }),
-    useResource: () => ({
-      status: 'live',
-      value: { address: { childId: 'child-1', parentId: 'parent-1' }, reference: { sessionId: 'child-1' } },
-      failure: undefined,
-    }),
-    SessionProvider: ({ children }) => React.createElement(React.Fragment, null, children),
-    renderSlot: (name) => name === 'sidebar.chat.conversation'
-      ? React.createElement('div', { 'data-fake-conversation': '' }, 'conversation')
-      : null,
-  }));
-  assert(markup.includes('data-fake-conversation'), 'resource tab hosts the conversation slot');
-}
+const composer = slotEntries.find(
+  (entry) => entry.options.name === 'conversation.composer' && typeof entry.options.select === 'function',
+);
+assert(composer !== undefined, 'conversation.composer takeover is registered');
+equal(composer.options.select(null), null, 'composer takeover ignores a null owner');
+assert(composer.options.select({ sessionId: 'unknown', kind: 'assistant' }) === null, 'composer takeover ignores foreign sessions');
 
-function renderTitle() {
-  const markup = renderToStaticMarkup(React.createElement(tabTitle, {
-    useTabInfo: () => ({ tab: pageTab }),
-    useSessions: (selector) => selector({ byId: {} }),
-  }));
-  assert(markup.includes('Temporary discussion') || markup.includes('临时讨论'), 'title renders a label');
-}
+const handoff = slotEntries.find(
+  (entry) => entry.options.name === 'conversation.chat.user.before' && typeof entry.options.select === 'function',
+);
+assert(handoff !== undefined, 'handoff card slot is registered');
+const handoffSource = { handoffId: 'h-1', handoffSource: 'plugin:dsh-side-discussion' };
+equal(
+  handoff.options.select({ kind: 'user', source: handoffSource }).source,
+  handoffSource,
+  'handoff select matches handoff user messages',
+);
+assert(
+  handoff.options.select({ kind: 'user', source: { handoffId: 'h-1', handoffSource: 'other' } }) === null,
+  'handoff select ignores foreign sources',
+);
 
-function renderForwardAction() {
-  const markup = renderToStaticMarkup(React.createElement(forwardAction, {
-    sessionId: 'child-1',
-    messageId: 'message-1',
-    useChat: (selector) => selector({ legacy: { nodes: [] } }),
-    useSessions: (selector) => selector({ byId: {} }),
-  }));
-  assert(markup === '', 'forward action hides outside a discussion');
-}
+const pane = slotEntries.find((entry) => entry.options.name === 'sidebar.right.pane.tab');
+assert(pane !== undefined && pane.options.key === '@local/dsh-side-discussion', 'launcher body is bound to the pane tab');
+assert(!slotEntries.some((entry) => entry.options.name === 'sidebar.right.pane.tab.title'), 'no legacy pane title slot');
+equal(slotEntries.length, 10, 'activation registers ten slots');
 
-function renderForwardDialog() {
-  const markup = renderToStaticMarkup(React.createElement(forwardDialog, {}));
-  assert(markup === '', 'forward dialog renders nothing without a request');
-}
+equal(tabTypes.length, 1, 'registers exactly one sidebar tab type');
+const tab = tabTypes[0];
+equal(tab.id, '@local/dsh-side-discussion', 'tab type id is namespaced');
+equal(tab.kind, 'side-discussion', 'tab kind is owned (not better-sidebar sidechat)');
+equal(tab.keepMounted, false, 'tab type stays unmounted when hidden');
+equal(typeof tab.title(), 'string', 'tab title resolves');
+equal(tab.guide.length, 1, 'tab guide carries one entry');
+equal(tab.guide[0].id, 'new', 'guide entry id is new');
+equal(tab.guide[0].order, 60, 'guide entry keeps order 60');
+assert(
+  typeof tab.guide[0].title() === 'string' && typeof tab.guide[0].description() === 'string',
+  'guide labels resolve',
+);
 
-renderLauncher();
-renderChat();
-renderTitle();
-renderForwardAction();
-renderForwardDialog();
-
-console.log('SMOKE OK');
+console.log('SMOKE OK (activation)');
