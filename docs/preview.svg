@@ -1,0 +1,59 @@
+<svg width="640" height="300" viewBox="0 0 640 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Main session window -->
+  <rect x="32" y="42" width="284" height="216" rx="14" fill="#FFFFFF" stroke="#CFD9EA"/>
+  <circle cx="56" cy="64" r="3" fill="#C7D0E2"/>
+  <circle cx="66" cy="64" r="3" fill="#D7DEEC"/>
+  <circle cx="76" cy="64" r="3" fill="#E5EAF3"/>
+  <rect x="56" y="84" width="152" height="9" rx="4.5" fill="#DCE2EE"/>
+  <rect x="56" y="100" width="112" height="9" rx="4.5" fill="#E9EDF5"/>
+  <rect x="168" y="126" width="132" height="24" rx="12" fill="#E7EEFC"/>
+  <rect x="56" y="166" width="172" height="9" rx="4.5" fill="#DFE5F0"/>
+  <rect x="56" y="182" width="134" height="9" rx="4.5" fill="#EBEFF7"/>
+  <rect x="50" y="216" width="250" height="26" rx="13" fill="#F6F8FC" stroke="#E2E7F2"/>
+  <circle cx="284" cy="229" r="8" fill="#3B6EF5"/>
+  <path d="M281 225.4 287.6 229 281 232.6Z" fill="#FFFFFF"/>
+
+  <!-- Launcher between the two panes -->
+  <circle cx="342" cy="96" r="20" fill="#3B6EF5" opacity="0.10"/>
+  <circle cx="342" cy="96" r="16" fill="#3B6EF5"/>
+  <rect x="336" y="91.5" width="12" height="8" rx="2.5" fill="#FFFFFF"/>
+  <path d="M339 99v3l3.5-3Z" fill="#FFFFFF"/>
+  <circle cx="339.5" cy="95.5" r="1" fill="#3B6EF5"/>
+  <circle cx="342" cy="95.5" r="1" fill="#3B6EF5"/>
+  <circle cx="344.5" cy="95.5" r="1" fill="#3B6EF5"/>
+
+  <!-- Handoff back to the main session -->
+  <path d="M368 222H336" stroke="#6E8EE6" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <path d="M329 222 336 217.5v9Z" fill="#6E8EE6"/>
+
+  <!-- Side chat panel -->
+  <rect x="368" y="32" width="240" height="236" rx="16" fill="#F8FAFF" stroke="#8FA9EE" stroke-width="1.4"/>
+  <path d="M384 32H592A16 16 0 0 1 608 48V70H368V48A16 16 0 0 1 384 32Z" fill="#EAF0FE"/>
+  <rect x="380" y="42" width="20" height="20" rx="6" fill="#3B6EF5"/>
+  <rect x="384.5" y="48" width="11" height="8" rx="2.5" fill="#FFFFFF"/>
+  <path d="M387.5 55.5v3l3.5-3Z" fill="#FFFFFF"/>
+  <rect x="408" y="46" width="72" height="7" rx="3.5" fill="#B9C9EE"/>
+  <rect x="408" y="58" width="46" height="5" rx="2.5" fill="#D3DEF4"/>
+
+  <!-- Read-only badge -->
+  <rect x="516" y="43" width="76" height="22" rx="11" fill="#FFFFFF" stroke="#D5DEF0"/>
+  <path d="M526 51v-1.5a3.5 3.5 0 0 1 7 0V51" stroke="#4F5F80" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="523" y="51" width="13" height="9" rx="2.5" fill="#4F5F80"/>
+  <rect x="542" y="51" width="42" height="6" rx="3" fill="#C9D4EA"/>
+
+  <!-- Inherited history, dimmed -->
+  <rect x="384" y="88" width="120" height="8" rx="4" fill="#DCE4F2"/>
+  <rect x="384" y="102" width="170" height="8" rx="4" fill="#E4EAF5"/>
+  <rect x="384" y="116" width="140" height="8" rx="4" fill="#DCE4F2"/>
+  <rect x="368" y="136" width="240" height="1" fill="#E3E9F5"/>
+
+  <!-- Side chat exchange -->
+  <rect x="466" y="152" width="118" height="24" rx="12" fill="#3B6EF5"/>
+  <rect x="384" y="190" width="172" height="9" rx="4.5" fill="#D3DCF0"/>
+  <rect x="384" y="206" width="128" height="9" rx="4.5" fill="#E4EAF5"/>
+
+  <!-- Side chat composer -->
+  <rect x="384" y="232" width="208" height="26" rx="13" fill="#FFFFFF" stroke="#DCE3F1"/>
+  <circle cx="576" cy="245" r="8" fill="#3B6EF5"/>
+  <path d="M573 241.4 579.6 245 573 248.6Z" fill="#FFFFFF"/>
+</svg>

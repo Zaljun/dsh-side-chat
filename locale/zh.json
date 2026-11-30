@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "侧边对话",
+    "description": "在主会话旁边开启一个隐藏的只读侧边对话。它继承完整会话（包含进行中的回合，冻结为 interrupted），保存为顶层会话后可编辑；确认后的回复可作为结构化 handoff 回传——「仅告知」不唤醒主会话，「继续/提问」才会。可与 Better Sidebar 共存。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

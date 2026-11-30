@@ -1,0 +1,1 @@
+![A side chat panel opened beside a main session: inherited history is dimmed at the top, a read-only lock badge sits in its header, and a dashed arrow carries the confirmed reply back to the main session](preview.svg)

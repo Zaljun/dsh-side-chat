@@ -1,0 +1,3 @@
+- insert:
+    - id: side-discussion
+      name: '@local/dsh-side-discussion'

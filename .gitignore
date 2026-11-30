@@ -1,0 +1,7 @@
+# build/release artifacts
+dist/
+# local imports and archives
+_import/
+*.rar
+# dependencies
+node_modules/
