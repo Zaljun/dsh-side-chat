@@ -64,7 +64,10 @@ managed-subagent path:
   parent preset, so an already-open side chat can continue after a DSH restart;
 - the client renders a custom composer for that thread: send, stop, save,
   read-only/edit toggle, history fold, model + reasoning-effort selectors, and
-  attachments (images/files through the Host attachment service);
+  attachments (images/files through the Host attachment service); attachments
+  can be dropped anywhere in the side chat pane (same `addFiles` path, 8-item
+  cap), and the send button uses the host's primary-button tokens so it stays
+  readable in both themes;
 - the child's durable title starts with `Side: `, which keeps Better Sidebar's
   auto-task detector from treating it as a new subagent; a 20-second tab-close
   fallback is also installed;

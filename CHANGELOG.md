@@ -9,13 +9,15 @@
 两者只校验 GenUI 规格或渲染进当前 side chat，不写工作区、不碰其他会话，属于
 回答输出面，现补入白名单。README / DESIGN 的 allowlist 说明同步。
 
-### 新增：composer 及整个侧边面板接受文件拖放
+### 新增：侧边对话面板任意位置接受文件拖放
 
-侧边面板（`[data-sidebar-right-panel]`）以 capture 方式监听
+监听挂在侧边对话自己的根节点（`[data-sidebar-chat]`，回退到
+`[data-sidebar-right-panel]`）上，以 capture 方式处理
 `dragenter/dragover/dragleave/drop`，拖到对话区或输入框都能收下附件：
 拖入时 composer 高亮并显示「松开以添加附件」，松开后复用既有 `addFiles`
 路径（同样受 8 个上限约束）。`dragleave` 按 `relatedTarget` 判断是否真的
-离开面板（进入子元素不闪）；`busy` / `fileBusy` 时忽略拖拽。
+离开（进入子元素不闪）；`busy` / `fileBusy` 时忽略拖拽。监听按 tab 隔离，
+主会话的拖拽不受影响。
 
 ### 调整：工具行控件统一为 24px / 6px / 11px + hover / focus-visible
 
@@ -28,9 +30,15 @@
 ### 修复：暗色主题下发送键 / 主按钮字色
 
 `.sd-sidechat-send` 与 `.sd-button-primary` 此前用 `--dsw-alias-brand-primary`
-当底色——该 token 在暗色主题下是近白色，字色又写死 `#fff`，于是白字白底。
-现改用宿主成对的 `--dsw-alias-button-primary-fill` +
-`--dsw-alias-label-primary-foreground`，与 DSH 自己的主按钮一致。
+当底色——该 token 是「品牌墨色」，暗色主题下为近白色，字色又写死 `#fff`，
+于是白字白底。第一次修复尝试的 `--dsw-alias-label-on-brand` 并不存在，回退仍
+是 `#fff`。现改用宿主成对的 `--dsw-alias-button-primary-fill` +
+`--dsw-alias-label-primary-foreground`，与 DSH 自己的主按钮完全一致：
+暗色为白底黑字，亮色为黑底白字。
+
+验证（用户实测，2026-12-02）：发送键在两种主题下均可读；拖拽只在侧边对话内
+生效、主会话不受影响；只读 / 历史 / 保存 / 模型 / 思考强度整行风格统一；
+白名单与三个 smoke 均通过。
 
 版本升至 **2.3.4**。
 

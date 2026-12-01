@@ -1,6 +1,6 @@
 # Side chat: next-step runtime options
 
-## Current state (2.3.2, Plan B implemented)
+## Current state (2.3.4, Plan B implemented)
 
 Plan B is now the default runtime for new side chats, and the user has verified
 the end-to-end UI:
@@ -67,6 +67,19 @@ with `deepseek-official/deepseek-flash` (`off/low/high/max`, default `high`) and
 inherited handoff row in a side chat, so neither the card nor the raw handoff
 body appears as local input; the main card is unchanged.
 
+2.3.3 fixes save after a page reload/DSH restart: when neither a live child nor
+the in-memory mirror exists, `save` reads the persisted child log through
+`sessionPersistence.open(childId, 'read')` instead of returning 409.
+
+2.3.4 finishes the UI pass: `validate_dsh_ui` / `render_ui` join the
+answer-surface allowlist; attachments can be dropped anywhere in the side chat
+pane (`[data-sidebar-chat]`), not only on the composer; the tool row uses one
+24px / 6px / 11px scale with hover/focus/disabled states; and the send button
+uses the host's paired `button-primary-fill` / `label-primary-foreground` tokens
+so it stays readable in both themes. User-verified on 2026-12-02 (send-key
+readability in dark/light, side-chat-only drop, unified controls); the smoke
+scripts and release check are green.
+
 The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Next (Phase 2 remainder)
@@ -76,6 +89,9 @@ The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
   the standard trigger pipeline is not justified. Revisit as 3.x if needed.
 - Optional: persist the edit opt-in, add a diff/plan confirmation, and tighten
   the model catalog fallback.
+- 2.3.4 closes the 2.3.x UI items (answer-surface allowlist, pane-wide
+  drag-and-drop, unified tool row, theme-paired button tokens); no open UI task
+  is left for 2.3.x.
 
 ## Historical: Level 2 handoff
 

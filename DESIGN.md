@@ -1,7 +1,7 @@
 # PLG-SideChat 插件设计文档
 
 - 版本：2.3.4
-- 日期：2026-12-01
+- 日期：2026-12-02
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
 - 相关文档：[README.md](README.md)、[PLAN.md](PLAN.md)
@@ -600,10 +600,21 @@ select: owner => owner.kind === 'user'
 
 - locale namespace：`sideDiscussion`，中英文字典在 `client.js` 内；
 - 视觉变量使用 DSH 主题 token（`--dsw-alias-*`），不写死颜色；
+- **背景与前景必须成对**：主按钮用
+  `--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`；
+  `--dsw-alias-brand-primary` 是品牌墨色（暗色下近白），只用于图标、描边、
+  focus ring 和叠在 layer 上的文字，不能当按钮底色配白字；
 - 图标：聊天+时钟的 `SideDiscussionIcon`、保存图标、历史图标、回传箭头；
 - 只读徽标 `sd-readonly-badge`：在子会话输入框左侧显示「只读」，可点击；
   点击后弹原生确认框，确认后切换为「可编辑」，再点关闭；保存为顶层会话仍是
   不受只读 guard 限制的逃生口；
+- composer 工具行统一 **24px 高 / 6px 圆角 / 11px 字号**（只读徽标、历史、
+  保存、模型 select、思考强度 select），并带 hover、`:focus-visible`、
+  disabled 态；模型 select 保留 layer-2 底，避免与 option 列表混淆；
+- composer 与整块侧边对话面板接受文件拖放：监听挂在 `[data-sidebar-chat]`
+  （回退 `[data-sidebar-right-panel]`）根节点上，capture 阶段处理
+  `dragenter/dragover/dragleave/drop`，拖入显示「松开以添加附件」高亮，松开
+  复用 `addFiles`（8 个上限）；按 tab 隔离，不影响主会话；
 - 样式类前缀 `sd-`，避免与宿主和其他插件冲突。
 
 ## 6. 关键流程
@@ -900,6 +911,16 @@ selection，UI 显示实际值。没有 reasoning 信息的模型不显示 effor
 Host 选中后 `agent.model.current()` 返回相同 provider/model/reasoningEffort。
 用户已在 sidechat UI 实测模型 + 思考强度下拉可用。
 
+**2.3.3 / 2.3.4 保存与 UI 修正**：2.3.3 让 `save` 在 live child 与内存镜像
+都缺失时读取持久日志（`sessionPersistence.open(childId, 'read')`），修掉刷新/
+重启后保存返回 409。2.3.4 把 `validate_dsh_ui` / `render_ui` 加入回答输出面
+白名单；composer 工具行统一 24px / 6px / 11px；发送键改用宿主成对的
+`--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`；
+拖拽监听从 composer 扩到 `[data-sidebar-chat]` 面板根节点。用户 2026-12-02
+实测：暗色白底黑字、亮色黑底白字，均可读；拖拽只在侧边对话内生效，主会话
+不受影响；工具行风格统一。`node --check`、smoke-client、smoke-save、
+smoke-routes、release-check 全绿。
+
 **2.2.2 又修复卡片出现后原始正文被当成用户输入显示的问题**：卡片挂载时给所在的
 Chat user 行加 `data-sd-handoff-row`，默认隐藏该行的 user content stack /
 `data-message-bubble` / action row；卡片提供「显示正文 / 隐藏正文」切换，仍可
@@ -968,7 +989,7 @@ Plan B 新线程的第二回合可继续；未保存的旧 managed 线程可能�
 | `index.js` | Host 插件：provider、seed、start/save/handoff 路由、镜像、firstOwnTurn、只读 tool guard |
 | `client.js` | Client 插件：入口、launcher、保存、只读徽标、历史折叠、回传对话框、handoff 卡片、任务 tab 清理 |
 | `package.json` | bundle 导出、client inject 声明 |
-| `CHANGELOG.md` | 2.0.0 重大版本变更记录（问题、根因、方案、验证） |
+| `CHANGELOG.md` | 2.3.x 变更记录（问题、根因、方案、验证） |
 | `cordis.patch.yml` | bundle patch，插入 `side-discussion` 行 |
 | `locale/en.json` | 插件市场显示信息（英文） |
 | `locale/zh.json` | 插件市场显示信息（中文） |
