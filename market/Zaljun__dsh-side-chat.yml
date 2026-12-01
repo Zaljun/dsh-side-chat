@@ -1,0 +1,6 @@
+url: https://github.com/Zaljun/dsh-side-chat
+name: Zaljun/dsh-side-chat
+category: session
+description:
+  en: A hidden, saveable side chat beside a DSH session, seeded from the session's full conversation.
+  zh: '在 DSH 会话旁开一个可隐藏、可保存的侧边对话，继承该会话的完整上下文。'

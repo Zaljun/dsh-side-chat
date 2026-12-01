@@ -37,7 +37,7 @@ const React = {
 global.window = {
   __ModuleLoader__: {
     load({ id, factory }) {
-      if (id !== '@local/dsh-side-discussion') throw new Error(`unexpected client id: ${id}`);
+      if (id !== '@j3s5i3/dsh-side-chat') throw new Error(`unexpected client id: ${id}`);
       definition = factory(() => React);
     },
   },
@@ -174,13 +174,13 @@ assert(
 );
 
 const pane = slotEntries.find((entry) => entry.options.name === 'sidebar.right.pane.tab');
-assert(pane !== undefined && pane.options.key === '@local/dsh-side-discussion', 'launcher body is bound to the pane tab');
+assert(pane !== undefined && pane.options.key === '@j3s5i3/dsh-side-chat', 'launcher body is bound to the pane tab');
 assert(!slotEntries.some((entry) => entry.options.name === 'sidebar.right.pane.tab.title'), 'no legacy pane title slot');
 equal(slotEntries.length, 10, 'activation registers ten slots');
 
 equal(tabTypes.length, 1, 'registers exactly one sidebar tab type');
 const tab = tabTypes[0];
-equal(tab.id, '@local/dsh-side-discussion', 'tab type id is namespaced');
+equal(tab.id, '@j3s5i3/dsh-side-chat', 'tab type id is namespaced');
 equal(tab.kind, 'side-discussion', 'tab kind is owned (not better-sidebar sidechat)');
 equal(tab.keepMounted, false, 'tab type stays unmounted when hidden');
 equal(typeof tab.title(), 'string', 'tab title resolves');

@@ -1,5 +1,13 @@
 # Changelog
 
+## 公开发布 — 2026-12-01
+
+- 首次公开发布：npm 包 `@j3s5i3/dsh-side-chat`，仓库
+  https://github.com/Zaljun/dsh-side-chat。
+- npm 裸名 `dsh-side-chat` 已被其他项目占用，因此使用 scoped 包名；
+  界面标题仍是「侧边对话 / Side chat」。
+- 功能与 2.3.2 一致，版本号沿用 2.3.2；许可证 MIT，署名 Zaljun。
+
 ## 2.3.2 — 2026-11-27
 
 ### 修复：side chat 继承历史里的 handoff 卡片消失后仍露出正文

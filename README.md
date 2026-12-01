@@ -7,6 +7,17 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 Version **2.3.2** uses the independent Plan B runtime; see
 [CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
 
+## Install
+
+Requires DSH Desktop **0.2.2-rc.5** or newer.
+
+- **Plugin market**: open Plugins and install **Side chat** (publisher
+  `Zaljun`) once the market entry is published.
+- **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
+  The unscoped name `dsh-side-chat` belongs to a different project.
+- **Local checkout**: add this repository as a bundle in a profile, e.g.
+  `link:<path-to-this-repo>`.
+
 ## Start
 
 Use the side-chat control on the latest assistant action row, immediately to
@@ -185,3 +196,7 @@ session**. The dialog contains your question (quoted), the reply, an
 See [DESIGN.md](DESIGN.md) for the current architecture,
 [PLAN.md](PLAN.md) for the runtime history and remaining tradeoffs, and
 [CHANGELOG.md](CHANGELOG.md) for the 2.0.0 change record.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

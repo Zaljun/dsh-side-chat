@@ -1,9 +1,31 @@
 {
-  "name": "@local/dsh-side-discussion",
+  "name": "@j3s5i3/dsh-side-chat",
   "version": "2.3.2",
-  "private": true,
-  "type": "module",
   "description": "A hidden, saveable side chat beside a DSH session, seeded from its full conversation.",
+  "license": "MIT",
+  "author": {
+    "name": "Zaljun",
+    "url": "https://github.com/Zaljun"
+  },
+  "homepage": "https://github.com/Zaljun/dsh-side-chat#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zaljun/dsh-side-chat.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Zaljun/dsh-side-chat/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "side-chat",
+    "sidebar"
+  ],
+  "type": "module",
+  "engines": {
+    "dsh": ">=0.2.2-rc.5"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -22,6 +44,9 @@
     "PLAN.md",
     "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

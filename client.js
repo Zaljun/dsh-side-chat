@@ -16,7 +16,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: '@local/dsh-side-discussion',
+  id: '@j3s5i3/dsh-side-chat',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
     /** Native page tab kind for the launcher. */
     const KIND = 'side-discussion';
     /** Native tab type / slot implementation id. */
-    const ID = '@local/dsh-side-discussion';
+    const ID = '@j3s5i3/dsh-side-chat';
     /** Assistant-message action cell id. */
     const ACTION_ID = 'side-discussion-forward';
     /** Frame overlay cell id. */

@@ -2,7 +2,7 @@
 
 - 版本：2.3.2
 - 日期：2026-11-27
-- 范围：`D:\DSH\DSH_WorkSpaces\PLG-SideChat` 当前实现
+- 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
 - 相关文档：[README.md](README.md)、[PLAN.md](PLAN.md)
 
@@ -114,7 +114,7 @@ Sidebar 或其他输入框控件争位置。
 ### 2.3 侧边栏 launcher
 
 - 页面类型 kind：`side-discussion`
-- tab type id：`@local/dsh-side-discussion`
+- tab type id：`@j3s5i3/dsh-side-chat`
 - 右栏 guide 入口：order 60，标题「侧边对话 / Side chat」
 - launcher body 注册在 `sidebar.right.pane.tab`，key 为 tab type id。
 - launcher 内包含：完整历史/可继续说明、运行中/空白提示、问题输入框、
@@ -445,7 +445,7 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 | `conversation.chat.assistant-actions` | `side-discussion-forward` | 40 | 子会话回复回传主会话 |
 | `shell.overlay` | `side-discussion-forward-dialog` | 100 | 回传确认对话框 |
 | `conversation.chat.user.before` | — | chain | 主会话中按 source 选择并渲染 handoff 卡片 |
-| `sidebar.right.pane.tab` | `@local/dsh-side-discussion` | — | launcher body |
+| `sidebar.right.pane.tab` | `@j3s5i3/dsh-side-chat` | — | launcher body |
 | `sidebarRightTabs` | kind `side-discussion` | — | 右栏 tab 类型、标题、guide |
 
 同一个 `side-discussion-entry` id 在两个不同槽位注册是允许的；`createEntry`
