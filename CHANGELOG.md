@@ -9,12 +9,13 @@
 两者只校验 GenUI 规格或渲染进当前 side chat，不写工作区、不碰其他会话，属于
 回答输出面，现补入白名单。README / DESIGN 的 allowlist 说明同步。
 
-### 新增：composer 拖拽附件
+### 新增：composer 及整个侧边面板接受文件拖放
 
-`.sd-sidechat-composer` 容器现在接受文件拖放：拖入时高亮并显示
-「松开以添加附件」，松开后复用既有 `addFiles` 路径（同样受 8 个上限约束）。
-`dragleave` 按 `relatedTarget` 判断是否真的离开容器（进入子元素不闪）；
-`busy` / `fileBusy` 时忽略拖拽。
+侧边面板（`[data-sidebar-right-panel]`）以 capture 方式监听
+`dragenter/dragover/dragleave/drop`，拖到对话区或输入框都能收下附件：
+拖入时 composer 高亮并显示「松开以添加附件」，松开后复用既有 `addFiles`
+路径（同样受 8 个上限约束）。`dragleave` 按 `relatedTarget` 判断是否真的
+离开面板（进入子元素不闪）；`busy` / `fileBusy` 时忽略拖拽。
 
 ### 调整：工具行控件统一为 24px / 6px / 11px + hover / focus-visible
 
@@ -26,9 +27,10 @@
 
 ### 修复：暗色主题下发送键 / 主按钮字色
 
-`.sd-sidechat-send` 与 `.sd-button-primary` 此前写死 `#fff` 或带 `#fff` 回退，
-暗色主题下 brand 底变浅时字色发灰。现统一改用宿主 `--dsw-alias-label-on-brand`
-token，不再回退。
+`.sd-sidechat-send` 与 `.sd-button-primary` 此前用 `--dsw-alias-brand-primary`
+当底色——该 token 在暗色主题下是近白色，字色又写死 `#fff`，于是白字白底。
+现改用宿主成对的 `--dsw-alias-button-primary-fill` +
+`--dsw-alias-label-primary-foreground`，与 DSH 自己的主按钮一致。
 
 版本升至 **2.3.4**。
 

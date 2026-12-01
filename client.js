@@ -604,7 +604,7 @@ window.__ModuleLoader__.load({
 .sd-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sd-hint { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-button { appearance: none; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; }
-.sd-button-primary { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-on-brand); }
+.sd-button-primary { background: var(--dsw-alias-button-primary-fill, #4f6ef7); color: var(--dsw-alias-label-primary-foreground, #fff); }
 .sd-button-primary:hover:not(:disabled) { filter: brightness(1.06); }
 .sd-button-ghost { background: transparent; color: var(--dsw-alias-label-secondary); }
 .sd-button-ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
@@ -638,7 +638,7 @@ window.__ModuleLoader__.load({
 .sd-sidechat-attachment-remove:hover { color: var(--dsw-alias-state-error-primary); }
 .sd-sidechat-input { box-sizing: border-box; flex: 1 1 auto; min-height: 36px; max-height: 160px; resize: vertical; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; outline: none; }
 .sd-sidechat-input:focus { border-color: var(--dsw-alias-brand-primary); }
-.sd-sidechat-send { appearance: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-on-brand); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.sd-sidechat-send { appearance: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--dsw-alias-button-primary-fill, #4f6ef7); color: var(--dsw-alias-label-primary-foreground, #fff); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .sd-sidechat-send:hover:not(:disabled) { filter: brightness(1.06); }
 .sd-sidechat-send:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .sd-sidechat-send:disabled { opacity: .5; cursor: default; }
@@ -1006,8 +1006,10 @@ window.__ModuleLoader__.load({
         const [attachments, setAttachments] = useState([]);
         const [fileBusy, setFileBusy] = useState(false);
         const [dragging, setDragging] = useState(false);
-        const dragDepth = useRef(0);
+        const composerRef = useRef(null);
         const fileInputRef = useRef(null);
+        const addFilesRef = useRef(null);
+        const dragStateRef = useRef({ busy: false, fileBusy: false, enabled: true });
         const running = useSession((state) => state.running);
         useEffect(() => {
           let cancelled = false;
@@ -1170,44 +1172,67 @@ window.__ModuleLoader__.load({
             ? [...types].includes('Files')
             : true;
         };
-        const endDrag = () => {
-          dragDepth.current = 0;
-          setDragging(false);
-        };
+        useEffect(() => {
+          addFilesRef.current = addFiles;
+          dragStateRef.current = { busy, fileBusy, enabled: !busy && !fileBusy };
+        });
+        useEffect(() => {
+          const composer = composerRef.current;
+          if (composer === null) return undefined;
+          // Accept drops anywhere in this side chat's own pane, not just on
+          // the small composer box. Capture on the pane root so the host's
+          // own file-drag shield cannot swallow the event first; scoping to
+          // [data-sidebar-chat] keeps other sidebar tabs out of it.
+          const panel = composer.closest('[data-sidebar-chat]')
+            ?? composer.closest('[data-sidebar-right-panel]')
+            ?? composer;
+          const onDragEnter = (event) => {
+            if (!dragStateRef.current.enabled || !dragFiles(event)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setDragging(true);
+          };
+          const onDragOver = (event) => {
+            if (!dragStateRef.current.enabled || !dragFiles(event)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+          };
+          const onDragLeave = (event) => {
+            // A related target still inside the panel means the pointer only
+            // moved between children; a real exit ends the highlight.
+            if (event.relatedTarget instanceof Node && panel.contains(event.relatedTarget)) return;
+            setDragging(false);
+          };
+          const onDrop = (event) => {
+            const files = event.dataTransfer?.files;
+            setDragging(false);
+            if (files === undefined || files === null || files.length === 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (dragStateRef.current.enabled) void addFilesRef.current(files);
+          };
+          const onDragEnd = () => {
+            setDragging(false);
+          };
+          panel.addEventListener('dragenter', onDragEnter, true);
+          panel.addEventListener('dragover', onDragOver, true);
+          panel.addEventListener('dragleave', onDragLeave, true);
+          panel.addEventListener('drop', onDrop, true);
+          panel.addEventListener('dragend', onDragEnd, true);
+          return () => {
+            panel.removeEventListener('dragenter', onDragEnter, true);
+            panel.removeEventListener('dragover', onDragOver, true);
+            panel.removeEventListener('dragleave', onDragLeave, true);
+            panel.removeEventListener('drop', onDrop, true);
+            panel.removeEventListener('dragend', onDragEnd, true);
+          };
+        }, []);
         return h('div', {
+          ref: composerRef,
           className: 'sd-sidechat-composer',
           'data-side-discussion-composer': '',
           'data-sd-dragging': dragging ? '' : undefined,
-          onDragEnter: (event) => {
-            if (busy || fileBusy || !dragFiles(event)) return;
-            event.preventDefault();
-            event.stopPropagation();
-            dragDepth.current += 1;
-            setDragging(true);
-          },
-          onDragOver: (event) => {
-            if (busy || fileBusy || !dragFiles(event)) return;
-            event.preventDefault();
-            event.stopPropagation();
-            event.dataTransfer.dropEffect = 'copy';
-          },
-          onDragLeave: (event) => {
-            if (!dragging) return;
-            event.stopPropagation();
-            // Only a leave that exits the composer (relatedTarget outside)
-            // ends the highlight; entering a child element also fires
-            // dragleave on the parent and must not flicker.
-            if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-            dragDepth.current = Math.max(0, dragDepth.current - 1);
-            if (dragDepth.current === 0) setDragging(false);
-          },
-          onDrop: (event) => {
-            if (!dragging) return;
-            event.preventDefault();
-            event.stopPropagation();
-            endDrag();
-            void addFiles(event.dataTransfer?.files);
-          },
         },
           h(Styles),
           h('div', { className: 'sd-sidechat-input-row' },
