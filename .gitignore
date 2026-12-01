@@ -5,3 +5,6 @@ _import/
 *.rar
 # dependencies
 node_modules/
+# local DSH source extracts and tool caches
+.work/
+.tmp/

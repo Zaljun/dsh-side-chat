@@ -1,7 +1,7 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.3.2
-- 日期：2026-11-27
+- 版本：2.3.4
+- 日期：2026-12-01
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
 - 相关文档：[README.md](README.md)、[PLAN.md](PLAN.md)
@@ -240,7 +240,10 @@ Provider：`SideDiscussionProvider`
 - 监听器存入 `childListeners`，插件卸载时统一释放。
 
 镜像的目的：托管激活在首轮结束后可能被回收，之后 `agents.get` 拿不到
-子会话，但保存仍需要完整日志。镜像只存在 Host 内存，进程重启即丢失。
+子会话，但保存仍需要完整日志。镜像只存在 Host 内存，进程重启即丢失；因此
+`save` 还有第二层回退：live child 与内存镜像都没有时，通过
+`sessionPersistence.open(childId, 'read')` 读取持久 Session 日志与 header。
+读句柄不恢复 Agent、不依赖父会话或 preset 可解析，也不改变子会话。
 
 ### 4.5 Save 路由
 
@@ -255,7 +258,9 @@ Provider：`SideDiscussionProvider`
 流程：
 
 1. 优先使用 live child 的 `session.snapshotEvents()`；否则使用内存镜像；
-   两者都没有返回 409 `child-unavailable`。
+   两者都没有时，通过 `sessionPersistence.open(childSessionId, 'read')`
+   读取持久日志，header 与 events 都取自该句柄；仍无日志返回 409
+   `child-unavailable`。
 2. 空日志返回 409 `child-empty`。
 3. `buildSeed(events)` 得到平衡 seed。
 4. 解析 `header.agentPreset`，准备 preset mount。
@@ -379,7 +384,9 @@ guard 强制只读。真实只读 child 已成功 `read package.json`，guard �
 `READ_ONLY_TOOLS` 允许：read / grep / glob / web_search / web_fetch /
 read_image / session_search / session_trace / session_event_* / skill /
 ask_user_question / list_agents / list_subagent_models / job_list /
-job_output / load_workspace_dependencies / get_goal / cordis_inspect_*。
+job_output / load_workspace_dependencies / get_goal / cordis_inspect_* /
+validate_dsh_ui / render_ui（后两者是回答输出面：只校验 GenUI 规格或把卡片
+渲染进当前 side chat，不写工作区、不碰其他会话）。
 
 明确禁止（未在 allowlist 中）：edit / write / apply_patch / bash / terminal_* /
 send_message / subagent* / workflow / schedule_* / team_task_* / todo_write /
@@ -676,7 +683,7 @@ sequenceDiagram
 | 数据 | 位置 | 生命周期 |
 | --- | --- | --- |
 | child→parent / firstOwnTurn | 浏览器 localStorage | 跨页面刷新；最多 100 条 |
-| 子会话日志镜像 | Host 内存 `childSnapshots` | 插件/Host 进程生命周期 |
+| 子会话日志镜像 | Host 内存 `childSnapshots` | 插件/Host 进程生命周期；save 会回退到持久 Session 日志 |
 | 保存后的会话 | DSH session store | 持久化；普通顶层会话 |
 | handoff user/message | 主会话 session log | 持久化；source 携带 handoffId/intent/summary/child/parent |
 | handoff 卡片交互状态 | 浏览器内存 | 页面生命周期（是否已继续、错误） |
@@ -684,12 +691,13 @@ sequenceDiagram
 | 回传基线 | 浏览器内存 | 页面生命周期 |
 | 历史展开状态 | 浏览器内存 | 页面生命周期，默认折叠 |
 
-保存依赖镜像，因此：
+保存优先 live child 与内存镜像；两者都没有时，Host 直接读 DSH 持久 Session
+日志（`sessionPersistence.open(childId, 'read')`）。因此：
 
-- 页面刷新不丢 Host 镜像（Host 进程还在）；
-- DSH 进程重启会丢镜像；如果托管子会话没有被持久化，保存会返回
+- 页面刷新、DSH 重启后，已持久化的侧边对话仍可保存，历史完整；
+- 只有子会话从未持久化（例如托管激活被回收且没有落盘）时，保存才返回
   `child-unavailable`；
-- 需要保留的侧边对话应在重启前保存。
+- 读取失败只 warn 并回退到原 409，不会阻断或改变子会话。
 
 ## 8. 兼容性
 
@@ -738,7 +746,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 托管激活首轮后可能被回收 | 同一隐藏线程继续对话受限 | 先保存为顶层会话；或按 PLAN.md 做自定义运行时 |
 | 隐藏线程继续对话会自动投递 `subagent-settled` | 主会话收到 child 完成通知并可能被唤醒，违反“不自动回传” | 首轮后保存为顶层会话；或自定义运行时/composer 阻断 parent delivery |
-| 镜像在 Host 内存 | 进程重启后无法保存未持久化的子会话 | 重启前保存 |
+| 镜像在 Host 内存 | 进程重启后镜像丢失 | save 回退到持久 Session 日志；仍无日志才报 `child-unavailable` |
 | 历史折叠依赖 `data-chat-turn` | DSH 升级后选择器可能失效 | 升级时检查 Chat 分组标记 |
 | 自动任务 tab 事后关闭 | 可能短暂闪动 | 关闭 Better Sidebar 对应设置 |
 | 入口只在最新回复动作行 | 运行中看不到入口移动；滚到很旧历史时可能回到 dock 兜底 | 设计如此；空白会话走 dock 兜底 |

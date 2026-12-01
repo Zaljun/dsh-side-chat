@@ -1,5 +1,65 @@
 # Changelog
 
+## 2.3.4 — 2026-12-02
+
+### 变更：只读白名单补入 `validate_dsh_ui` / `render_ui`
+
+侧边对话此前会把这两个工具当作写入工具拦下（它们与 `pwsh`、`edit` 一样不在
+`READ_ONLY_TOOLS` 里），导致子会话无法在回答里输出 dsh-ui 围栏或工具行卡片。
+两者只校验 GenUI 规格或渲染进当前 side chat，不写工作区、不碰其他会话，属于
+回答输出面，现补入白名单。README / DESIGN 的 allowlist 说明同步。
+
+### 新增：composer 拖拽附件
+
+`.sd-sidechat-composer` 容器现在接受文件拖放：拖入时高亮并显示
+「松开以添加附件」，松开后复用既有 `addFiles` 路径（同样受 8 个上限约束）。
+`dragleave` 按 `relatedTarget` 判断是否真的离开容器（进入子元素不闪）；
+`busy` / `fileBusy` 时忽略拖拽。
+
+### 调整：工具行控件统一为 24px / 6px / 11px + hover / focus-visible
+
+- 只读徽标：22px / 999px / 10px → 24px / 6px / 11px，补 hover（layer-2 底 +
+  primary 字色）、`:focus-visible`、disabled .55；
+- 模型 / 强度 select：22px / 5px / 10px → 24px / 6px / 11px，补 hover 边框、
+  `:focus-visible`、disabled .55；保留 layer-2 底色（不与 option 列表打架）；
+- 历史 / 保存按钮此前已是该尺寸，整条 tools 行现在一致。
+
+### 修复：暗色主题下发送键 / 主按钮字色
+
+`.sd-sidechat-send` 与 `.sd-button-primary` 此前写死 `#fff` 或带 `#fff` 回退，
+暗色主题下 brand 底变浅时字色发灰。现统一改用宿主 `--dsw-alias-label-on-brand`
+token，不再回退。
+
+版本升至 **2.3.4**。
+
+## 2.3.3 — 2026-12-01
+
+### 修复：side chat 有持久历史却保存失败（no readable history）
+
+用户报告：side chat 有完整对话历史，但点保存返回 409
+`the side discussion has no readable history to save`。
+
+根因：`save` 只认 live child 与 Host 内存镜像 `childSnapshots`；页面刷新或
+DSH 重启后两者都没有，而子会话日志其实仍在
+`~/.dsh/sessions/<workspace>/session-<id>/session.v4.jsonl.zstd`。插件从未
+读取这份持久日志，于是把“可读的历史”误判成“没有历史”。
+
+修复：
+
+- 新增 `readStoredChild(childId)`：live child 与内存镜像都缺失时，用
+  `sessionPersistence.open(childId, 'read')` 打开只读句柄，同时取
+  `handle.header` 与完整 events；读取失败只 warn；
+- `save` 的 409 分支先走持久日志，仍无日志才保持原 `child-unavailable`；
+- 不恢复/不写子 Agent，不改变子会话，保存后的顶层会话语义与之前一致。
+
+测试：
+
+- 新增 `tools/smoke-save.cjs`：冷 child + 持久日志保存、live 优先、缺失日志
+  409、空日志 409、warn 行为；
+- `tools/smoke-client.cjs` 全绿。
+
+版本升至 **2.3.3**。
+
 ## 公开发布 — 2026-12-01
 
 - 首次公开发布：npm 包 `@j3s5i3/dsh-side-chat`，仓库

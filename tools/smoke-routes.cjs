@@ -1,0 +1,210 @@
+/**
+ * Host-side contract smoke for the JSON route boundary.
+ *
+ * Covers the part of `/side-discussion/api` that must not regress when the
+ * handlers change: auth rejection, method handling, unknown methods, bad JSON,
+ * the body limit, and the documented RouteError status/code pairs.
+ *
+ * Run with any Node 22+:
+ *
+ *   node tools/smoke-routes.cjs
+ */
+'use strict';
+
+const { EventEmitter } = require('node:events');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const assert = (condition, message) => {
+  if (!condition) throw new Error(`ASSERT: ${message}`);
+  console.log(`ok - ${message}`);
+};
+
+const equal = (actual, expected, message) => {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`ASSERT: ${message} (expected ${e}, got ${a})`);
+  console.log(`ok - ${message}`);
+};
+
+const PREFIX = '/side-discussion/api';
+
+function fakeRequest({ method = 'POST', url = `${PREFIX}/save`, body, raw, tooLarge = false }) {
+  const req = new EventEmitter();
+  req.method = method;
+  req.url = url;
+  req.headers = {};
+  req.destroyed = false;
+  req.destroy = () => {
+    req.destroyed = true;
+  };
+  process.nextTick(() => {
+    if (tooLarge) {
+      req.emit('data', Buffer.alloc(16 * 1024 * 1024 + 1, 0x20));
+      return;
+    }
+    if (raw !== undefined) req.emit('data', Buffer.from(raw, 'utf8'));
+    else if (body !== undefined) req.emit('data', Buffer.from(JSON.stringify(body), 'utf8'));
+    req.emit('end');
+  });
+  return req;
+}
+
+function fakeResponse() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: '',
+    setHeader(name, value) {
+      this.headers[name.toLowerCase()] = value;
+    },
+    end(chunk) {
+      this.body = chunk;
+    },
+  };
+}
+
+async function main() {
+  let registration;
+  let rejection;
+  const warnings = [];
+
+  const ctx = {
+    get: () => undefined,
+    effect: (fn) => {
+      fn();
+      return () => {};
+    },
+    logger: { warn: (...parts) => warnings.push(parts.join(' ')) },
+    tools: { guard: () => () => {}, restrict: () => () => {} },
+    subagents: { registerProvider: () => () => {} },
+    webServer: {
+      register(options) {
+        registration = options;
+        return () => {};
+      },
+    },
+    connection: { requestRejection: () => rejection },
+  };
+
+  const { apply } = await import(pathToFileURL(path.join(__dirname, '..', 'index.js')).href);
+  apply(ctx);
+  equal(registration.kind, 'prefix', 'route registers a prefix handler');
+  equal(registration.path, PREFIX, 'route registers the documented prefix');
+  const route = registration.handler;
+
+  const call = async (options) => {
+    const res = fakeResponse();
+    await route(fakeRequest(options), res);
+    const value = res.body === '' ? undefined : JSON.parse(res.body);
+    return { status: res.statusCode, value, headers: res.headers };
+  };
+
+  // --- transport boundary -------------------------------------------------
+  const get = await call({ method: 'GET', url: `${PREFIX}/save` });
+  equal(get.status, 405, 'GET is rejected with 405');
+  equal(get.value.error.code, 'method-error', 'GET carries method-error');
+  equal(get.headers['cache-control'], 'no-store', 'error responses are not cached');
+  equal(get.headers['content-type'], 'application/json; charset=utf-8', 'responses are JSON');
+
+  const unknown = await call({ url: `${PREFIX}/nope`, body: {} });
+  equal(unknown.status, 404, 'unknown method is a 404');
+  equal(unknown.value.error.code, 'not-found', 'unknown method carries not-found');
+
+  const emptyMethod = await call({ url: `${PREFIX}/`, body: {} });
+  equal(emptyMethod.status, 404, 'empty method is a 404');
+
+  const nested = await call({ url: `${PREFIX}/save/extra`, body: {} });
+  equal(nested.status, 404, 'nested path is a 404');
+
+  const traversal = await call({ url: `${PREFIX}/../save`, body: {} });
+  equal(traversal.status, 404, 'a normalized traversal path is a 404');
+
+  rejection = { code: 'forbidden' };
+  const forbidden = await call({ url: `${PREFIX}/nope`, body: {} });
+  equal(forbidden.status, 403, 'rejected requests are forbidden before routing');
+  equal(forbidden.value.error.code, 'forbidden', 'forbidden carries its code');
+  rejection = undefined;
+
+  const badJson = await call({ url: `${PREFIX}/save`, raw: '{' });
+  equal(badJson.status, 400, 'invalid JSON is a 400');
+  equal(badJson.value.error.code, 'bad-json', 'invalid JSON carries bad-json');
+
+  const nullBody = await call({ url: `${PREFIX}/save`, raw: 'null' });
+  equal(nullBody.status, 400, 'JSON null body is a 400');
+  equal(nullBody.value.error.code, 'bad-request', 'null body carries bad-request');
+
+  const tooLarge = await call({ url: `${PREFIX}/save`, tooLarge: true });
+  equal(tooLarge.status, 413, 'body over 16 MiB is a 413');
+  equal(tooLarge.value.error.code, 'too-large', 'oversized body carries too-large');
+
+  // --- handler contract ---------------------------------------------------
+  const missingField = await call({ url: `${PREFIX}/save`, body: {} });
+  equal(missingField.status, 400, 'save without childSessionId is a 400');
+  equal(missingField.value.error.code, 'bad-request', 'missing field carries bad-request');
+  assert(
+    missingField.value.error.message.includes('childSessionId'),
+    'missing-field message names the field',
+  );
+
+  const noHistory = await call({
+    url: `${PREFIX}/save`,
+    body: { childSessionId: 'session-missing', parentSessionId: 'session-parent' },
+  });
+  equal(noHistory.status, 409, 'save without live, mirror, or stored log is a 409');
+  equal(noHistory.value.error.code, 'child-unavailable', 'no-history save keeps child-unavailable');
+
+  const emptyPrompt = await call({
+    url: `${PREFIX}/prompt`,
+    body: { childSessionId: 'session-child', parentSessionId: 'session-parent', text: '   ' },
+  });
+  equal(emptyPrompt.status, 400, 'an empty prompt is a 400');
+  equal(emptyPrompt.value.error.code, 'empty-prompt', 'empty prompt carries empty-prompt');
+
+  const noConfirm = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      content: 'summary',
+    },
+  });
+  equal(noConfirm.status, 400, 'handoff without confirmed is a 400');
+  equal(noConfirm.value.error.code, 'confirmation-required', 'handoff requires confirmation');
+
+  const badIntent = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      content: 'summary',
+      intent: 'bogus',
+      confirmed: true,
+    },
+  });
+  equal(badIntent.status, 400, 'unknown handoff intent is a 400');
+  equal(badIntent.value.error.code, 'bad-intent', 'unknown intent carries bad-intent');
+
+  const parentGone = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      content: 'summary',
+      intent: 'inform',
+      confirmed: true,
+    },
+  });
+  equal(parentGone.status, 409, 'handoff without a live parent is a 409');
+  equal(parentGone.value.error.code, 'parent-unavailable', 'dead parent carries parent-unavailable');
+
+  const routeWarnings = warnings.filter((line) => line.includes('side-discussion:'));
+  assert(routeWarnings.length >= 4, 'handler failures are logged once by the route');
+
+  console.log('SMOKE OK (route boundary)');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

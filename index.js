@@ -237,6 +237,10 @@ const READ_ONLY_TOOLS = new Set([
   'cordis_inspect_list',
   'cordis_inspect_query',
   'cordis_inspect_self',
+  // Answer-surface tools: validating a GenUI spec and rendering it into the
+  // current side chat are conversation output, not a workspace mutation.
+  'validate_dsh_ui',
+  'render_ui',
 ])
 
 const READ_ONLY_REASON = 'The side chat is read-only by Host policy: editing, writing files, running commands/terminals, spawning agents or workflows, changing schedules/tasks/goals, and sending messages to other sessions are disabled. Answer the question or propose a plan/diff. The user can save this thread as a top-level session to edit, or ask the main session.'
@@ -839,6 +843,35 @@ export function apply(ctx) {
     childListeners.set(agent.id, dispose)
   }
 
+  /**
+   * Read a stored child's header and durable log when no live agent or mirror
+   * exists. This is the page-reload/restart path: the child tab keeps its id
+   * in localStorage and the history is still on disk, but nothing in this
+   * process holds the Agent.
+   */
+  async function readStoredChild(childSessionId) {
+    const persistence = ctx.get('sessionPersistence')
+    if (typeof persistence?.open !== 'function') return undefined
+    let handle
+    try {
+      handle = await persistence.open(childSessionId, 'read')
+      const { events } = await handle.read()
+      if (!Array.isArray(events)) return undefined
+      return { header: handle.header, events: [...events] }
+    } catch (error) {
+      ctx.logger?.warn?.(`side-discussion: could not read the stored child log: ${String(error)}`)
+      return undefined
+    } finally {
+      if (handle !== undefined) {
+        try {
+          await handle.close()
+        } catch {
+          // A read handle owns no lease; a failed close only leaks a cursor.
+        }
+      }
+    }
+  }
+
   /** Find the live Agent for a session, resuming an ordinary one when needed. */
   async function liveAgent(sessionId) {
     const agents = ctx.get('agents')
@@ -918,7 +951,12 @@ export function apply(ctx) {
       header = snapshot.header
       events = snapshot.events
     } else {
-      throw new RouteError(409, 'child-unavailable', 'the side discussion has no readable history to save')
+      const stored = await readStoredChild(childSessionId)
+      if (stored === undefined) {
+        throw new RouteError(409, 'child-unavailable', 'the side discussion has no readable history to save')
+      }
+      header = stored.header
+      events = stored.events
     }
     if (!Array.isArray(events) || events.length === 0) {
       throw new RouteError(409, 'child-empty', 'the side discussion has no history to save')

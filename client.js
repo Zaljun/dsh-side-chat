@@ -87,6 +87,7 @@ window.__ModuleLoader__.load({
       'composer.effort': '思考强度',
       'composer.attach': '添加附件',
       'composer.attachFailed': '附件读取失败。',
+      'composer.dropHint': '松开以添加附件',
       'composer.remove': '移除',
       'composer.note': '模型可切换 · 编辑权限见徽标',
       'save.action': '保存为顶层会话',
@@ -174,6 +175,7 @@ window.__ModuleLoader__.load({
       'composer.effort': 'Reasoning',
       'composer.attach': 'Attach files',
       'composer.attachFailed': 'Could not read the attachment.',
+      'composer.dropHint': 'Drop to attach',
       'composer.remove': 'Remove',
       'composer.note': 'Model switchable · permission in the badge',
       'save.action': 'Save as top-level session',
@@ -602,7 +604,7 @@ window.__ModuleLoader__.load({
 .sd-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sd-hint { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-button { appearance: none; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; }
-.sd-button-primary { background: var(--dsw-alias-brand-primary); color: #fff; }
+.sd-button-primary { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-on-brand); }
 .sd-button-primary:hover:not(:disabled) { filter: brightness(1.06); }
 .sd-button-ghost { background: transparent; color: var(--dsw-alias-label-secondary); }
 .sd-button-ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
@@ -615,11 +617,16 @@ window.__ModuleLoader__.load({
 .sd-action:focus-visible, .sd-tool:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
 .sd-tool:disabled { opacity: .5; cursor: default; }
 .sd-tool-inline { margin-right: 2px; }
-.sd-readonly-badge { appearance: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 10px; line-height: 1; white-space: nowrap; cursor: pointer; }
-.sd-readonly-badge:disabled { opacity: .6; cursor: default; }
+.sd-readonly-badge { appearance: none; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--dsw-alias-border-l1); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1; white-space: nowrap; cursor: pointer; }
+.sd-readonly-badge:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.sd-readonly-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.sd-readonly-badge:disabled { opacity: .55; cursor: default; }
 .sd-readonly-badge-editable { color: var(--dsw-alias-state-success-primary, #2f9e44); border-color: var(--dsw-alias-state-success-primary, #2f9e44); }
+.sd-readonly-badge-editable:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-state-success-primary, #2f9e44); }
 .sd-readonly-error { font-size: 10px; color: var(--dsw-alias-state-error-primary); }
 .sd-sidechat-composer { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); }
+.sd-sidechat-composer[data-sd-dragging] { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-2); }
+.sd-sidechat-drop-hint { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-brand-primary); }
 .sd-sidechat-input-row { display: flex; gap: 8px; align-items: flex-end; }
 .sd-sidechat-attach { appearance: none; flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
 .sd-sidechat-attach:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
@@ -631,13 +638,18 @@ window.__ModuleLoader__.load({
 .sd-sidechat-attachment-remove:hover { color: var(--dsw-alias-state-error-primary); }
 .sd-sidechat-input { box-sizing: border-box; flex: 1 1 auto; min-height: 36px; max-height: 160px; resize: vertical; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; outline: none; }
 .sd-sidechat-input:focus { border-color: var(--dsw-alias-brand-primary); }
-.sd-sidechat-send { appearance: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-on-brand, #fff); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.sd-sidechat-send { appearance: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-on-brand); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.sd-sidechat-send:hover:not(:disabled) { filter: brightness(1.06); }
+.sd-sidechat-send:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .sd-sidechat-send:disabled { opacity: .5; cursor: default; }
 .sd-sidechat-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sd-sidechat-stop { appearance: none; height: 24px; padding: 0 9px; border: 1px solid var(--dsw-alias-state-error-primary); border-radius: 6px; background: transparent; color: var(--dsw-alias-state-error-primary); font: inherit; font-size: 11px; cursor: pointer; }
 .sd-sidechat-note { margin-left: auto; font-size: 10px; line-height: 1.3; color: var(--dsw-alias-label-secondary); }
-.sd-sidechat-model { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--dsw-alias-label-secondary); }
-.sd-sidechat-model select { height: 22px; max-width: 170px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 5px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 10px; padding: 0 4px; outline: none; }
+.sd-sidechat-model { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.sd-sidechat-model select { height: 24px; max-width: 170px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; padding: 0 6px; outline: none; }
+.sd-sidechat-model select:hover:not(:disabled) { border-color: var(--dsw-alias-label-secondary); }
+.sd-sidechat-model select:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.sd-sidechat-model select:disabled { opacity: .55; cursor: default; }
 .sd-sidechat-error { margin: 0; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-state-error-primary); }
 .sd-tool-failed { color: var(--dsw-alias-state-error-primary); }
 .sd-save-button { appearance: none; border: 1px solid var(--dsw-alias-border-l1); background: transparent; color: var(--dsw-alias-label-secondary); height: 24px; border-radius: 6px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; line-height: 1; cursor: pointer; white-space: nowrap; }
@@ -993,6 +1005,8 @@ window.__ModuleLoader__.load({
         const [modelBusy, setModelBusy] = useState(false);
         const [attachments, setAttachments] = useState([]);
         const [fileBusy, setFileBusy] = useState(false);
+        const [dragging, setDragging] = useState(false);
+        const dragDepth = useRef(0);
         const fileInputRef = useRef(null);
         const running = useSession((state) => state.running);
         useEffect(() => {
@@ -1150,7 +1164,51 @@ window.__ModuleLoader__.load({
             setError(tt('composer.failed'));
           }
         };
-        return h('div', { className: 'sd-sidechat-composer', 'data-side-discussion-composer': '' },
+        const dragFiles = (event) => {
+          const types = event.dataTransfer?.types;
+          return Array.isArray(types) || (types && typeof types.includes === 'function')
+            ? [...types].includes('Files')
+            : true;
+        };
+        const endDrag = () => {
+          dragDepth.current = 0;
+          setDragging(false);
+        };
+        return h('div', {
+          className: 'sd-sidechat-composer',
+          'data-side-discussion-composer': '',
+          'data-sd-dragging': dragging ? '' : undefined,
+          onDragEnter: (event) => {
+            if (busy || fileBusy || !dragFiles(event)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            dragDepth.current += 1;
+            setDragging(true);
+          },
+          onDragOver: (event) => {
+            if (busy || fileBusy || !dragFiles(event)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.dataTransfer.dropEffect = 'copy';
+          },
+          onDragLeave: (event) => {
+            if (!dragging) return;
+            event.stopPropagation();
+            // Only a leave that exits the composer (relatedTarget outside)
+            // ends the highlight; entering a child element also fires
+            // dragleave on the parent and must not flicker.
+            if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+            dragDepth.current = Math.max(0, dragDepth.current - 1);
+            if (dragDepth.current === 0) setDragging(false);
+          },
+          onDrop: (event) => {
+            if (!dragging) return;
+            event.preventDefault();
+            event.stopPropagation();
+            endDrag();
+            void addFiles(event.dataTransfer?.files);
+          },
+        },
           h(Styles),
           h('div', { className: 'sd-sidechat-input-row' },
             h('input', {
@@ -1218,6 +1276,7 @@ window.__ModuleLoader__.load({
                 'aria-label': tt('composer.remove'),
                 onClick: () => setAttachments((current) => current.filter((_, item) => item !== index)),
               }, '×')))),
+          dragging ? h('div', { className: 'sd-sidechat-drop-hint' }, tt('composer.dropHint')) : null,
           h('div', { className: 'sd-sidechat-tools' },
             h(ReadOnly, { sessionId, t: tt }),
             h(History, { sessionId, t: tt }),

@@ -4,7 +4,7 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
 `interrupted`), and can be saved as a normal top-level session.
 
-Version **2.3.2** uses the independent Plan B runtime; see
+Version **2.3.4** uses the independent Plan B runtime; see
 [CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
 
 ## Install
@@ -37,7 +37,8 @@ A side chat is a conversation-first, read-only workspace. The Host enforces
 this with a scoped tool guard and a root guard; it is not just a prompt:
 
 - allowed: conversation and read/search tools (`read`, `grep`, `glob`,
-  `web_search`, `web_fetch`, session search, images, skills, asking the user);
+  `web_search`, `web_fetch`, session search, images, skills, asking the user),
+  plus the answer-surface tools `validate_dsh_ui` and `render_ui`;
 - denied: `edit`, `write`, `bash`, terminal tools, `send_message`, subagents,
   workflows, schedules, tasks, goals, Office writes, and any tool not on the
   allowlist.
