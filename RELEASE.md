@@ -25,15 +25,16 @@ npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.4 发
 - [x] 4 2.3.3 修复：`save` 在 live child 与内存镜像都缺失时，用 `sessionPersistence.open(childId, 'read')` 读取持久日志（`index.js` 的 `readStoredChild`）；CHANGELOG/DESIGN/README 已更新。
 - [x] 5 测试基线（2026-12-02）：
   - `node --check` 全绿（index.js / client.js / tools/*.cjs）；
-  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`；
-  - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`；
-  - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（33 项）；
+  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（52 项）；
+  - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（29 项）；
+  - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（42 项，含 9 项根 guard 白名单）；
   - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.3.4）；
-  - `npm pack` → 15 个文件，tarball 68,883 B / unpacked 233,992 B；解包后 `node --check` 与 ESM import 通过。
+  - `npm pack` → 15 个文件，tarball 72,430 B / unpacked 244,370 B；解包后 `node --check` 与 ESM import 通过。
 - [x] 6 profile 重装：依赖与 bundles 已切到 `@j3s5i3/dsh-side-chat`；旧 `@local` junction 已清理；`POST /side-discussion/api/nope` → 403。
 - [x] 本地提交 `8c80a8c`，tag `v2.3.2`，remote `origin` 已配置（2.3.2 历史）。
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。
-- [ ] 2.3.4 本地提交（含 `tests/`、`tools/smoke-routes.cjs`、`tools/release-check.cjs`、白名单/拖拽/控件统一/暗色字色四项）与 tag `v2.3.4`。
+- [x] 2.3.4 本地提交 `9eecfcc`（含 `tests/`、`tools/smoke-routes.cjs`、`tools/release-check.cjs`、白名单/拖拽/控件统一/暗色字色四项）。
+- [ ] tag `v2.3.4`（待 P0 手动回归完成后打）。
 
 ## 待执行（需要你）
 

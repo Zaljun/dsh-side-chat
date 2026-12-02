@@ -67,6 +67,7 @@ function fakeResponse() {
 async function main() {
   let registration;
   let rejection;
+  let rootGuard;
   const warnings = [];
 
   const ctx = {
@@ -76,7 +77,13 @@ async function main() {
       return () => {};
     },
     logger: { warn: (...parts) => warnings.push(parts.join(' ')) },
-    tools: { guard: () => () => {}, restrict: () => () => {} },
+    tools: {
+      guard(fn) {
+        rootGuard = fn;
+        return () => {};
+      },
+      restrict: () => () => {},
+    },
     subagents: { registerProvider: () => () => {} },
     webServer: {
       register(options) {
@@ -200,6 +207,37 @@ async function main() {
 
   const routeWarnings = warnings.filter((line) => line.includes('side-discussion:'));
   assert(routeWarnings.length >= 4, 'handler failures are logged once by the route');
+
+  // --- 2.3.4 read-only allowlist (root guard) -----------------------------
+  assert(typeof rootGuard === 'function', 'apply installs the root tool guard');
+  const sideAgent = {
+    id: 'session-child',
+    session: {
+      id: 'session-child',
+      header: { origin: 'subagent', parentSession: 'session-parent' },
+      snapshotEvents: () => [{ type: 'subagent/descriptor', data: { provider: 'side-discussion' } }],
+    },
+  };
+  const allow = (name) => rootGuard({ agent: sideAgent, name });
+  assert(allow('read') === undefined, 'read stays allowed in a side chat');
+  assert(allow('validate_dsh_ui') === undefined, 'validate_dsh_ui is allowed in a side chat');
+  assert(allow('render_ui') === undefined, 'render_ui is allowed in a side chat');
+  assert(typeof allow('write')?.reason === 'string', 'write is denied with a reason');
+  assert(typeof allow('edit')?.reason === 'string', 'edit is denied with a reason');
+  assert(typeof allow('bash')?.reason === 'string', 'bash is denied with a reason');
+  assert(rootGuard({ agent: undefined, name: 'write' }) === undefined, 'main sessions are not guarded');
+  const plainAgent = {
+    id: 'session-main',
+    session: {
+      id: 'session-main',
+      header: { origin: 'main', cwd: 'C:/work' },
+      snapshotEvents: () => [],
+    },
+  };
+  assert(
+    rootGuard({ agent: plainAgent, name: 'write' }) === undefined,
+    'non-side-chat agents are not guarded',
+  );
 
   console.log('SMOKE OK (route boundary)');
 }

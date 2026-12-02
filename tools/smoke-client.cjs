@@ -133,6 +133,25 @@ assert(typeof localeRegistration.dict.zh['tab.title'] === 'string', 'zh dictiona
 assert(typeof localeRegistration.dict.en['tab.title'] === 'string', 'en dictionary carries tab.title');
 equal(effects.length, 12, 'activation registers twelve effects');
 
+// 2.3.4 surfaces that cannot render headlessly: the pane-wide drop target must
+// stay scoped to this side chat, the hint must be localized, and the send
+// button must use the host's paired theme tokens (not the brand fill).
+equal(localeRegistration.dict.zh['composer.dropHint'], '松开以添加附件', 'zh carries the 2.3.4 drop hint');
+equal(localeRegistration.dict.en['composer.dropHint'], 'Drop to attach', 'en carries the 2.3.4 drop hint');
+assert(source.includes("closest('[data-sidebar-chat]')"), 'drop target is scoped to the side chat pane');
+assert(source.includes("closest('[data-sidebar-right-panel]')"), 'drop target falls back to the sidebar panel');
+assert(
+  source.includes('--dsw-alias-button-primary-fill')
+    && source.includes('--dsw-alias-label-primary-foreground'),
+  'send button uses the paired host button tokens',
+);
+const dragEvents = ['dragenter', 'dragover', 'dragleave', 'drop', 'dragend'];
+assert(
+  dragEvents.every((type) => source.includes(`addEventListener('${type}'`)),
+  'drop target listens for every drag event',
+);
+assert(source.includes('.slice(0, 8)'), 'attachment list keeps the eight-file cap');
+
 const spec = (name, id) => slotEntries.find((entry) => entry.options.name === name && entry.options.id === id);
 
 const ordered = [
