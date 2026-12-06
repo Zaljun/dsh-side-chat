@@ -95,6 +95,9 @@ PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话�
   具体像素位置由 Chat 动作行的布局决定。
 - 边界：`latestAssistantMessageId` 只扫描当前已加载的 Chat 窗口，用户滚动到很旧的
   历史时，最新回复可能不在窗口内，入口会暂时回到 dock 兜底形态。
+- 运行中：主会话正在流式生成时动作行不可靠（最新节点还不是已完成回复），入口
+  改由 `conversation.composer.dock` 承载；`running` 为真时动作行入口隐藏，
+  运行结束后自动回到动作行，保证任意时刻恰好一个入口。
 - 按钮形态：图标按钮，class 为 `sd-tool sd-tool-inline`，带 tooltip/label
   「侧边对话 / Side chat」。
 
@@ -102,13 +105,14 @@ PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话�
 按钮现在属于对话内容末尾的动作行，不占据输入框内部空间，也不会与 Better
 Sidebar 或其他输入框控件争位置。
 
-### 2.2 空白会话兜底
+### 2.2 空白会话与运行中兜底
 
-如果主会话还没有任何已完成的 assistant 回复，动作行入口不会出现。此时：
+如果主会话还没有任何已完成的 assistant 回复，或正在运行（流式回合中动作行入口
+不可靠），动作行入口不会出现。此时：
 
 - 槽位：`conversation.composer.dock`
 - 注册 id：`side-discussion-entry`，`order: 2`
-- 可见条件：当前没有最新 assistant 消息，且不是 subagent 子会话。
+- 可见条件：当前没有最新 assistant 消息，或主会话正在运行；且不是 subagent 子会话。
 - 形态：图标按钮，class `sd-tool`，与用量/时间 pills 同处 composer 的环境行。
 
 ### 2.3 侧边栏 launcher
@@ -445,7 +449,7 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 | 槽位 | id | order | 注册条件/作用 |
 | --- | --- | --- | --- |
 | `conversation.chat.assistant-actions` | `side-discussion-entry` | 30 | 最新一条已完成 assistant 回复上显示入口 |
-| `conversation.composer.dock` | `side-discussion-entry` | 2 | 空白会话（无回复）兜底入口 |
+| `conversation.composer.dock` | `side-discussion-entry` | 2 | 空白会话或主会话运行中的兜底入口 |
 | `conversation.input.left` | `side-discussion-readonly` | 28 | 子会话「只读」策略徽标 |
 | `conversation.input.left` | `side-discussion-history` | 29 | 子会话历史折叠开关 |
 | `conversation.input.left` | `side-discussion-save` | 30 | 子会话保存按钮 |

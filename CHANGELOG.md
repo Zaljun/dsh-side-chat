@@ -21,9 +21,21 @@
 - 宿主「引用文本」按钮、主会话行为完全不变；`inputActions.insertQuote` 仍是
   挂载期替换、卸载恢复。
 
+### 修复：主会话运行中入口消失
+
+用户反馈主会话正在运行时找不到 side chat 入口。入口此前只有两种形态：最新一条
+已完成 assistant 回复的动作行（`latest === messageId`），或空白会话的 composer
+dock 兜底（`latest === undefined`）；流式回合中最新节点还不是已完成回复，动作行
+也不渲染，两个条件同时落空。
+
+- `createEntry` 增加 `useSession((state) => state.running)`：主会话运行中把入口
+  放回 `conversation.composer.dock`，并隐藏动作行入口；运行结束、最新回复落定后
+  恢复动作行入口；
+- 任意时刻恰好一个入口，空白会话与运行中都不会出现两个按钮。
+
 测试：`node --check` 17 文件；smoke-client 增加 5 条静态断言与 9 条 `__test`
 序列化行为断言；smoke-save、smoke-routes、release-check 全绿；待用户 unlag
-刷新后实测 L7。
+刷新后实测 L7（行内引用）与 L8（运行中入口）。
 
 版本升至 **2.5.0**。
 
