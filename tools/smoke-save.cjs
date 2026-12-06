@@ -231,6 +231,34 @@ async function main() {
   equal(headerOnly.value.error.code, 'child-empty', 'header-only log reports child-empty');
   equal(created.length, 0, 'header-only log creates no session');
 
+  // 4c. Inherited parent history is not the child's own conversation.
+  storedLog = {
+    header,
+    events: [
+      { type: 'user/message', seq: 0, time: 1, data: { message: { role: 'user', content: [] } } },
+      { type: 'assistant/message', seq: 1, time: 2, data: { message: { role: 'assistant', content: [] } } },
+      { type: 'session/end-seed', seq: 2, time: 3, data: { inherited: true } },
+    ],
+  };
+  const inheritedOnly = await post('save', { childSessionId: childId, parentSessionId: parentId });
+  equal(inheritedOnly.status, 409, 'inherited-only log is a 409');
+  equal(inheritedOnly.value.error.code, 'child-empty', 'inherited-only log reports child-empty');
+  equal(created.length, 0, 'inherited-only log creates no session');
+
+  // 4d. A message after the seed marker belongs to the child and saves.
+  storedLog = {
+    header,
+    events: [
+      { type: 'user/message', seq: 0, time: 1, data: { message: { role: 'user', content: [] } } },
+      { type: 'session/end-seed', seq: 1, time: 2, data: { inherited: true } },
+      { type: 'user/message', seq: 2, time: 3, data: { message: { role: 'user', content: [] } } },
+    ],
+  };
+  const ownMessage = await post('save', { childSessionId: childId, parentSessionId: parentId });
+  equal(ownMessage.status, 200, 'own message after the seed marker saves');
+  equal(created.length, 1, 'own message creates one session');
+  created.length = 0;
+
   // 5. A read failure still closes the handle and keeps the 409 contract.
   storedLog = { header, events };
   readError = new Error('torn tail');
@@ -246,7 +274,7 @@ async function main() {
   equal(readWarnings.length, 2, 'only the unreadable stored logs fail the read');
   assert(readWarnings[0].includes('not found'), 'the missing-log warning carries the persistence error');
   assert(readWarnings[1].includes('torn tail'), 'the torn-log warning carries the read error');
-  equal(failedRoutes.length, 4, 'every 409 path is logged once by the route');
+  equal(failedRoutes.length, 5, 'every 409 path is logged once by the route');
   console.log('SMOKE OK (save fallback)');
 }
 

@@ -25,10 +25,10 @@
 - [x] 5 测试基线（2026-12-06，2.5.1）：
   - `node --check` 全绿（index.js / client.js / tools/*.cjs）；
   - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（78 项，含草稿 / 引用编辑器 / 2.5.1 chip 原子性断言）；
-  - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（32 项）；
+  - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（37 项，含 F4 空线程用例）；
   - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（42 项，含 9 项根 guard 白名单）；
   - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.5.1）；
-  - `npm pack` → 15 个文件，tarball 89.0 kB / unpacked 297.6 kB；解包后 `node --check` 与 ESM import 通过。
+  - `npm pack` → 15 个文件，tarball 89.2 kB / unpacked 298.1 kB；解包后 `node --check` 与 ESM import 通过。
 - [x] 6 profile 重装：依赖与 bundles 已切到 `@j3s5i3/dsh-side-chat`；旧 `@local` junction 已清理；`POST /side-discussion/api/nope` → 403。
 - [x] 本地提交 `8c80a8c`，tag `v2.3.2`，remote `origin` 已配置（2.3.2 历史）。
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。
@@ -52,6 +52,10 @@
 - [x] 2.5.1 chip 原子性修复：`contenteditable="false"` + `quoteChipOf` 选区/
   插入/Backspace 守卫；`tests/RESULTS-2.5.1.md`；smoke-client 78 项；其余门禁
   同 2.5.0；本地提交 `bd83e1c`、tag `v2.5.1`（文档 `10e98b7`）。
+- [x] 2.5.1 F4 修复：空线程 Save 不再生成空顶层会话。`hasConversation` 只统计
+  `session/end-seed` 之后 child 自己的消息（继承的父历史不算），否则 409
+  `child-empty`；client 显示「没有可保存的历史」；smoke-save 37 项。提交
+  `93cb9e3`，tag `v2.5.1` 重打到该提交。
 
 ## 待执行（需要你）
 

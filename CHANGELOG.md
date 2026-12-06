@@ -34,10 +34,12 @@ header / seed 标记等事件，`buildSeed` 因此返回非空 seed，`agents.cr
 
 修复：
 
-- Host 新增 `hasConversation(events)`：至少有一条 `user/message` 或
-  `assistant/message` 才允许保存，否则 409 `child-empty`；
+- Host 新增 `hasConversation(events)`：只统计最后一次 `session/end-seed` 标记之后、
+  child 自己的 `user/message` / `assistant/message`；继承来的父会话历史不算，
+  没有自己的消息就返回 409 `child-empty`；
 - client 把响应里的 `error.code` 带到异常上，`child-empty` 显示「没有可保存的历史」；
-- `tools/smoke-save.cjs` 新增 header-only 日志用例（32 项）。
+- `tools/smoke-save.cjs` 新增 header-only 与 inherited-only 用例，以及「seed 之后
+  有自己的消息仍可保存」的正向用例（37 项）。
 
 版本升至 **2.5.1**。
 

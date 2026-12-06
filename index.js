@@ -136,10 +136,20 @@ function buildSeed(events) {
   return [...events, ...openTurnClosers(events)]
 }
 
-/** True once at least one message exists; session headers and seed markers do not count. */
+/**
+ * True once the child itself has a message. The inherited parent history that
+ * seeds every side chat also contains user/assistant messages, so only events
+ * after the last `session/end-seed` marker belong to the child.
+ */
 function hasConversation(events) {
-  return Array.isArray(events) && events.some((event) =>
-    event !== null && (event.type === 'user/message' || event.type === 'assistant/message'))
+  if (!Array.isArray(events)) return false
+  let markerSeq = -1
+  for (const event of events) {
+    if (event !== null && event.type === 'session/end-seed' && event.data?.inherited === true) markerSeq = event.seq
+  }
+  return events.some((event) =>
+    event !== null && event.seq > markerSeq &&
+    (event.type === 'user/message' || event.type === 'assistant/message'))
 }
 
 /** Model-facing seed provider registered on the subagent service. */
