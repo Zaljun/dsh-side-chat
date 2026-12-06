@@ -47,6 +47,7 @@ window.__ModuleLoader__.load({
       'guide.title': '侧边对话',
       'guide.description': '基于完整会话开启可继续的子会话',
       'tab.title': '侧边对话',
+      'tab.chatTitle': 'Side chat',
       'entry.label': '侧边对话',
       'launcher.title': '开启侧边对话',
       'launcher.description': '从当前会话的完整历史开始，包含正在进行中的回合（冻结为 interrupted）。它不会自动把回复带回主会话。',
@@ -137,6 +138,7 @@ window.__ModuleLoader__.load({
       'guide.title': 'Side chat',
       'guide.description': 'Discuss in a continuable sub-session from the full conversation',
       'tab.title': 'Side chat',
+      'tab.chatTitle': 'Side chat',
       'entry.label': 'Side chat',
       'launcher.title': 'Start a side chat',
       'launcher.description': 'Start from this session’s full history, including the turn in progress (frozen as interrupted). Replies never return to the main session automatically.',
@@ -302,6 +304,58 @@ window.__ModuleLoader__.load({
     function childChatAddress(childId, parentId) {
       const query = new URLSearchParams({ parent: parentId, mode: 'continuable' });
       return `dsh-resource://subagentchat/session/${encodeURIComponent(childId)}?${query}`;
+    }
+
+    /**
+     * The shipped subagent-chat tab (id `@deepseek-ai/dsh-client-ui-subagent`)
+     * titles itself from `projectionValues.subagent.label`, which only carries
+     * the descriptor written at creation time, and falls back to the raw child
+     * session id. Registering the tab-title slot for that id lets the tab show
+     * the live session title (`Side: <first prompt>`) instead.
+     */
+    const HOST_CHAT_ID = '@deepseek-ai/dsh-client-ui-subagent';
+
+    /** Parse a `dsh-resource://subagentchat/session/<child>?parent=...` address. */
+    function parseHostChatAddress(value) {
+      let url;
+      try {
+        url = new URL(value);
+      } catch {
+        return null;
+      }
+      if (url.protocol !== 'dsh-resource:' || url.hostname.toLowerCase() !== 'subagentchat') return null;
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length !== 2 || parts[0] !== 'session') return null;
+      const parentSessionId = url.searchParams.get('parent');
+      if (parentSessionId === null || parentSessionId === '') return null;
+      try {
+        return { childSessionId: decodeURIComponent(parts[1]), parentSessionId };
+      } catch {
+        return null;
+      }
+    }
+
+    /** Subscribe to the host session list when it exposes a store subscription. */
+    function subscribeSessionList(ctx, listener) {
+      const list = ctx.sessions?.list;
+      if (list === undefined || typeof list.subscribe !== 'function') return () => {};
+      return list.subscribe(listener);
+    }
+
+    /** Reactive tab title for the shipped subagent-chat tab. */
+    function createHostChatTitle(ctx, t) {
+      return function HostChatTitle({ useTabInfo }) {
+        const { tab } = useTabInfo();
+        const childId = parseHostChatAddress(tab.contentId)?.childSessionId;
+        const listed = useSyncExternalStore(
+          (listener) => subscribeSessionList(ctx, listener),
+          () => (childId === undefined ? undefined : ctx.sessions.list.getSnapshot().byId[childId]?.title),
+        );
+        const title = typeof listed === 'string' && listed !== ''
+          ? listed
+          : (typeof tab.title === 'string' && tab.title !== '' ? tab.title : t('tab.chatTitle'));
+        return h('span', { className: 'sd-tab-title' }, title);
+      };
     }
 
     /**
@@ -2473,6 +2527,13 @@ window.__ModuleLoader__.load({
             locale: NS,
           }, createLauncher(ctx, t))), 'side-discussion: launcher body');
         });
+
+        // Retitle the shipped subagent-chat tab from the live session title.
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab.title',
+          key: HOST_CHAT_ID,
+          locale: NS,
+        }, createHostChatTitle(ctx, t))), 'side-discussion: host chat title');
       },
       __test: {
         mergeComposerSegments,

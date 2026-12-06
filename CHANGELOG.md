@@ -2,6 +2,21 @@
 
 ## 2.5.1 — 2026-12-06
 
+### 修复：侧边对话 tab 标题不跟随首问（B5）
+
+现象（用户实测）：首问后右栏 tab 一直显示 `session-<uuid>`，不显示 `Side: <首问>`。
+
+根因：host 的 `subagentchat` tab 在打开时把标题固化为 `projectionValues.subagent.label`，缺失时回退 child session id；该 label 只来自创建时的 descriptor，且 tab 从不读 session title。插件首问后的 `sessionTitle.rename` 只写 `session/title`，到不了 tab。
+
+修复（只改 `client.js`）：
+- 注册 `sidebar.right.pane.tab.title` 槽，key 为 host 的 `@deepseek-ai/dsh-client-ui-subagent`；
+- 标题组件解析 `dsh-resource://subagentchat/session/<child>`，用 `useSyncExternalStore` 订阅 `ctx.sessions.list`，读 child 的实时 `title`；
+- 无 title 时回退 tab 打开时的 `Side: New thread`，再回退 localize 的 `Side chat`。
+
+不改 host、不改打开路径，也不注册自定义 body：`sidebar.chat.conversation` 子槽在 host 的 `sidebar.right.pane.tab` 下全局只能声明一次，插件重复声明会抛 `already declared`。
+
+测试：`smoke-client` 80 项；隔离 e2e（child `session-6cbe19be…`）首问后标题从 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`，正文正常、无 page error。注意该实现依赖 host 的 tab id 与 `subagentchat` 地址 scheme，DSH 升级改动时需同步。
+
 ### 修复：引用 chip 的蓝色字体串到用户输入的正文
 
 现象（用户实测）：在引用 chip 后面继续输入时，新文字变成蓝色；更糟的是光标能进入

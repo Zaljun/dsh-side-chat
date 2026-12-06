@@ -2,15 +2,15 @@
 
 > 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（已提交 `c852ef7`（F4 修复），tag `v2.5.1`；复核 HEAD `2dec933`）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
-> 用例：[TEST-CASES.md](TEST-CASES.md)（D 组已全过；B5 缺陷待定方案）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
-> 状态：**自动化全绿（78/37/42/31）；手动累计 35/68**（P0 23/43）；C1–C3、D 组 9 条、E1–E4、F4、H1–H4、I1–I2、L 组 8 条、K1–K3、A3 全部 PASS；B5 FAIL（右栏 tab 显示 `session-<uuid>`，见 D-2.5.1-2）；F4 已复测 PASS（D-2.5.1-4 关闭）
+> 用例：[TEST-CASES.md](TEST-CASES.md)（D 组已全过；B5 已修复并复测）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
+> 状态：**自动化全绿（80/37/42/31）；手动累计 36/68**（P0 24/43）；C1–C3、D 组 9 条、E1–E4、F4、H1–H4、I1–I2、L 组 8 条、K1–K3、A3、B5 全部 PASS；F4 已复测 PASS（D-2.5.1-4 关闭）；B5 已修复（D-2.5.1-2 关闭）
 
 ## 1. 自动化门禁（lead 执行）
 
 | 门禁 | 命令 | 结果 | 计数 | 备注 |
 | --- | --- | --- | --- | --- |
 | 语法 | `node --check index.js client.js tools/*.cjs` | ✅ PASS | 17 文件 | 无语法错误 |
-| Client 激活面 | `node tools/smoke-client.cjs` | ✅ `SMOKE OK (activation)` | **78 ok** | 2.5.0 的 76 项 + 2 项 chip 原子性/选区守卫断言 |
+| Client 激活面 | `node tools/smoke-client.cjs` | ✅ `SMOKE OK (activation)` | **80 ok** | 2.5.0 的 76 项 + 2 项 chip 原子性/选区守卫 + 2 项 host tab 标题（`Side chat` 文案） |
 | 保存回退 | `node tools/smoke-save.cjs` | ✅ `SMOKE OK (save fallback)` | 37 ok | 含 header-only / inherited-only / seed 后自有消息用例 |
 | 路由边界 | `node tools/smoke-routes.cjs` | ✅ `SMOKE OK (route boundary)` | 42 ok | 未改 Host |
 | 发布一致性 | `node tools/release-check.cjs` | ✅ `RELEASE CHECK OK (15 files, version 2.5.1)` | 31 ok | manifest/files/bundles/locale/版本/链接/禁词 |
@@ -31,7 +31,7 @@
 | E6 空线程保存被 409 拦截 | F4 回归（D-2.5.1-4） | ✅ PASS（「没有可保存的历史」） |
 
 - 结果：**8/8 checks passed**，无 page error。
-- B5 观察：当前工作树（含未提交的 tab 标题槽改动）下，标题随首问从 `Side: New thread` 变为 `Side: 只回复 SIDE-OK，不…`；待该改动提交后按最终提交复测并正式关闭 D-2.5.1-2。
+- B5 复测：2026-12-07 03:00 在隔离 e2e（child `session-6cbe19be-94c2-4d09-b8b1-7e70d2bd9a53`）中，标题随首问从 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`，正文正常、无 page error；D-2.5.1-2 正式关闭。
 - 该套件覆盖主链路，不替代 A/B/C/G/J/K 的手动用例与视觉签收。
 
 ## 2. 2.5.1 专项结果
@@ -61,7 +61,7 @@
 | F 运行与保存 | 4 | 3 | 1 | 0 | 1 | F4 PASS（2026-12-07 02:34 用户复测；F1–F3 待跑） |
 | H 刷新/重启恢复 | 4 | 2 | 2 | 0 | 4 | ✅ H1–H4 PASS |
 | I 插件共存 | 3 | 1 | 2 | 0 | 2 | I1–I2 PASS（I3 待跑） |
-| **合计** | **68** | **43** | **24** | **1** | **35** | **35/68** |
+| **合计** | **68** | **43** | **24** | **1** | **36** | **36/68** |
 
 > 执行人每完成一组，在聊天里发：`X 组 PASS n/n；失败项：ID + 现象 + 截图`。lead 更新本表。
 
@@ -70,7 +70,7 @@
 | ID | 级别 | 用例 | 现象 | 期望 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | D-2.5.1-1 | P0 | L7 | chip 未设 `contenteditable=false`，光标可进入，键入文字变蓝并成为 chip 子节点 | chip 为原子行内对象，正文保持默认色 | ✅ 已修（chip 加 `contenteditable=false`，选区/插入/Backspace 守卫） |
-| D-2.5.1-2 | P0 | B5 | 新建侧边对话首问后，右栏 tab 标题为 `session-<uuid>`，不显示 `Side: <首问>`。代码定位：① host `dsh-client-ui-sidebar-right` 在打开 tab 时一次性写入 `title: definition.title(address)`，之后不刷新；② host `dsh-client-ui-subagent` 的 `title` 只读 `byId[child].projectionValues.subagent.label`，缺失时回退 child id，且 tab 不读 session title；③ 插件首问 rename 只写 `session/title`（会话日志 seq 421 已确认标题为 `Side: 测试一下sidechat`）。另观察：同一日志 seq 458 在 turn 结束后被写成 `Side chat`（source user，唯一写入点是 `save` 的 `index.js:1011`），需单独复现 | tab 与顶部一致显示 `Side: <首问首行>`，并随首问更新 | ⛔ 未修；host 标题为静态快照，需定方案（host 动态标题 / 插件自定义 tab + 标题 slot / 追加 descriptor 并重开 tab） |
+| D-2.5.1-2 | P0 | B5 | 新建侧边对话首问后，右栏 tab 标题为 `session-<uuid>`，不显示 `Side: <首问>`。代码定位：① host `dsh-client-ui-sidebar-right` 在打开 tab 时一次性写入 `title: definition.title(address)`，之后不刷新；② host `dsh-client-ui-subagent` 的 `title` 只读 `byId[child].projectionValues.subagent.label`，缺失时回退 child id，且 tab 不读 session title；③ 插件首问 rename 只写 `session/title`（会话日志 seq 421 已确认标题为 `Side: 测试一下sidechat`）。另观察：同一日志 seq 458 在 turn 结束后被写成 `Side chat`（source user，唯一写入点是 `save` 的 `index.js:1011`），需单独复现 | tab 与顶部一致显示 `Side: <首问首行>`，并随首问更新 | ✅ 已修复（C-lite，2026-12-07）：不改 host，注册 `sidebar.right.pane.tab.title` 的 `@deepseek-ai/dsh-client-ui-subagent` 条目，读 `sessions.list` 的实时 `title`，回退 `Side chat`；e2e child `session-6cbe19be…` 首问后标题从 `Side: New thread` 变为 `Side: B5 C-lite 首问测试` |
 | D-2.5.1-3 | P2 | A3 | 插件禁用/启用触发界面重建后，左侧列表 PLG-SideChat 分组里「B5测试」（`session-637e493e-c80d-4051-b32a-f8673ad23ddf`）一行短暂不显示，让人误以为会话丢失；整页刷新一次即恢复。定位属 **DSH host**：左侧树对工作区成员缺 summary 时直接跳过（`dsh-client-ui-workspace` `tree.ts` 中 `groupByWorkspace` 的 `if (summary === undefined) continue`，以及 `orderByRecency` 对无 summary 成员返回空数组），等下一次 `sessions.list` 快照才补行。数据侧全绿：日志 2413 条事件 / 519 帧，标题投影 `B5测试`（seq 2411），`workspace.json` 中为 PLG-SideChat 成员且不在 `archivedSessionIds`，该文件自 00:54:03 后再无归档写入，投影缓存 01:09:33 刷新且 `blank=false` | 会话行在一次界面重建/刷新内即稳定可见，不出现“看起来丢了”的窗口期 | ⏳ 观察中；非插件缺陷（插件只读 `workspaceOf`、写 `attachSession`，不碰归档与左侧列表），插件侧无可修点，必要时反馈给 DSH host |
 | D-2.5.1-4 | P1 | F4 | 新建空侧边对话直接 Save，生成一个空的顶层会话。根因有两层：① 新建 child 的日志含 session header / seed 标记，`buildSeed` 返回非空 seed；② 每个 side chat 都以父会话完整历史作 seed，继承来的 user/assistant 消息也会被「是否有消息」检查误判 | 没有 child 自己的消息时返回 409 `child-empty`，提示「没有可保存的历史」，不创建会话 | ✅ 已修复并复测 PASS（2026-12-07 02:34 用户确认：空线程 Save 红字提示、不建会话；`hasConversation` 只统计 `session/end-seed` 之后 child 自己的消息；smoke-save 37 项） |
 
@@ -87,13 +87,13 @@
 
 ## 6. 结论与签字
 
-- 自动化：✅ 全绿（78 + 37 + 42 + 31 + pack dry-run）；2026-12-07 02:40 复核仍全绿（smoke-save 新增 inherited-only 与正向用例）。
-- 手动：累计 **35/68**（P0 23/43）：C1–C3、D1–D9、E1–E4、F4、H1–H4、I1–I2、L1–L8、K1–K3、A3 全部 PASS；B5 FAIL（P0，D-2.5.1-2）；剩 A/B/C4/F1–F3/G/J 与 K4–K6（P0 20 条）待跑，C5（P1）、I3（P1）、E5（P2）待跑。
+- 自动化：✅ 全绿（80 + 37 + 42 + 31 + pack dry-run）；2026-12-07 03:05 复核仍全绿（smoke-client 新增 host tab 标题槽与 `Side chat` 文案）。
+- 手动：累计 **36/68**（P0 24/43）：C1–C3、D1–D9、E1–E4、F4、H1–H4、I1–I2、L1–L8、K1–K3、A3、B5 全部 PASS；剩 A/B/C4/F1–F3/G/J 与 K4–K6（P0 19 条）待跑，C5（P1）、I3（P1）、E5（P2）待跑。
 - A3：✅ PASS（2026-12-07 01:34 补测）。禁用/启用后入口表现符合预期（禁用消失、启用恢复、无重复按钮/路由错误）。期间左侧列表「B5测试」一行短暂不显示、整页刷新即恢复，会话数据全程完好，归因见 D-2.5.1-3（host 列表快照时序，非插件缺陷）。
-- B5：⛔ FAIL。会话标题本身正确（`Side: 测试一下sidechat`），但右栏 tab 标题由 host 在打开时静态捕获 `subagent.label`，缺 projection 时回退 child id，且从不读 session title；插件侧 rename 无法到达 tab。详见 D-2.5.1-2。
+- B5：✅ PASS（D-2.5.1-2 关闭）。C-lite 只覆盖 host `subagentchat` tab 的标题 slot：读 `sessions.list` 的实时 session title，回退 `Side chat`；e2e 首问后由 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`。未改 host、未走自定义 body（`sidebar.chat.conversation` 子槽全局只能声明一次，全量方案 C 会在注册时抛 `already declared`）。
 - F4：✅ PASS（D-2.5.1-4 关闭）。2026-12-07 02:34 用户完全重启后复测：空线程 Save 返回 409 `child-empty`、红字「没有可保存的历史」、不建会话；有提问的线程仍可保存。关键点是 `hasConversation` 只统计 `session/end-seed` 之后 child 自己的消息，继承的父历史不算；`smoke-save` 37 项覆盖。
 - 已知边界：2.5.0 时期已经打进 chip 的蓝字不会自动迁出，刷新后按 segments 草稿重建；异常 chip 删除重引即可。另：界面重建（插件禁用/启用后的刷新）窗口内，host 左侧列表可能短时少行，刷新即恢复，不涉及会话数据（D-2.5.1-3）。
-- 隔离 GUI E2E：✅ 8/8 PASS（2026-12-07 03:00，独立 profile/端口，脚本 `tests/e2e/sidechat.e2e.cjs`）。覆盖入口→首问→保存→刷新→空保存守卫主链路；tab 标题在当前工作树下已随首问更新（B5 待提交后正式复测）。
+- 隔离 GUI E2E：✅ 8/8 PASS（2026-12-07 03:00，独立 profile/端口，脚本 `tests/e2e/sidechat.e2e.cjs`）。覆盖入口→首问→保存→刷新→空保存守卫主链路；B5 已在此套件中复测 PASS。
 - 发布建议：本地已提交 `c852ef7` 并打 tag `v2.5.1`；push / npm publish 仍待凭证，且 P0 尚未全绿。
 
 签字：________________（Zaljun）  日期：__________

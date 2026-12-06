@@ -131,7 +131,9 @@ definition.apply(ctx);
 assert(localeRegistration !== null && localeRegistration.ns === 'sideDiscussion', 'registers the sideDiscussion dictionaries');
 assert(typeof localeRegistration.dict.zh['tab.title'] === 'string', 'zh dictionary carries tab.title');
 assert(typeof localeRegistration.dict.en['tab.title'] === 'string', 'en dictionary carries tab.title');
-equal(effects.length, 12, 'activation registers twelve effects');
+equal(localeRegistration.dict.zh['tab.chatTitle'], 'Side chat', 'zh host chat tab title is Side chat');
+equal(localeRegistration.dict.en['tab.chatTitle'], 'Side chat', 'en host chat tab title is Side chat');
+equal(effects.length, 13, 'activation registers thirteen effects');
 
 // 2.3.4 surfaces that cannot render headlessly: the pane-wide drop target must
 // stay scoped to this side chat, the hint must be localized, and the send
@@ -256,8 +258,12 @@ assert(
 
 const pane = slotEntries.find((entry) => entry.options.name === 'sidebar.right.pane.tab');
 assert(pane !== undefined && pane.options.key === '@j3s5i3/dsh-side-chat', 'launcher body is bound to the pane tab');
-assert(!slotEntries.some((entry) => entry.options.name === 'sidebar.right.pane.tab.title'), 'no legacy pane title slot');
-equal(slotEntries.length, 10, 'activation registers ten slots');
+const chatTitle = slotEntries.find((entry) => entry.options.name === 'sidebar.right.pane.tab.title');
+assert(
+  chatTitle !== undefined && chatTitle.options.key === '@deepseek-ai/dsh-client-ui-subagent',
+  'host subagent chat title slot is overridden',
+);
+equal(slotEntries.length, 11, 'activation registers eleven slots');
 
 equal(tabTypes.length, 1, 'registers exactly one sidebar tab type');
 const tab = tabTypes[0];

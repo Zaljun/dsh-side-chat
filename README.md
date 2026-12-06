@@ -160,6 +160,11 @@ session**. The dialog contains your question (quoted), the reply, an
   Better Sidebar's `sidechat` kind.
 - The conversation is the shipped subagent chat tab; Better Sidebar's own
   **Side chat** tab remains independent, and both can be open at once.
+- The tab title is overridden through `sidebar.right.pane.tab.title` with the
+  host's `@deepseek-ai/dsh-client-ui-subagent` tab id, and reads the live
+  session title from the session list. It therefore depends on that host tab id
+  and the `dsh-resource://subagentchat/...` address scheme; if a future DSH
+  release renames either, the tab falls back to the host's static title.
 - Better Sidebar's **“Auto-activate the task page when a subagent is
   detected.”** setting watches the session list for new subagent-origin
   children. Plan B side chats are named `Side: …`, which its
