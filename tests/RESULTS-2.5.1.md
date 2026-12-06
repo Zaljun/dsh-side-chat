@@ -1,0 +1,49 @@
+# 2.5.1 验证记录（2026-12-06）
+
+> 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（本次提交前的工作区）
+> 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
+> 用例：[TEST-CASES.md](TEST-CASES.md)（L7 为当前专项）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
+> 状态：**自动化全绿；L7 复测待用户按 unlag 刷新后执行；其余手动进度沿用 [RESULTS-2.3.5.md](RESULTS-2.3.5.md)**
+
+## 1. 自动化门禁（lead 执行）
+
+| 门禁 | 命令 | 结果 | 计数 | 备注 |
+| --- | --- | --- | --- | --- |
+| 语法 | `node --check index.js client.js tools/*.cjs` | ✅ PASS | 17 文件 | 无语法错误 |
+| Client 激活面 | `node tools/smoke-client.cjs` | ✅ `SMOKE OK (activation)` | **78 ok** | 2.5.0 的 76 项 + 2 项 chip 原子性/选区守卫断言 |
+| 保存回退 | `node tools/smoke-save.cjs` | ✅ `SMOKE OK (save fallback)` | 29 ok | 未改 Host |
+| 路由边界 | `node tools/smoke-routes.cjs` | ✅ `SMOKE OK (route boundary)` | 42 ok | 未改 Host |
+| 发布一致性 | `node tools/release-check.cjs` | ✅ `RELEASE CHECK OK (15 files, version 2.5.1)` | 31 ok | manifest/files/bundles/locale/版本/链接/禁词 |
+| 打包 | `npm pack --dry-run --cache .tmp/npm-cache` | ✅ PASS | 15 files | 88.6 kB tarball / 296.3 kB unpacked |
+
+## 2. 2.5.1 专项结果
+
+| 用例 | 类型 | 状态 | 证据/备注 |
+| --- | --- | --- | --- |
+| L7 框选引用（chip 原子性） | GUI（P0） | ⏳ 复测 | 重点：chip 后输入保持默认色、chip 内不可输入、Backspace 边界整块删除 |
+
+## 3. 缺陷记录
+
+| ID | 级别 | 用例 | 现象 | 期望 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| D-2.5.1-1 | P0 | L7 | chip 未设 `contenteditable=false`，光标可进入，键入文字变蓝并成为 chip 子节点 | chip 为原子行内对象，正文保持默认色 | ✅ 已修（chip 加 `contenteditable=false`，选区/插入/Backspace 守卫） |
+
+## 4. 发布动作状态
+
+| 动作 | 状态 | 前置 | 负责人 |
+| --- | --- | --- | --- |
+| 2.5.1 本地提交 | ⏳ 待提交 | — | lead |
+| tag `v2.5.1` | ⏳ 待打 | 提交完成后 | lead |
+| GitHub push | ⛔ 未推送 | GCM 登录 | 你 → lead |
+| npm publish | ⛔ 未发布 | `npm login` + scope 确认 | 你 → lead |
+| 市场 PR | ⏳ 未提交 | 仓库满 1 天（已满足） | 你 |
+| 发布后验证 | ⏳ 待开始 | 以上完成 | lead |
+
+## 5. 结论与签字
+
+- 自动化：✅ 全绿（78 + 29 + 42 + 31 + pack dry-run）。
+- 手动：L7 复测待用户按 unlag 刷新后执行（正文默认色、chip 内不可输入、边界 Backspace、刷新后引用仍在、发送后原生引用块）。
+- 已知边界：2.5.0 时期已经打进 chip 的蓝字不会自动迁出，刷新后按 segments 草稿重建；异常 chip 删除重引即可。
+- 发布建议：待 L7 PASS 后提交并打 tag `v2.5.1`。
+
+签字：________________（Zaljun）  日期：__________

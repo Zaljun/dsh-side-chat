@@ -1,6 +1,6 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.5.0
+- 版本：2.5.1
 - 日期：2026-12-06
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`

@@ -549,6 +549,10 @@ window.__ModuleLoader__.load({
       chip.setAttribute('data-quote-preview', '');
       chip.setAttribute('data-removable', '');
       chip.setAttribute('data-sd-quote-text', text);
+      // The chip must be an atomic inline object: without this the caret can
+      // enter it and the next keystrokes become blue children of the quote.
+      chip.setAttribute('contenteditable', 'false');
+      chip.setAttribute('spellcheck', 'false');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'sd-sidechat-quote-remove';
@@ -573,6 +577,12 @@ window.__ModuleLoader__.load({
       source.title = text;
       chip.append(button, source);
       return chip;
+    }
+
+    /** Nearest quote chip around a node, or null when the node is plain text. */
+    function quoteChipOf(node) {
+      const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+      return element?.closest('[data-sd-quote]') ?? null;
     }
 
     function collectComposerSegments(node) {
@@ -1437,6 +1447,12 @@ window.__ModuleLoader__.load({
             if (!range.collapsed) return;
             let target = null;
             const node = range.startContainer;
+            const holder = quoteChipOf(node);
+            if (holder !== null) {
+              event.preventDefault();
+              removeQuoteChipRef.current?.(holder);
+              return;
+            }
             if (node.nodeType === 3) {
               if (range.startOffset === 0) target = node.previousSibling;
             } else if (range.startOffset > 0) {
@@ -1462,7 +1478,10 @@ window.__ModuleLoader__.load({
             const selection = document.getSelection();
             if (selection === null || selection.rangeCount === 0) return;
             const range = selection.getRangeAt(0);
-            if (editor.contains(range.startContainer)) savedRangeRef.current = range.cloneRange();
+            if (!editor.contains(range.startContainer)) return;
+            // Never remember a caret that ended up inside a quote chip.
+            if (quoteChipOf(range.startContainer) !== null) return;
+            savedRangeRef.current = range.cloneRange();
           };
           editor.addEventListener('input', onInput);
           editor.addEventListener('keydown', onKeyDown);
@@ -1608,6 +1627,16 @@ window.__ModuleLoader__.load({
           if (range === null || !editor.contains(range.startContainer)) {
             const saved = savedRangeRef.current;
             range = saved !== null && editor.contains(saved.startContainer) ? saved : null;
+          }
+          if (range !== null) {
+            // A stale/odd selection must not land the next chip inside another
+            // chip; place it right after the enclosing quote instead.
+            const holder = quoteChipOf(range.startContainer);
+            if (holder !== null && editor.contains(holder)) {
+              range = document.createRange();
+              range.setStartAfter(holder);
+              range.collapse(true);
+            }
           }
           if (range === null) {
             editor.append(chip);

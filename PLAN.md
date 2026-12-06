@@ -1,6 +1,6 @@
 # Side chat: next-step runtime options
 
-## Current state (2.5.0, Plan B implemented)
+## Current state (2.5.1, Plan B implemented)
 
 Plan B is now the default runtime for new side chats, and the user has verified
 the end-to-end UI:
@@ -116,6 +116,12 @@ quote blocks, `> ` on every line, no merging of adjacent quotes), so the sent
 message still renders as native quotes. The Host button, main sessions, and the
 per-session `insertQuote` swap are unchanged. `__test` exposes the pure helpers
 for smoke assertions; L7 is rerun after `unlag` refresh.
+
+2.5.1 fixes a bug found in that first L7 pass: the chip was not marked
+`contenteditable="false"`, so the caret could enter it and typed text became blue
+children of the quote. Chips are now atomic; selection, insertion, and Backspace
+all guard against a range inside a chip. `node --check` and all smoke scripts are
+green; the user re-runs L7 after refreshing.
 
 The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
 

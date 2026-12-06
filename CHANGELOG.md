@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.5.1 — 2026-12-06
+
+### 修复：引用 chip 的蓝色字体串到用户输入的正文
+
+现象（用户实测）：在引用 chip 后面继续输入时，新文字变成蓝色；更糟的是光标能进入
+chip，键入内容会成为 chip 的子节点。
+
+根因：`createQuoteChip` 生成的 chip 没有 `contenteditable="false"`，contenteditable
+父级里的普通 inline 元素可以被光标进入，随后键入的文字继承 `.sd-sidechat-quote`
+的蓝色。
+
+修复（只改 `client.js`）：
+
+- chip 增加 `contenteditable="false"` 与 `spellcheck="false"`，成为原子行内对象
+  （与宿主 `QuoteNode` 一致，不可在 chip 内编辑、边界 Backspace 整块删除）；
+- 新增 `quoteChipOf(node)`；`selectionchange` 不再保存落在 chip 内的 Range；
+- `insertChipAtCaret` 遇到落在 chip 内的 Range 时，把插入点移到该 chip 之后；
+- Backspace 时若光标确实在 chip 内，整块删除该 chip。
+
+已经打进 chip 的旧蓝字不会自动迁出（它们不在 segments 的正文段里）；刷新后按
+草稿重建，chip 只含引用文本；若输入框里仍有异常彩色 chip，删掉重引一次即可。
+
+测试：`node --check`；smoke-client 78 项（新增 2 条原子性/选区守卫断言）；smoke-save、
+smoke-routes、release-check 全绿；待用户刷新后复测 L7。
+
+版本升至 **2.5.1**。
+
 ## 2.5.0 — 2026-12-06
 
 ### 改进：引用改为行内编辑器（与宿主 `QuotePreview` 同构）

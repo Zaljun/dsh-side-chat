@@ -176,6 +176,8 @@ assert(source.includes("contenteditable"), 'composer mounts a contenteditable su
 assert(source.includes('serializeComposerSegments'), 'composer serializes segments like the Host');
 assert(source.includes('MAX_QUOTE_TOTAL_CHARS'), 'composer caps the total quoted text');
 assert(source.includes('sd-sidechat-quote-source'), 'chips reuse the Host QuotePreview source class');
+assert(source.includes("chip.setAttribute('contenteditable', 'false')"), 'quote chips are atomic (contenteditable=false)');
+assert(source.includes('quoteChipOf'), 'selection guards keep the caret out of quote chips');
 
 const test = definition.__test;
 assert(test !== undefined && typeof test.serializeComposerSegments === 'function', 'definition exposes its quote helpers');
