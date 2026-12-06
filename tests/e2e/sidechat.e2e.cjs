@@ -132,6 +132,13 @@ async function sidePane(page) {
     if (!disabled) await pane.locator('.sd-sidechat-send').first().click();
     const sideOk = await waitForText(pane, 'SIDE-OK', 120000);
     record('E3 side chat turn', !disabled && sideOk, sideOk ? 'reply SIDE-OK' : 'no reply');
+    await page.waitForTimeout(2000);
+    const titlesAfterTurn = await page.locator('[data-sidebar-right-tab]').evaluateAll((els) =>
+      els.map((e) => (e.innerText || '').split('\n')[0].trim()).filter(Boolean));
+    const sideTitleAfterTurn = titlesAfterTurn.find((t) => t.startsWith('Side')) || '';
+    record('E3 tab title follows first prompt',
+      sideTitleAfterTurn !== sideTitle && /^Side:/.test(sideTitleAfterTurn) && !/^Side: New thread$/.test(sideTitleAfterTurn),
+      sideTitleAfterTurn);
     await shot(page, 'e3-side-turn');
 
     // E4 — save promotes the side thread to a top-level session.

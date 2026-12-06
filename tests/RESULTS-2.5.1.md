@@ -16,7 +16,7 @@
 | 发布一致性 | `node tools/release-check.cjs` | ✅ `RELEASE CHECK OK (15 files, version 2.5.1)` | 31 ok | manifest/files/bundles/locale/版本/链接/禁词 |
 | 打包 | `npm pack --dry-run --cache .tmp/npm-cache` | ✅ PASS | 15 files | 89.2 kB tarball / 298.1 kB unpacked |
 
-## 1.5 隔离 GUI E2E（2026-12-07 03:00，lead）
+## 1.5 隔离 GUI E2E（2026-12-07 03:15，lead）
 
 独立 `$DSH_HOME=.e2e/home` + `--profile e2e` + 端口 9604，插件以 `link:` 指向本仓库；Playwright + Edge headless 驱动真实界面。脚本：[e2e/sidechat.e2e.cjs](e2e/sidechat.e2e.cjs)，说明：[e2e/README.md](e2e/README.md)，证据：`.e2e/artifacts/`。
 
@@ -26,11 +26,12 @@
 | E2 入口打开侧边对话（只读/历史/保存/模型/发送） | A2、F1 | ✅ PASS |
 | E2 tab 标题不是 `session-<uuid>` | B5 观察项 | ✅ PASS（`Side: New thread`） |
 | E3 侧边对话首问与回复 | F2 | ✅ PASS（SIDE-OK） |
+| E3 tab 标题随首问更新 | B5 | ✅ PASS（`Side: 只回复 SIDE-OK，不要其他内容。`） |
 | E4 保存为顶层会话 | D1 | ✅ PASS（顶层 `Side chat` 会话） |
 | E5 保存后刷新仍在 | H2/D5 | ✅ PASS |
 | E6 空线程保存被 409 拦截 | F4 回归（D-2.5.1-4） | ✅ PASS（「没有可保存的历史」） |
 
-- 结果：**8/8 checks passed**，无 page error。
+- 结果：**9/9 checks passed**，无 page error。
 - B5 复测：2026-12-07 03:00 在隔离 e2e（child `session-6cbe19be-94c2-4d09-b8b1-7e70d2bd9a53`）中，标题随首问从 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`，正文正常、无 page error；D-2.5.1-2 正式关闭。
 - 该套件覆盖主链路，不替代 A/B/C/G/J/K 的手动用例与视觉签收。
 
@@ -93,7 +94,7 @@
 - B5：✅ PASS（D-2.5.1-2 关闭）。C-lite 只覆盖 host `subagentchat` tab 的标题 slot：读 `sessions.list` 的实时 session title，回退 `Side chat`；e2e 首问后由 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`。未改 host、未走自定义 body（`sidebar.chat.conversation` 子槽全局只能声明一次，全量方案 C 会在注册时抛 `already declared`）。
 - F4：✅ PASS（D-2.5.1-4 关闭）。2026-12-07 02:34 用户完全重启后复测：空线程 Save 返回 409 `child-empty`、红字「没有可保存的历史」、不建会话；有提问的线程仍可保存。关键点是 `hasConversation` 只统计 `session/end-seed` 之后 child 自己的消息，继承的父历史不算；`smoke-save` 37 项覆盖。
 - 已知边界：2.5.0 时期已经打进 chip 的蓝字不会自动迁出，刷新后按 segments 草稿重建；异常 chip 删除重引即可。另：界面重建（插件禁用/启用后的刷新）窗口内，host 左侧列表可能短时少行，刷新即恢复，不涉及会话数据（D-2.5.1-3）。
-- 隔离 GUI E2E：✅ 8/8 PASS（2026-12-07 03:00，独立 profile/端口，脚本 `tests/e2e/sidechat.e2e.cjs`）。覆盖入口→首问→保存→刷新→空保存守卫主链路；B5 已在此套件中复测 PASS。
+- 隔离 GUI E2E：✅ 9/9 PASS（2026-12-07 03:15，独立 profile/端口，脚本 `tests/e2e/sidechat.e2e.cjs`）。覆盖入口→首问→保存→刷新→空保存守卫主链路；新增 E3 标题随首问更新断言，B5 已在此套件中复测 PASS。
 - 发布建议：本地已提交 `c852ef7` 并打 tag `v2.5.1`；push / npm publish 仍待凭证，且 P0 尚未全绿。
 
 签字：________________（Zaljun）  日期：__________
