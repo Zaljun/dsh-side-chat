@@ -1,6 +1,6 @@
 # 2.5.1 验证记录（2026-12-06）
 
-> 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（已提交 `c852ef7`（F4 修复），tag `v2.5.1`；复核 HEAD `2dec933`）
+> 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（已提交 `c852ef7`（F4 修复）、`1c466e9`（B5 修复），tag `v2.5.1`；复核 HEAD `1c466e9`）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md)（D 组已全过；B5 已修复并复测）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
 > 状态：**自动化全绿（80/37/42/31）；手动累计 36/68**（P0 24/43）；C1–C3、D 组 9 条、E1–E4、F4、H1–H4、I1–I2、L 组 8 条、K1–K3、A3、B5 全部 PASS；F4 已复测 PASS（D-2.5.1-4 关闭）；B5 已修复（D-2.5.1-2 关闭）
@@ -78,8 +78,8 @@
 
 | 动作 | 状态 | 前置 | 负责人 |
 | --- | --- | --- | --- |
-| 2.5.1 本地提交 | ✅ `c852ef7`（F4 修复；文档 `10e98b7`） | — | lead |
-| tag `v2.5.1` | ✅ 本地已打 | 推送待 GCM 登录 | lead |
+| 2.5.1 本地提交 | ✅ `c852ef7`（F4 修复；文档 `10e98b7`）；`1c466e9`（B5 修复） | — | lead |
+| tag `v2.5.1` | ✅ 本地已打（随 2.5.1 最终提交重指） | 推送待 GCM 登录 | lead |
 | GitHub push | ⛔ 未推送 | GCM 登录 | 你 → lead |
 | npm publish | ⛔ 未发布 | `npm login` + scope 确认 | 你 → lead |
 | 市场 PR | ⏳ 未提交 | 仓库满 1 天（已满足） | 你 |
