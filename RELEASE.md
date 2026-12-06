@@ -22,13 +22,13 @@
 - [x] LICENSE：MIT，Copyright (c) 2026 Zaljun。
 - [x] 3 文档：README 增加 Install/License 段；CHANGELOG 顶部加「公开发布」；`DESIGN.md:5` 的源机器路径换成仓库地址。
 - [x] 4 2.3.3 修复：`save` 在 live child 与内存镜像都缺失时，用 `sessionPersistence.open(childId, 'read')` 读取持久日志（`index.js` 的 `readStoredChild`）；CHANGELOG/DESIGN/README 已更新。
-- [x] 5 测试基线（2026-12-02）：
+- [x] 5 测试基线（2026-12-06，2.5.1）：
   - `node --check` 全绿（index.js / client.js / tools/*.cjs）；
-  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（59 项，含 7 项 2.3.5 草稿静态断言）；
+  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（78 项，含草稿 / 引用编辑器 / 2.5.1 chip 原子性断言）；
   - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（29 项）；
   - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（42 项，含 9 项根 guard 白名单）；
-  - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.3.5）；
-  - `npm pack` → 15 个文件，tarball 75.5 kB / unpacked 253.5 kB；解包后 `node --check` 与 ESM import 通过。
+  - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.5.1）；
+  - `npm pack` → 15 个文件，tarball 88.6 kB / unpacked 296.3 kB；解包后 `node --check` 与 ESM import 通过。
 - [x] 6 profile 重装：依赖与 bundles 已切到 `@j3s5i3/dsh-side-chat`；旧 `@local` junction 已清理；`POST /side-discussion/api/nope` → 403。
 - [x] 本地提交 `8c80a8c`，tag `v2.3.2`，remote `origin` 已配置（2.3.2 历史）。
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。
@@ -51,7 +51,7 @@
   smoke-routes（42）、release-check（15 files, 2.5.0）全绿。
 - [x] 2.5.1 chip 原子性修复：`contenteditable="false"` + `quoteChipOf` 选区/
   插入/Backspace 守卫；`tests/RESULTS-2.5.1.md`；smoke-client 78 项；其余门禁
-  同 2.5.0。
+  同 2.5.0；本地提交 `bd83e1c`、tag `v2.5.1`（文档 `10e98b7`）。
 
 ## 待执行（需要你）
 
