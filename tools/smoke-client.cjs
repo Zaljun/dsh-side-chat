@@ -162,6 +162,12 @@ assert(source.includes('DRAFT_FLUSH_DELAY_MS = 300'), 'draft writes are debounce
 assert(source.includes("addEventListener('pagehide'"), 'drafts flush when the page goes away');
 assert(source.includes('drafts.delete(drafts.keys().next().value)'), 'draft eviction drops the least recently written thread');
 
+// 2.4.0 quotes: the takeover composer routes the host selection action into
+// the textarea draft instead of the unmounted host Lexical draft.
+assert(source.includes('inputActions.insertQuote'), 'composer patches the host quote action');
+assert(source.includes('quoteInsertionRef'), 'quote insertion keeps a stable ref for the host button');
+assert(source.includes('`> ${line}`'), 'quotes are mirrored as markdown quote lines');
+
 const spec = (name, id) => slotEntries.find((entry) => entry.options.name === name && entry.options.id === id);
 
 const ordered = [

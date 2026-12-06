@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.4.0 — 2026-12-06
+
+### 新增：框选引用进 composer
+
+用户需求：在 side chat 里用鼠标框选消息文字，把选区引用到 side chat 的输入框；
+交互逻辑与 DSH 自带的「引用文本」保持一致。
+
+现状：宿主 `message-quotes` 插件已经在 Chat 上注册选择交互与「引用文本」浮层，
+side chat 的 child 是 `mode: "continuable"` 的 subagent，因此按钮会正常出现；
+但按钮调用的是本 Session 的 `inputActions.insertQuote(text)`，它写入宿主的
+Lexical draft，而 side chat 的 composer 是自定义 textarea，从未挂载那个 draft，
+所以点击没有可见效果。
+
+修复（只改 `client.js`）：
+
+- composer 接收 `inputActions`，在挂载期间临时替换本 Session 的
+  `inputActions.insertQuote`：把选区文本按行加 `> ` 前缀，插入 textarea 当前
+  caret（未聚焦时追加到末尾），走 `changeText` 持久化草稿；返回 true，让宿主
+  按钮继续执行 `clearSelection()` / `dismiss()`；卸载时恢复原方法；
+- patch 按 Session 隔离（每个 input shell 拥有自己的 actions），不影响主会话
+  或其他 side chat tab；
+- 发送后宿主 `conversation.user.text.node` 的 quote 规则把 `> ` 行渲染为引用
+  块，消息形态与原生引用一致；`busy` / `fileBusy` 返回 false，保留选区；
+- 空选区/纯空白不插入。
+
+测试：`node --check client.js` 通过；待用户实测 L7（选中 → 引用文本 → 草稿出现
+引用块 → 发送后消息显示引用）。
+
+版本升至 **2.4.0**。
+
 ## 2.3.5 — 2026-12-06
 
 ### 新增：composer 草稿按 child 保留

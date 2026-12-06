@@ -1,6 +1,6 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.3.5
+- 版本：2.4.0
 - 日期：2026-12-06
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
@@ -623,6 +623,22 @@ select: owner => owner.kind === 'user'
   保留、刷新丢失），stash 最多 20 条，发送成功即清除；
 - 样式类前缀 `sd-`，避免与宿主和其他插件冲突。
 
+### 5.12 框选引用
+
+- 引用复用宿主的选择交互，不另做按钮：`message-quotes` 插件在
+  `conversation.chat.text-interaction` 注册 key `quote` 的「引用文本」浮层，
+  点击时调用当前 Session 的 `inputActions.insertQuote(text)`；
+- 自定义 composer 是 textarea，不挂载宿主的 Lexical draft，因此 composer
+  挂载期间临时替换 `inputActions.insertQuote`：把选区文本按行加 `> ` 前缀，
+  插入 textarea 当前 caret（未聚焦则追加到末尾），走 `changeText` 持久化
+  草稿，返回 true 让宿主按钮继续 `clearSelection()` / `dismiss()`；卸载时
+  恢复原方法。该 patch 按 Session 生效（每个 input shell 自有 actions），
+  不影响主会话或其他 side chat tab；
+- 发送后宿主 `conversation.user.text.node` 的 `quote` 规则把 `> ` 行渲染成
+  引用块，消息形态与宿主原生引用一致；`busy` / `fileBusy` 时返回 false，
+  按钮保持可见、选区不清除；
+- 空选区或只有空白时不插入，直接返回 false。
+
 ## 6. 关键流程
 
 ### 6.1 启动侧边对话
@@ -936,6 +952,15 @@ composer 卸载，`useState('')` 归零。现在文字草稿按 child 写入
 以保证淘汰顺序是最久未写。`node --check`、smoke-client、smoke-save、
 smoke-routes、release-check 全绿；用户 2026-12-06 实测 L6 通过（切 tab 恢复、
 刷新文本保留、发送后清空、新 side chat 不继承）。
+
+**2.4.0 框选引用**：宿主 `message-quotes` 的「引用文本」按钮已覆盖 side chat
+（child 是 continuable subagent），但按钮把 quote 写进宿主 Lexical draft，
+自定义 textarea composer 不挂载该 draft，所以点击没有可见效果。现在 composer
+在挂载期间临时替换本 Session 的 `inputActions.insertQuote`，把选区转成
+markdown 引用块插到 caret，并保留宿主的返回 true → 清选区 → 关浮层流程；
+发送后由宿主 quote 规则渲染为引用块，消息形态与原生一致。patch 按 Session
+隔离、卸载即恢复；busy 时返回 false 保留选区。新增 `textareaRef` / 文本镜像
+ref / `insertQuote` 函数；`node --check client.js` 通过，待用户实测 L7。
 
 **2.2.2 又修复卡片出现后原始正文被当成用户输入显示的问题**：卡片挂载时给所在的
 Chat user 行加 `data-sd-handoff-row`，默认隐藏该行的 user content stack /

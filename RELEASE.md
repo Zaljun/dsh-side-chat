@@ -1,18 +1,16 @@
 # SideChat 发布清单（@j3s5i3/dsh-side-chat）
 
-状态：2026-12-06，目标版本 **2.3.5**。2.3.2 的本地准备已完成，但 GitHub push 与
-npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.5 发布，在 2.3.3
-「持久日志保存」与 2.3.4「白名单 / 面板拖拽 / 控件统一 / 主按钮 token」之上
-叠加：composer 文字草稿按 child 持久化（切 tab、刷新恢复，发送成功才清空），
-附件按 child 内存暂存（切 tab 保留、刷新丢失）。2.3.4 的三项 UI 变更用户已于
-2026-12-02 实测（见 `tests/RESULTS-2.3.4.md`）。
+状态：2026-12-06，目标版本 **2.4.0**。GitHub push 与 npm publish 尚未执行
+（npm registry 上仍无此包）。2.4.0 在 2.3.5「composer 草稿」之上增加框选引用：
+宿主「引用文本」按钮的选区写入自定义 textarea 草稿（`> ` 引用块），发送后按
+宿主 quote 规则渲染。2.3.5 的 L6 用户实测已通过（见 `tests/RESULTS-2.3.5.md`）。
 
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
 - GitHub：`Zaljun/dsh-side-chat`（public，已创建，当前为空仓库）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.3.5**（package.json / README / DESIGN / CHANGELOG 已对齐）
+- 版本：**2.4.0**（package.json / README / DESIGN / CHANGELOG 已对齐）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
 
@@ -35,8 +33,11 @@ npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.5 发
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。
 - [x] 2.3.4 本地提交 `9eecfcc`（含 `tests/`、`tools/smoke-routes.cjs`、`tools/release-check.cjs`、白名单/拖拽/控件统一/暗色字色四项）。
 - [x] 2.3.5 composer 草稿：`client.js` 草稿存储/防抖/LRU/配额兜底 + 附件内存 stash；文档与 `tests/RESULTS-2.3.5.md` 已同步；`node --check`、三个 smoke、release-check 全绿。
-- [x] 2.3.5 本地提交 `92e1e8e`。
+- [x] 2.3.5 本地提交 `92e1e8e`（文档 `4758f5c`、L6 记录 `9920627`）。
 - [x] 本地 tag `v2.3.5`（2026-12-06，L6 通过后打；推送待 GCM 登录）。
+- [x] 2.4.0 框选引用：`client.js` 增加 `inputActions.insertQuote` 的 per-session
+  临时接管，选区转 `> ` 引用块插入草稿；文档与 `tests/RESULTS-2.4.0.md` 已同步；
+  `node --check`、三个 smoke、release-check 全绿。
 
 ## 待执行（需要你）
 
@@ -45,13 +46,13 @@ npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.5 发
    ```powershell
    cd C:\Users\J3S5I3J\Documents\deepseek-harness\PLG-SideChat
    git push -u origin main
-   git push origin v2.3.5
+   git push origin v2.4.0
    ```
    首次会弹 GCM 浏览器登录；完成一次后告诉我，后续我可以直接推。
 2. **npm 登录与发布**：确认 npm 用户名/组织确实是 `j3s5i3`（scope 归属）。
    你执行 `npm login`（浏览器 2FA 自己输），然后二选一：
    - 我来执行 `npm publish --access public` 并验证；或
-   - 你直接发布，我随后验证 `dist-tags.latest === 2.3.5` 且 tarball 可下载。
+   - 你直接发布，我随后验证 `dist-tags.latest === 2.4.0` 且 tarball 可下载。
 3. **市场 PR**（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
    fork `awesome-dsh-plugin/awesome-dsh-plugin`，把 `market/Zaljun__dsh-side-chat.yml`
    放到 `data/plugins/Zaljun__dsh-side-chat.yml`，在 registry 仓库跑

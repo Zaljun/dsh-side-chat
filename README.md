@@ -4,7 +4,7 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
 `interrupted`), and can be saved as a normal top-level session.
 
-Version **2.3.5** uses the independent Plan B runtime; see
+Version **2.4.0** uses the independent Plan B runtime; see
 [CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
 
 ## Install
@@ -72,6 +72,10 @@ managed-subagent path:
   reloads, and clears it only after a successful send. Attachments are stashed
   in memory for the open page (a tab switch keeps them, a reload drops them),
   matching the host composer; a new side chat never inherits an older draft;
+- selecting message text shows the host's **Quote text** action. It inserts the
+  selection into the draft as a `> ` quote block, and the Host renders those
+  lines as a native quote in the sent user message; the block can be edited or
+  removed like any other draft text;
 - the child's durable title starts with `Side: `, which keeps Better Sidebar's
   auto-task detector from treating it as a new subagent; a 20-second tab-close
   fallback is also installed;

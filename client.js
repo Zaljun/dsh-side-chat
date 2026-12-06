@@ -1105,7 +1105,7 @@ window.__ModuleLoader__.load({
       const ReadOnly = createReadOnlyBadge(ctx, t);
       const History = createHistoryToggle(ctx, t);
       const Save = createSave(ctx, t);
-      return function SideChatComposer({ sessionId, useSession, t: injectedT }) {
+      return function SideChatComposer({ sessionId, inputActions, useSession, t: injectedT }) {
         const tt = injectedT || t;
         const parentId = discussionParents.get(sessionId);
         const draftKey = draftKeyFor(sessionId);
@@ -1119,6 +1119,9 @@ window.__ModuleLoader__.load({
         const [fileBusy, setFileBusy] = useState(false);
         const [dragging, setDragging] = useState(false);
         const composerRef = useRef(null);
+        const textareaRef = useRef(null);
+        const textRef = useRef(text);
+        const quoteInsertionRef = useRef(null);
         const fileInputRef = useRef(null);
         const addFilesRef = useRef(null);
         const attachmentsRef = useRef(attachments);
@@ -1236,6 +1239,41 @@ window.__ModuleLoader__.load({
           setText(value);
           writeDraft(draftKey, value);
         };
+        /**
+         * Route the host's selection quote action into this plain-text
+         * composer. The host inserts a Lexical quote node into its own draft,
+         * which is not mounted here, so the native button would otherwise
+         * look like a no-op. Mirror the native message shape with a markdown
+         * quote block (`> `) at the caret: the Host already renders those
+         * lines as a quote in user messages, exactly like a native quote.
+         */
+        const insertQuote = (quoted) => {
+          if (dragStateRef.current.busy || dragStateRef.current.fileBusy) return false;
+          const normalized = String(quoted ?? '').replace(/\r\n?/gu, '\n').trim();
+          if (normalized === '') return false;
+          const current = textRef.current;
+          const area = textareaRef.current;
+          const focused = area !== null && document.activeElement === area;
+          const start = focused ? area.selectionStart : current.length;
+          const end = focused ? area.selectionEnd : current.length;
+          const before = current.slice(0, start);
+          const after = current.slice(end);
+          const block = normalized.split('\n')
+            .map((line) => (line === '' ? '>' : `> ${line}`))
+            .join('\n');
+          const lead = before === '' || before.endsWith('\n\n') ? '' : (before.endsWith('\n') ? '\n' : '\n\n');
+          const tail = after === '' ? '\n' : (after.startsWith('\n') ? '' : '\n\n');
+          const insertion = `${lead}${block}${tail}`;
+          changeText(`${before}${insertion}${after}`);
+          const caret = before.length + insertion.length;
+          requestAnimationFrame(() => {
+            const node = textareaRef.current;
+            if (node === null) return;
+            node.focus();
+            node.setSelectionRange(caret, caret);
+          });
+          return true;
+        };
         const setAttachmentList = (next) => {
           // Update the ref synchronously: two addFiles calls in one tick must
           // see each other's files, not the last rendered array.
@@ -1318,8 +1356,30 @@ window.__ModuleLoader__.load({
         useEffect(() => {
           addFilesRef.current = addFiles;
           attachmentsRef.current = attachments;
+          textRef.current = text;
+          quoteInsertionRef.current = insertQuote;
           dragStateRef.current = { busy, fileBusy, enabled: !busy && !fileBusy };
         });
+        useEffect(() => {
+          // The Host's selection quote button writes into the Host draft
+          // editor, which a takeover composer never mounts. Swap the action
+          // while this composer is mounted so the same button lands in the
+          // textarea instead; the Host button then clears the selection as
+          // it would for its own draft. Restored on unmount, and the patch
+          // is per Session because each input shell owns its own actions.
+          if (inputActions === undefined || inputActions === null || typeof inputActions.insertQuote !== 'function') return undefined;
+          const original = inputActions.insertQuote;
+          const patched = (quoted) => quoteInsertionRef.current(quoted);
+          try {
+            inputActions.insertQuote = patched;
+          } catch (cause) {
+            console.warn('[side-discussion] could not route the selection quote action:', cause);
+            return undefined;
+          }
+          return () => {
+            if (inputActions.insertQuote === patched) inputActions.insertQuote = original;
+          };
+        }, [inputActions]);
         useEffect(() => {
           const composer = composerRef.current;
           if (composer === null) return undefined;
@@ -1411,6 +1471,7 @@ window.__ModuleLoader__.load({
               d: 'M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l8.57-8.57a4 4 0 1 1 5.66 5.66l-8.58 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48',
             }))),
             h('textarea', {
+              ref: textareaRef,
               className: 'sd-sidechat-input',
               value: text,
               placeholder: tt('composer.placeholder'),

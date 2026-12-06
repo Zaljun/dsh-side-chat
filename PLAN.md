@@ -1,6 +1,6 @@
 # Side chat: next-step runtime options
 
-## Current state (2.3.5, Plan B implemented)
+## Current state (2.4.0, Plan B implemented)
 
 Plan B is now the default runtime for new side chats, and the user has verified
 the end-to-end UI:
@@ -89,6 +89,15 @@ them), matching the host composer; a new side chat never inherits an older
 draft. `node --check`, the three smoke scripts, and release-check are green;
 manual L6 is in `tests/TEST-CASES.md`.
 
+2.4.0 adds selection quotes. The host `message-quotes` button already appears in
+a side chat (the child is a continuable subagent), but it inserts into the host
+Lexical draft, which the custom textarea composer never mounts. The composer now
+swaps the session's `inputActions.insertQuote` while mounted: the selection
+becomes a markdown quote block at the caret, is persisted through the draft
+store, and returns true so the host button clears the selection and dismisses;
+the Host renders those lines as a native quote in the sent message. The patch is
+per session and restored on unmount. Manual L7 is in `tests/TEST-CASES.md`.
+
 The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Next (Phase 2 remainder)
@@ -98,9 +107,9 @@ The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
   the standard trigger pipeline is not justified. Revisit as 3.x if needed.
 - Optional: persist the edit opt-in, add a diff/plan confirmation, and tighten
   the model catalog fallback.
-- 2.3.5 closes the 2.3.x composer items (answer-surface allowlist, pane-wide
-  drag-and-drop, unified tool row, theme-paired button tokens, per-thread
-  drafts); no open 2.3.x UI task is left.
+- 2.4.0 closes the composer interaction items (answer-surface allowlist,
+  pane-wide drag-and-drop, unified tool row, theme-paired button tokens,
+  per-thread drafts, selection quotes); no open 2.x UI task is left.
 
 ## Historical: Level 2 handoff
 
