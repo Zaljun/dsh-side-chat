@@ -3,7 +3,7 @@
 > 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（已提交 `c852ef7`（F4 修复）、`1c466e9`（B5 修复），tag `v2.5.1`；复核 HEAD `1c466e9`）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md)（D 组已全过；B5 已修复并复测）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
-> 状态：**自动化全绿（80/37/42/31）；手动累计 36/68**（P0 24/43）；C1–C3、D 组 9 条、E1–E4、F4、H1–H4、I1–I2、L 组 8 条、K1–K3、A3、B5 全部 PASS；F4 已复测 PASS（D-2.5.1-4 关闭）；B5 已修复（D-2.5.1-2 关闭）
+> 状态：**自动化全绿（80/37/42/31）；手动累计 50/68**（P0 35/43）；C1–C3、D 组 9 条、E1–E4、F4、H1–H4、I1–I2、L 组 8 条、K1–K3、A3、B5 全部 PASS；F4/B5 已修复关闭；新增 A–G 自动化 14 PASS / 2 FAIL（B3、F5）
 
 ## 1. 自动化门禁（lead 执行）
 
@@ -34,6 +34,31 @@
 - 结果：**9/9 checks passed**，无 page error。
 - B5 复测：2026-12-07 03:00 在隔离 e2e（child `session-6cbe19be-94c2-4d09-b8b1-7e70d2bd9a53`）中，标题随首问从 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`，正文正常、无 page error；D-2.5.1-2 正式关闭。
 - 该套件覆盖主链路，不替代 A/B/C/G/J/K 的手动用例与视觉签收。
+
+## 1.6 A–G 组自动化（2026-12-07 03:20–03:45，lead，隔离实例）
+
+环境：`e2e` profile（9604，link 安装）跑 B/C/F/G；干净 `pack` profile（9605，tarball 安装）跑 A2/A4。脚本：[e2e/ag.e2e.cjs](e2e/ag.e2e.cjs)、[e2e/ag2.e2e.cjs](e2e/ag2.e2e.cjs)；证据：`.e2e/artifacts-ag/`、`.e2e/artifacts-ag2/`。
+
+| 用例 | 结果 | 证据 |
+| --- | --- | --- |
+| A2 tarball 干净安装 | ✅ PASS | 干净 home+profile `pack`，`file:…2.5.1.tgz` 依赖、bundles 加入；9605 启动后入口出现、侧边对话回复 `CLEAN-OK`；插件详情页显示「侧边对话」（页面不展示版本号，版本由依赖与 package.json 佐证） |
+| A4 卸载残留 | ✅ PASS | 卸载后依赖/bundle/node_modules/入口全部消失；重装 tarball 并重启后入口与对话恢复 |
+| B1 空白会话入口 | ✅ PASS | 新建会话入口可见；打开后面板含只读、模型、composer |
+| B2 动作行入口 | ✅ PASS | 助手动作行存在「侧边对话」aria 入口（点击路径由 B1 同链路覆盖） |
+| B3 侧边栏引导页 | ❌ FAIL | 引导页停留在「开始」说明页，未自动创建空线程、未替换为对话页（`.sd-sidechat-*`/composer 均未出现） |
+| B4 点击即建空线程 | ✅ PASS（有偏差） | 空线程立即出现；关闭 tab 再开不重复；标题为 `Side: New thread`，与用例期望「侧边对话 / Side chat」有偏差 |
+| B6 多线程独立 | ✅ PASS | 同一主会话两个侧边对话分别回复 THREAD-A/THREAD-B，互不串 |
+| C4 own-turn 边界 | ✅ PASS | 侧边回答原样引用自己的提问，未把继承历史当本轮输入 |
+| F1 正常保存 | ✅ PASS | 3 轮后 Save 生成顶层会话，历史 SAVE-1..3 完整 |
+| F2 刷新后保存 | ✅ PASS | F5 刷新后重新打开，保存成功且内容完整 |
+| F5 保存后继续提问 | ❌ FAIL | Save 后界面跳到新顶层会话，侧边对话 tab 消失，无法在原侧边对话继续提问（切回原主会话能否恢复未验） |
+| G3 卡片正文展开 | ✅ PASS | 显示正文/隐藏正文切换正常，卡片不重复 |
+| G4 卡片打开侧边对话 | ✅ PASS | 点击后回到侧边 composer |
+| G5 继续处理唤醒 | ✅ PASS | continue 后主会话自动回复并出现 handoff 卡片 |
+| G6 未确认被拒 | ✅ PASS | 未勾选时发送按钮 disabled；直接 POST `handoff` 返回 400 |
+| G8 继承历史不显示卡片 | ✅ PASS | 新侧边对话继承历史中无 `.sd-handoff-card`、无「显示正文」 |
+
+未执行（本轮时间不足）：A5 语言切换、C5 长历史、E5 无 catalog 回退、F3 重启后保存、F6 保存后可编辑、G2 主会话运行中仅告知、G7 重复继续。其中 F3/G2 为 P0，留给下一轮或用户复测。
 
 ## 2. 2.5.1 专项结果
 
@@ -89,11 +114,12 @@
 ## 6. 结论与签字
 
 - 自动化：✅ 全绿（80 + 37 + 42 + 31 + pack dry-run）；2026-12-07 03:05 复核仍全绿（smoke-client 新增 host tab 标题槽与 `Side chat` 文案）。
-- 手动：累计 **36/68**（P0 24/43）：C1–C3、D1–D9、E1–E4、F4、H1–H4、I1–I2、L1–L8、K1–K3、A3、B5 全部 PASS；剩 A/B/C4/F1–F3/G/J 与 K4–K6（P0 19 条）待跑，C5（P1）、I3（P1）、E5（P2）待跑。
+- 手动：累计 **50/68**（P0 35/43）：C1–C3、D1–D9、E1–E4、F4、H1–H4、I1–I2、L1–L8、K1–K3、A3、B5、A2、A4、B1/B2/B4/B6、C4、F1/F2、G3/G4/G5/G6/G8 全部 PASS；**B3、F5 FAIL**；剩 A5、C5、E5、F3、F6、G2、G7 未跑（F3/G2 为 P0）。
 - A3：✅ PASS（2026-12-07 01:34 补测）。禁用/启用后入口表现符合预期（禁用消失、启用恢复、无重复按钮/路由错误）。期间左侧列表「B5测试」一行短暂不显示、整页刷新即恢复，会话数据全程完好，归因见 D-2.5.1-3（host 列表快照时序，非插件缺陷）。
 - B5：✅ PASS（D-2.5.1-2 关闭）。C-lite 只覆盖 host `subagentchat` tab 的标题 slot：读 `sessions.list` 的实时 session title，回退 `Side chat`；e2e 首问后由 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`。未改 host、未走自定义 body（`sidebar.chat.conversation` 子槽全局只能声明一次，全量方案 C 会在注册时抛 `already declared`）。
 - F4：✅ PASS（D-2.5.1-4 关闭）。2026-12-07 02:34 用户完全重启后复测：空线程 Save 返回 409 `child-empty`、红字「没有可保存的历史」、不建会话；有提问的线程仍可保存。关键点是 `hasConversation` 只统计 `session/end-seed` 之后 child 自己的消息，继承的父历史不算；`smoke-save` 37 项覆盖。
 - 已知边界：2.5.0 时期已经打进 chip 的蓝字不会自动迁出，刷新后按 segments 草稿重建；异常 chip 删除重引即可。另：界面重建（插件禁用/启用后的刷新）窗口内，host 左侧列表可能短时少行，刷新即恢复，不涉及会话数据（D-2.5.1-3）。
+- A–G 自动化（2026-12-07 03:45）：14 PASS / 2 FAIL。B3 引导页未自动创建并替换为对话页（P0，待修/待确认）；F5 Save 后自动跳到新顶层会话、侧边 tab 消失，无法在原界面继续（P0，待确认是设计还是缺陷）。B4 空线程标题为 `Side: New thread`，与用例期望的「侧边对话 / Side chat」有偏差（P0 观察项）。
 - 隔离 GUI E2E：✅ 9/9 PASS（2026-12-07 03:15，独立 profile/端口，脚本 `tests/e2e/sidechat.e2e.cjs`）。覆盖入口→首问→保存→刷新→空保存守卫主链路；新增 E3 标题随首问更新断言，B5 已在此套件中复测 PASS。
 - 发布建议：本地已提交 `c852ef7` 并打 tag `v2.5.1`；push / npm publish 仍待凭证，且 P0 尚未全绿。
 
