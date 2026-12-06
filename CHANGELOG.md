@@ -23,9 +23,9 @@
 - 新 side chat 使用新的 `chat:<child>` 键，不会继承旧线程的草稿。
 
 测试：`node --check index.js/client.js` 通过；`tools/smoke-client.cjs` 全绿；
-`smoke-save`、`smoke-routes`、`release-check` 全绿。手动 L6 见
-[tests/TEST-CASES.md](tests/TEST-CASES.md)，本轮结果见
-[tests/RESULTS-2.3.5.md](tests/RESULTS-2.3.5.md)。
+`smoke-save`、`smoke-routes`、`release-check` 全绿。用户 2026-12-06 实测 L6
+通过（切 tab 恢复、刷新文本保留、发送后清空、新 side chat 不继承；附件刷新
+丢失符合设计），记录见 [tests/RESULTS-2.3.5.md](tests/RESULTS-2.3.5.md)。
 
 版本升至 **2.3.5**。
 

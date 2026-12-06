@@ -934,7 +934,8 @@ composer 卸载，`useState('')` 归零。现在文字草稿按 child 写入
 300ms，卸载/`pagehide` flush；空文本立即落盘删除；发送成功才清空；失败保留。
 `MAX_DRAFTS = 50`、单条 256K 字符、总量 1M 字符，Map 写入时先 delete 再 set
 以保证淘汰顺序是最久未写。`node --check`、smoke-client、smoke-save、
-smoke-routes、release-check 全绿；手动 L6 由用户执行。
+smoke-routes、release-check 全绿；用户 2026-12-06 实测 L6 通过（切 tab 恢复、
+刷新文本保留、发送后清空、新 side chat 不继承）。
 
 **2.2.2 又修复卡片出现后原始正文被当成用户输入显示的问题**：卡片挂载时给所在的
 Chat user 行加 `data-sd-handoff-row`，默认隐藏该行的 user content stack /
