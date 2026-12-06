@@ -136,6 +136,12 @@ function buildSeed(events) {
   return [...events, ...openTurnClosers(events)]
 }
 
+/** True once at least one message exists; session headers and seed markers do not count. */
+function hasConversation(events) {
+  return Array.isArray(events) && events.some((event) =>
+    event !== null && (event.type === 'user/message' || event.type === 'assistant/message'))
+}
+
 /** Model-facing seed provider registered on the subagent service. */
 class SideDiscussionProvider {
   name = 'side-discussion'
@@ -958,7 +964,7 @@ export function apply(ctx) {
       header = stored.header
       events = stored.events
     }
-    if (!Array.isArray(events) || events.length === 0) {
+    if (!hasConversation(events)) {
       throw new RouteError(409, 'child-empty', 'the side discussion has no history to save')
     }
     const seed = buildSeed(events)

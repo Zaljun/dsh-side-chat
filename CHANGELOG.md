@@ -25,6 +25,20 @@ chip，键入内容会成为 chip 的子节点。
 测试：`node --check`；smoke-client 78 项（新增 2 条原子性/选区守卫断言）；smoke-save、
 smoke-routes、release-check 全绿；待用户刷新后复测 L7。
 
+### 修复：空线程保存会生成空顶层会话（F4）
+
+现象（用户实测）：新建空侧边对话直接点 Save，会生成一个空的顶层会话。
+
+根因：`save` 只检查 `events.length > 0`；新建 child 的日志里本来就有 session
+header / seed 标记等事件，`buildSeed` 因此返回非空 seed，`agents.create` 成功。
+
+修复：
+
+- Host 新增 `hasConversation(events)`：至少有一条 `user/message` 或
+  `assistant/message` 才允许保存，否则 409 `child-empty`；
+- client 把响应里的 `error.code` 带到异常上，`child-empty` 显示「没有可保存的历史」；
+- `tools/smoke-save.cjs` 新增 header-only 日志用例（32 项）。
+
 版本升至 **2.5.1**。
 
 ## 2.5.0 — 2026-12-06

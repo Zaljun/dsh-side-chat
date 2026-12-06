@@ -224,6 +224,13 @@ async function main() {
   equal(empty.status, 409, 'stored empty log is a 409');
   equal(empty.value.error.code, 'child-empty', 'stored empty log reports child-empty');
 
+  // 4b. A header/seed-only log has no conversation to save.
+  storedLog = { header, events: [{ type: 'session/end-seed', seq: 0, time: 1, data: { inherited: true } }] };
+  const headerOnly = await post('save', { childSessionId: childId, parentSessionId: parentId });
+  equal(headerOnly.status, 409, 'header-only log is a 409');
+  equal(headerOnly.value.error.code, 'child-empty', 'header-only log reports child-empty');
+  equal(created.length, 0, 'header-only log creates no session');
+
   // 5. A read failure still closes the handle and keeps the 409 contract.
   storedLog = { header, events };
   readError = new Error('torn tail');
@@ -239,7 +246,7 @@ async function main() {
   equal(readWarnings.length, 2, 'only the unreadable stored logs fail the read');
   assert(readWarnings[0].includes('not found'), 'the missing-log warning carries the persistence error');
   assert(readWarnings[1].includes('torn tail'), 'the torn-log warning carries the read error');
-  equal(failedRoutes.length, 3, 'every 409 path is logged once by the route');
+  equal(failedRoutes.length, 4, 'every 409 path is logged once by the route');
   console.log('SMOKE OK (save fallback)');
 }
 

@@ -4,7 +4,7 @@
 > 内容基线：2.3.3「持久日志保存」+ 2.3.4「回答输出面白名单 / 面板任意位置拖拽 / 工具行统一 / 暗色发送键 token」+ 2.3.5「按线程草稿」+ 2.4.0/2.4.1「框选引用 / 顶部引用卡片」+ 2.5.0「行内引用编辑器 / 运行中入口回退」+ 2.5.1「chip 原子性」
 > 制定日期：2026-12-02；修订：2026-12-06（2.5.1）
 > 执行：Zaljun（GUI 手动）+ lead agent（自动化、打包、发布操作）
-> 状态：**自动化全绿（78 / 29 / 42 / 31 + pack dry-run）；手动累计 21/68**（D1–D9、L1–L8、K1–K3、A3 已 PASS，P0 15/43；B5 FAIL，D-2.5.1-2 待定方案；剩 P0 28 条）
+> 状态：**自动化全绿（78 / 32 / 42 / 31 + pack dry-run）；手动累计 21/68**（D1–D9、L1–L8、K1–K3、A3 已 PASS，P0 15/43；B5 FAIL，D-2.5.1-2 待定方案；F4 FAIL 已修待复测，D-2.5.1-4；剩 P0 28 条）
 
 ## 1. 目标
 
@@ -47,7 +47,7 @@
 
 全部满足才可发布：
 
-- **G1 自动化**：`release-check`、`smoke-client`（78 项）、`smoke-save`（29 项）、`smoke-routes`（42 项）全绿；`npm pack` 与 `npm publish --dry-run` 通过。
+- **G1 自动化**：`release-check`、`smoke-client`（78 项）、`smoke-save`（32 项）、`smoke-routes`（42 项）全绿；`npm pack` 与 `npm publish --dry-run` 通过。
 - **G2 安装**：npm tarball 在干净 profile（或卸载后重装）安装成功，A2 通过。
 - **G3 手动 P0**：43 条 P0 **100% PASS**。
 - **G4 P1**：24 条 P1 至少 90% PASS，未通过项有书面接受理由；P2 可记 issue。

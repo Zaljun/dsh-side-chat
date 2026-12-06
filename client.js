@@ -95,6 +95,7 @@ window.__ModuleLoader__.load({
       'save.short': '保存',
       'save.busy': '正在保存…',
       'save.failed': '保存失败，请稍后重试。',
+      'save.empty': '没有可保存的历史',
       'forward.action': '回传到主会话',
       'forward.title': '回传到主会话',
       'forward.description': '下面包含你的问题与回复，可按需编辑。选择意图后，内容会以结构化 handoff 进入主会话；「仅告知」不会唤醒主会话，「继续/委托/提问」会。只有点击发送后才会送达。',
@@ -184,6 +185,7 @@ window.__ModuleLoader__.load({
       'save.short': 'Save',
       'save.busy': 'Saving…',
       'save.failed': 'Could not save. Try again.',
+      'save.empty': 'Nothing to save yet',
       'forward.action': 'Forward to main session',
       'forward.title': 'Forward to main session',
       'forward.description': 'Your question and reply are below and editable. After you choose an intent, the content enters the main session as a structured handoff; Inform does not wake it, while Continue/Delegate/Ask does. Nothing is delivered until you press Send.',
@@ -696,7 +698,9 @@ window.__ModuleLoader__.load({
         const message = data && data.error && data.error.message
           ? data.error.message
           : `HTTP ${response.status}`;
-        throw new Error(message);
+        const error = new Error(message);
+        if (data && data.error && typeof data.error.code === 'string') error.code = data.error.code;
+        throw error;
       }
       return data;
     }
@@ -1250,7 +1254,9 @@ window.__ModuleLoader__.load({
           } catch (error) {
             console.warn('[side-discussion] could not save the side chat:', error);
             setFailed(true);
-            setFailure(String(error && error.message ? error.message : error));
+            setFailure(error && error.code === 'child-empty'
+              ? tt('save.empty')
+              : String(error && error.message ? error.message : error));
           } finally {
             setBusy(false);
           }
@@ -1270,7 +1276,7 @@ window.__ModuleLoader__.load({
               void save();
             },
           }, h(SaveIcon, { size: 14 }), h('span', null, busy ? tt('save.busy') : tt('save.short'))),
-          failed ? h('span', { className: 'sd-save-error', title: failure }, tt('save.failed')) : null);
+          failed ? h('span', { className: 'sd-save-error', title: failure }, failure || tt('save.failed')) : null);
       };
     }
 

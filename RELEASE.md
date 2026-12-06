@@ -25,10 +25,10 @@
 - [x] 5 测试基线（2026-12-06，2.5.1）：
   - `node --check` 全绿（index.js / client.js / tools/*.cjs）；
   - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（78 项，含草稿 / 引用编辑器 / 2.5.1 chip 原子性断言）；
-  - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（29 项）；
+  - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（32 项）；
   - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（42 项，含 9 项根 guard 白名单）；
   - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.5.1）；
-  - `npm pack` → 15 个文件，tarball 88.6 kB / unpacked 296.3 kB；解包后 `node --check` 与 ESM import 通过。
+  - `npm pack` → 15 个文件，tarball 89.0 kB / unpacked 297.6 kB；解包后 `node --check` 与 ESM import 通过。
 - [x] 6 profile 重装：依赖与 bundles 已切到 `@j3s5i3/dsh-side-chat`；旧 `@local` junction 已清理；`POST /side-discussion/api/nope` → 403。
 - [x] 本地提交 `8c80a8c`，tag `v2.3.2`，remote `origin` 已配置（2.3.2 历史）。
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。

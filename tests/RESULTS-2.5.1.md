@@ -3,7 +3,7 @@
 > 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（已提交 `bd83e1c`，tag `v2.5.1`；复核 HEAD `10e98b7`）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md)（D 组已全过；B5 缺陷待定方案）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
-> 状态：**自动化全绿（78/29/42/31）；手动累计 21/68**；D 组 9 条、L 组 8 条、K1–K3、A3 全部 PASS；B5 FAIL（右栏 tab 显示 `session-<uuid>`，见 D-2.5.1-2）
+> 状态：**自动化全绿（78/32/42/31）；手动累计 21/68**；D 组 9 条、L 组 8 条、K1–K3、A3 全部 PASS；B5 FAIL（右栏 tab 显示 `session-<uuid>`，见 D-2.5.1-2）；F4 FAIL 已修（D-2.5.1-4），待复测
 
 ## 1. 自动化门禁（lead 执行）
 
@@ -11,10 +11,10 @@
 | --- | --- | --- | --- | --- |
 | 语法 | `node --check index.js client.js tools/*.cjs` | ✅ PASS | 17 文件 | 无语法错误 |
 | Client 激活面 | `node tools/smoke-client.cjs` | ✅ `SMOKE OK (activation)` | **78 ok** | 2.5.0 的 76 项 + 2 项 chip 原子性/选区守卫断言 |
-| 保存回退 | `node tools/smoke-save.cjs` | ✅ `SMOKE OK (save fallback)` | 29 ok | 未改 Host |
+| 保存回退 | `node tools/smoke-save.cjs` | ✅ `SMOKE OK (save fallback)` | 32 ok | 含 header-only 空日志用例 |
 | 路由边界 | `node tools/smoke-routes.cjs` | ✅ `SMOKE OK (route boundary)` | 42 ok | 未改 Host |
 | 发布一致性 | `node tools/release-check.cjs` | ✅ `RELEASE CHECK OK (15 files, version 2.5.1)` | 31 ok | manifest/files/bundles/locale/版本/链接/禁词 |
-| 打包 | `npm pack --dry-run --cache .tmp/npm-cache` | ✅ PASS | 15 files | 88.6 kB tarball / 296.3 kB unpacked |
+| 打包 | `npm pack --dry-run --cache .tmp/npm-cache` | ✅ PASS | 15 files | 89.0 kB tarball / 297.6 kB unpacked |
 
 ## 2. 2.5.1 专项结果
 
@@ -49,6 +49,7 @@
 | D-2.5.1-1 | P0 | L7 | chip 未设 `contenteditable=false`，光标可进入，键入文字变蓝并成为 chip 子节点 | chip 为原子行内对象，正文保持默认色 | ✅ 已修（chip 加 `contenteditable=false`，选区/插入/Backspace 守卫） |
 | D-2.5.1-2 | P0 | B5 | 新建侧边对话首问后，右栏 tab 标题为 `session-<uuid>`，不显示 `Side: <首问>`。代码定位：① host `dsh-client-ui-sidebar-right` 在打开 tab 时一次性写入 `title: definition.title(address)`，之后不刷新；② host `dsh-client-ui-subagent` 的 `title` 只读 `byId[child].projectionValues.subagent.label`，缺失时回退 child id，且 tab 不读 session title；③ 插件首问 rename 只写 `session/title`（会话日志 seq 421 已确认标题为 `Side: 测试一下sidechat`）。另观察：同一日志 seq 458 在 turn 结束后被写成 `Side chat`（source user，唯一写入点是 `save` 的 `index.js:1011`），需单独复现 | tab 与顶部一致显示 `Side: <首问首行>`，并随首问更新 | ⛔ 未修；host 标题为静态快照，需定方案（host 动态标题 / 插件自定义 tab + 标题 slot / 追加 descriptor 并重开 tab） |
 | D-2.5.1-3 | P2 | A3 | 插件禁用/启用触发界面重建后，左侧列表 PLG-SideChat 分组里「B5测试」（`session-637e493e-c80d-4051-b32a-f8673ad23ddf`）一行短暂不显示，让人误以为会话丢失；整页刷新一次即恢复。定位属 **DSH host**：左侧树对工作区成员缺 summary 时直接跳过（`dsh-client-ui-workspace` `tree.ts` 中 `groupByWorkspace` 的 `if (summary === undefined) continue`，以及 `orderByRecency` 对无 summary 成员返回空数组），等下一次 `sessions.list` 快照才补行。数据侧全绿：日志 2413 条事件 / 519 帧，标题投影 `B5测试`（seq 2411），`workspace.json` 中为 PLG-SideChat 成员且不在 `archivedSessionIds`，该文件自 00:54:03 后再无归档写入，投影缓存 01:09:33 刷新且 `blank=false` | 会话行在一次界面重建/刷新内即稳定可见，不出现“看起来丢了”的窗口期 | ⏳ 观察中；非插件缺陷（插件只读 `workspaceOf`、写 `attachSession`，不碰归档与左侧列表），插件侧无可修点，必要时反馈给 DSH host |
+| D-2.5.1-4 | P1 | F4 | 新建空侧边对话直接 Save，生成一个空的顶层会话。根因：save 只检查 events 非空，而新建 child 的日志含 session header / seed 标记，`buildSeed` 返回非空 seed | 409 `child-empty` + 明确提示「没有可保存的历史」，不创建会话 | ✅ 已修（`hasConversation` 要求至少一条 user/assistant message；client 按 `error.code` 显示中文提示；smoke-save 32 项），待用户复测 |
 
 ## 5. 发布动作状态
 
@@ -63,11 +64,12 @@
 
 ## 6. 结论与签字
 
-- 自动化：✅ 全绿（78 + 29 + 42 + 31 + pack dry-run）；2026-12-06 22:20 复核仍全绿。
+- 自动化：✅ 全绿（78 + 32 + 42 + 31 + pack dry-run）；2026-12-07 02:08 复核仍全绿（smoke-save 新增 header-only 用例）。
 - 手动：累计 **21/68**（P0 15/43）：D1–D9、L1–L8、K1–K3、A3 全部 PASS；B5 FAIL（P0，D-2.5.1-2）；剩 A/B/C/E/F/G/H/I/J 与 K4–K6（P0 28 条）待跑。
 - A3：✅ PASS（2026-12-07 01:34 补测）。禁用/启用后入口表现符合预期（禁用消失、启用恢复、无重复按钮/路由错误）。期间左侧列表「B5测试」一行短暂不显示、整页刷新即恢复，会话数据全程完好，归因见 D-2.5.1-3（host 列表快照时序，非插件缺陷）。
 - B5：⛔ FAIL。会话标题本身正确（`Side: 测试一下sidechat`），但右栏 tab 标题由 host 在打开时静态捕获 `subagent.label`，缺 projection 时回退 child id，且从不读 session title；插件侧 rename 无法到达 tab。详见 D-2.5.1-2。
+- F4：⛔ FAIL → 已修（D-2.5.1-4）。空线程 Save 现在返回 409 `child-empty` 并提示「没有可保存的历史」，不再创建空顶层会话；`smoke-save` 32 项覆盖 header/seed-only 日志。待重启/重载后由用户复测。
 - 已知边界：2.5.0 时期已经打进 chip 的蓝字不会自动迁出，刷新后按 segments 草稿重建；异常 chip 删除重引即可。另：界面重建（插件禁用/启用后的刷新）窗口内，host 左侧列表可能短时少行，刷新即恢复，不涉及会话数据（D-2.5.1-3）。
-- 发布建议：本地已提交并打 tag `v2.5.1`；push / npm publish 仍待凭证，且 P0 尚未全绿。
+- 发布建议：本地已提交；tag `v2.5.1` 将在 F4 修复提交上重打；push / npm publish 仍待凭证，且 P0 尚未全绿。
 
 签字：________________（Zaljun）  日期：__________
