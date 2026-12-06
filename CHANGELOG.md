@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.3.5 — 2026-12-06
+
+### 新增：composer 草稿按 child 保留
+
+用户报告：在 side chat 输入框打字后切到别的 side 页面，再切回来文字被清空。
+
+根因：侧边对话 tab 类型注册为 `keepMounted: false`，切 tab 时整个 composer
+被卸载，重新挂载时 `useState('')` 回到空串。文字只存在于组件 state，没有任何
+按线程的暂存。
+
+修复：只改 `client.js`，不改 Host 路由、不改 locale：
+
+- 文字草稿按 child 写入 `localStorage` 的
+  `dsh.side-discussion.v1.drafts`，键为 `chat:<childSessionId>`；切 tab 与整页
+  刷新都恢复，发送成功才删除，发送失败保留；
+- 附件只在内存按 child 暂存（切 tab 保留、刷新丢失），与 DSH 自己的 composer
+  一致；stash 上限 20 条，发送成功即清除；
+- 写盘 300ms debounce，卸载与 `pagehide` 时 flush；每次写入先 delete 再 set，
+  保证 50 条上限按“最久未写”淘汰；单条上限 256K 字符、总量 1M 字符，配额
+  失败时丢最旧一半重试，内存副本仍可跨 tab 使用；
+- 新 side chat 使用新的 `chat:<child>` 键，不会继承旧线程的草稿。
+
+测试：`node --check index.js/client.js` 通过；`tools/smoke-client.cjs` 全绿；
+`smoke-save`、`smoke-routes`、`release-check` 全绿。手动 L6 见
+[tests/TEST-CASES.md](tests/TEST-CASES.md)，本轮结果见
+[tests/RESULTS-2.3.5.md](tests/RESULTS-2.3.5.md)。
+
+版本升至 **2.3.5**。
+
 ## 2.3.4 — 2026-12-02
 
 ### 变更：只读白名单补入 `validate_dsh_ui` / `render_ui`

@@ -1,7 +1,7 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.3.4
-- 日期：2026-12-02
+- 版本：2.3.5
+- 日期：2026-12-06
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
 - 相关文档：[README.md](README.md)、[PLAN.md](PLAN.md)
@@ -615,6 +615,12 @@ select: owner => owner.kind === 'user'
   （回退 `[data-sidebar-right-panel]`）根节点上，capture 阶段处理
   `dragenter/dragover/dragleave/drop`，拖入显示「松开以添加附件」高亮，松开
   复用 `addFiles`（8 个上限）；按 tab 隔离，不影响主会话；
+- 草稿按 child 隔离：文字写 `localStorage` 的
+  `dsh.side-discussion.v1.drafts`（键 `chat:<childSessionId>`，最多 50 条、
+  单条 256K 字符、总量 1M 字符，超限按最久未写淘汰），切 tab 与整页刷新都能
+  恢复，发送成功才删除；写盘 300ms debounce，卸载与 `pagehide` 时 flush，
+  配额失败只丢持久化、内存副本仍可跨 tab；附件只在内存按 child 暂存（切 tab
+  保留、刷新丢失），stash 最多 20 条，发送成功即清除；
 - 样式类前缀 `sd-`，避免与宿主和其他插件冲突。
 
 ## 6. 关键流程
@@ -920,6 +926,15 @@ Host 选中后 `agent.model.current()` 返回相同 provider/model/reasoningEffo
 实测：暗色白底黑字、亮色黑底白字，均可读；拖拽只在侧边对话内生效，主会话
 不受影响；工具行风格统一。`node --check`、smoke-client、smoke-save、
 smoke-routes、release-check 全绿。
+
+**2.3.5 composer 草稿**：根因是 tab 类型 `keepMounted: false`，切 tab 时整个
+composer 卸载，`useState('')` 归零。现在文字草稿按 child 写入
+`dsh.side-discussion.v1.drafts`，切 tab 与整页刷新都恢复；附件只按 child 暂存
+在内存（切 tab 保留、刷新丢失），与宿主 composer 行为一致。写盘 debounce
+300ms，卸载/`pagehide` flush；空文本立即落盘删除；发送成功才清空；失败保留。
+`MAX_DRAFTS = 50`、单条 256K 字符、总量 1M 字符，Map 写入时先 delete 再 set
+以保证淘汰顺序是最久未写。`node --check`、smoke-client、smoke-save、
+smoke-routes、release-check 全绿；手动 L6 由用户执行。
 
 **2.2.2 又修复卡片出现后原始正文被当成用户输入显示的问题**：卡片挂载时给所在的
 Chat user 行加 `data-sd-handoff-row`，默认隐藏该行的 user content stack /

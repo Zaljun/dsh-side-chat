@@ -301,6 +301,117 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Composer drafts: text is persisted per child so switching tabs or
+     * reloading the page does not lose it, while attachments stay in memory
+     * only (they survive a tab switch and are dropped on reload, matching the
+     * host composer). Keys are `chat:<childSessionId>` so a new side chat
+     * never inherits an older thread's draft.
+     */
+    const DRAFT_STORAGE_KEY = 'dsh.side-discussion.v1.drafts';
+    const MAX_DRAFTS = 50;
+    const MAX_DRAFT_CHARS = 262144;
+    const MAX_DRAFT_TOTAL_CHARS = 1048576;
+    const DRAFT_FLUSH_DELAY_MS = 300;
+    const MAX_ATTACHMENT_STASHES = 20;
+    const drafts = new Map();
+    const attachmentStashes = new Map();
+    let draftsLoaded = false;
+    let draftsDirty = false;
+    let draftFlushTimer = null;
+
+    function loadDrafts() {
+      if (draftsLoaded) return;
+      draftsLoaded = true;
+      try {
+        if (typeof localStorage === 'undefined') return;
+        const rows = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) ?? '[]');
+        if (!Array.isArray(rows)) return;
+        for (const row of rows) {
+          if (row !== null && typeof row === 'object'
+            && typeof row.key === 'string' && typeof row.text === 'string') {
+            drafts.set(row.key, row.text);
+          }
+        }
+      } catch {
+        // A denied or corrupt store only drops draft recovery.
+      }
+    }
+
+    function persistDrafts() {
+      if (typeof localStorage === 'undefined') return;
+      // Walk newest first while accounting for the size budget, then flip
+      // back so the stored array keeps least-recently-written first and the
+      // load/eviction order stays consistent with the Map.
+      const rows = [];
+      let chars = 0;
+      for (const [key, text] of [...drafts.entries()].reverse()) {
+        if (rows.length >= MAX_DRAFTS) break;
+        if (text.length > MAX_DRAFT_CHARS) continue;
+        if (rows.length > 0 && chars + text.length > MAX_DRAFT_TOTAL_CHARS) break;
+        chars += text.length;
+        rows.push({ key, text });
+      }
+      rows.reverse();
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(rows));
+        draftsDirty = false;
+      } catch {
+        // A full store keeps the in-memory copy (tab switches still work);
+        // retry once with the newest half so recent drafts stay durable.
+        try {
+          localStorage.setItem(
+            DRAFT_STORAGE_KEY,
+            JSON.stringify(rows.slice(Math.floor(rows.length / 2))),
+          );
+          draftsDirty = false;
+        } catch {
+          // Read-only or still over quota: memory only.
+        }
+      }
+    }
+
+    function scheduleDraftFlush() {
+      if (draftFlushTimer !== null) clearTimeout(draftFlushTimer);
+      draftFlushTimer = setTimeout(() => {
+        draftFlushTimer = null;
+        persistDrafts();
+      }, DRAFT_FLUSH_DELAY_MS);
+    }
+
+    function flushDrafts() {
+      if (draftFlushTimer !== null) {
+        clearTimeout(draftFlushTimer);
+        draftFlushTimer = null;
+      }
+      if (!draftsDirty) return;
+      persistDrafts();
+    }
+
+    const draftKeyFor = (childId) => `chat:${childId}`;
+    const readDraft = (key) => {
+      loadDrafts();
+      return drafts.get(key) ?? '';
+    };
+
+    function writeDraft(key, text) {
+      loadDrafts();
+      // Re-insert on every write so the Map order is least-recently-written
+      // first; eviction then matches what persistDrafts keeps.
+      drafts.delete(key);
+      if (text !== '') drafts.set(key, text);
+      while (drafts.size > MAX_DRAFTS * 2) {
+        drafts.delete(drafts.keys().next().value);
+      }
+      draftsDirty = true;
+      // Clearing must be durable immediately; typing is debounced.
+      if (text === '') flushDrafts(); else scheduleDraftFlush();
+    }
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', flushDrafts);
+    }
+
+    /**
      * Better Sidebar can auto-create its task page when it sees a new subagent
      * session. A Plan B side chat is a hidden origin-subagent Session, so close
      * the task tab created around this start and return focus to the chat tab.
@@ -997,18 +1108,21 @@ window.__ModuleLoader__.load({
       return function SideChatComposer({ sessionId, useSession, t: injectedT }) {
         const tt = injectedT || t;
         const parentId = discussionParents.get(sessionId);
-        const [text, setText] = useState('');
+        const draftKey = draftKeyFor(sessionId);
+        const [text, setText] = useState(() => readDraft(draftKey));
         const [busy, setBusy] = useState(false);
         const [error, setError] = useState('');
         const [catalog, setCatalog] = useState(null);
         const [selection, setSelection] = useState(null);
         const [modelBusy, setModelBusy] = useState(false);
-        const [attachments, setAttachments] = useState([]);
+        const [attachments, setAttachments] = useState(() => attachmentStashes.get(draftKey) ?? []);
         const [fileBusy, setFileBusy] = useState(false);
         const [dragging, setDragging] = useState(false);
         const composerRef = useRef(null);
         const fileInputRef = useRef(null);
         const addFilesRef = useRef(null);
+        const attachmentsRef = useRef(attachments);
+        const loadedDraftKeyRef = useRef(draftKey);
         const dragStateRef = useRef({ busy: false, fileBusy: false, enabled: true });
         const running = useSession((state) => state.running);
         useEffect(() => {
@@ -1024,6 +1138,17 @@ window.__ModuleLoader__.load({
             });
           return () => { cancelled = true; };
         }, [sessionId]);
+        useEffect(() => {
+          // The slot may reuse one component instance for another child.
+          // A remount goes through the useState initializers instead.
+          if (loadedDraftKeyRef.current === draftKey) return;
+          loadedDraftKeyRef.current = draftKey;
+          const stashed = attachmentStashes.get(draftKey) ?? [];
+          attachmentsRef.current = stashed;
+          setText(readDraft(draftKey));
+          setAttachments(stashed);
+        }, [draftKey]);
+        useEffect(() => () => { flushDrafts(); }, []);
         if (parentId === undefined || !customChats.has(sessionId)) return null;
         const modelOptions = [];
         if (catalog !== null && Array.isArray(catalog.groups)) {
@@ -1107,6 +1232,24 @@ window.__ModuleLoader__.load({
             setModelBusy(false);
           }
         };
+        const changeText = (value) => {
+          setText(value);
+          writeDraft(draftKey, value);
+        };
+        const setAttachmentList = (next) => {
+          // Update the ref synchronously: two addFiles calls in one tick must
+          // see each other's files, not the last rendered array.
+          attachmentsRef.current = next;
+          attachmentStashes.delete(draftKey);
+          if (next.length > 0) {
+            if (attachmentStashes.size >= MAX_ATTACHMENT_STASHES) {
+              const oldest = attachmentStashes.keys().next().value;
+              if (oldest !== undefined) attachmentStashes.delete(oldest);
+            }
+            attachmentStashes.set(draftKey, next);
+          }
+          setAttachments(next);
+        };
         const addFiles = async (fileList) => {
           const files = [...(fileList || [])];
           if (files.length === 0) return;
@@ -1129,7 +1272,7 @@ window.__ModuleLoader__.load({
             };
             const next = [];
             for (const file of files) next.push(await read(file));
-            setAttachments((current) => [...current, ...next].slice(0, 8));
+            setAttachmentList([...attachmentsRef.current, ...next].slice(0, 8));
           } catch (cause) {
             console.warn('[side-discussion] could not read the attachment:', cause);
             setError(tt('composer.attachFailed'));
@@ -1149,8 +1292,8 @@ window.__ModuleLoader__.load({
               text: value,
               attachments,
             });
-            setText('');
-            setAttachments([]);
+            changeText('');
+            setAttachmentList([]);
           } catch (cause) {
             console.warn('[side-discussion] could not send the side chat prompt:', cause);
             setError(tt('composer.failed'));
@@ -1174,6 +1317,7 @@ window.__ModuleLoader__.load({
         };
         useEffect(() => {
           addFilesRef.current = addFiles;
+          attachmentsRef.current = attachments;
           dragStateRef.current = { busy, fileBusy, enabled: !busy && !fileBusy };
         });
         useEffect(() => {
@@ -1272,7 +1416,7 @@ window.__ModuleLoader__.load({
               placeholder: tt('composer.placeholder'),
               rows: 1,
               disabled: busy,
-              onChange: (event) => { setText(event.target.value); if (error !== '') setError(''); },
+              onChange: (event) => { changeText(event.target.value); if (error !== '') setError(''); },
               onKeyDown: (event) => {
                 if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
                 event.preventDefault();
@@ -1299,7 +1443,7 @@ window.__ModuleLoader__.load({
                 className: 'sd-sidechat-attachment-remove',
                 title: tt('composer.remove'),
                 'aria-label': tt('composer.remove'),
-                onClick: () => setAttachments((current) => current.filter((_, item) => item !== index)),
+                onClick: () => setAttachmentList(attachments.filter((_, item) => item !== index)),
               }, '×')))),
           dragging ? h('div', { className: 'sd-sidechat-drop-hint' }, tt('composer.dropHint')) : null,
           h('div', { className: 'sd-sidechat-tools' },

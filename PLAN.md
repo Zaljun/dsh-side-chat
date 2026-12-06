@@ -1,6 +1,6 @@
 # Side chat: next-step runtime options
 
-## Current state (2.3.4, Plan B implemented)
+## Current state (2.3.5, Plan B implemented)
 
 Plan B is now the default runtime for new side chats, and the user has verified
 the end-to-end UI:
@@ -80,6 +80,15 @@ so it stays readable in both themes. User-verified on 2026-12-02 (send-key
 readability in dark/light, side-chat-only drop, unified controls); the smoke
 scripts and release check are green.
 
+2.3.5 keeps composer drafts per child: text is stored in
+`dsh.side-discussion.v1.drafts` (`chat:<childSessionId>`, 50 drafts, 256K chars
+each, 1M chars total, 300ms debounce, flush on unmount/pagehide) so it survives
+tab switches and reloads, and is cleared only after a successful send.
+Attachments stay in an in-memory stash (tab switch keeps them, reload drops
+them), matching the host composer; a new side chat never inherits an older
+draft. `node --check`, the three smoke scripts, and release-check are green;
+manual L6 is in `tests/TEST-CASES.md`.
+
 The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Next (Phase 2 remainder)
@@ -89,9 +98,9 @@ The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
   the standard trigger pipeline is not justified. Revisit as 3.x if needed.
 - Optional: persist the edit opt-in, add a diff/plan confirmation, and tighten
   the model catalog fallback.
-- 2.3.4 closes the 2.3.x UI items (answer-surface allowlist, pane-wide
-  drag-and-drop, unified tool row, theme-paired button tokens); no open UI task
-  is left for 2.3.x.
+- 2.3.5 closes the 2.3.x composer items (answer-surface allowlist, pane-wide
+  drag-and-drop, unified tool row, theme-paired button tokens, per-thread
+  drafts); no open 2.3.x UI task is left.
 
 ## Historical: Level 2 handoff
 

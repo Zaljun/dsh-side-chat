@@ -152,6 +152,16 @@ assert(
 );
 assert(source.includes('.slice(0, 8)'), 'attachment list keeps the eight-file cap');
 
+// 2.3.5 drafts: per-child key, bounded store, debounced writes, and a flush on
+// pagehide so a reload right after typing still keeps the text.
+assert(source.includes('dsh.side-discussion.v1.drafts'), 'draft store uses its own storage key');
+assert(source.includes('`chat:${childId}`'), 'draft key is scoped to the child session');
+assert(source.includes('MAX_DRAFTS = 50'), 'draft store caps the number of threads');
+assert(source.includes('MAX_DRAFT_TOTAL_CHARS = 1048576'), 'draft store caps the total payload');
+assert(source.includes('DRAFT_FLUSH_DELAY_MS = 300'), 'draft writes are debounced');
+assert(source.includes("addEventListener('pagehide'"), 'drafts flush when the page goes away');
+assert(source.includes('drafts.delete(drafts.keys().next().value)'), 'draft eviction drops the least recently written thread');
+
 const spec = (name, id) => slotEntries.find((entry) => entry.options.name === name && entry.options.id === id);
 
 const ordered = [

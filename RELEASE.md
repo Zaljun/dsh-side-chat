@@ -1,18 +1,18 @@
 # SideChat 发布清单（@j3s5i3/dsh-side-chat）
 
-状态：2026-12-02，目标版本 **2.3.4**。2.3.2 的本地准备已完成，但 GitHub push 与
-npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.4 发布，在 2.3.3
-「持久日志保存」修复之上叠加：只读白名单补入 `validate_dsh_ui` / `render_ui`、
-侧边对话面板任意位置拖拽附件、工具行控件统一 24px/6px/11px、发送键改用宿主
-成对主按钮 token（暗色白底黑字 / 亮色黑底白字）。用户已于 2026-12-02 实测
-三项 UI 变更（见 `tests/RESULTS-2.3.4.md`）。
+状态：2026-12-06，目标版本 **2.3.5**。2.3.2 的本地准备已完成，但 GitHub push 与
+npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.5 发布，在 2.3.3
+「持久日志保存」与 2.3.4「白名单 / 面板拖拽 / 控件统一 / 主按钮 token」之上
+叠加：composer 文字草稿按 child 持久化（切 tab、刷新恢复，发送成功才清空），
+附件按 child 内存暂存（切 tab 保留、刷新丢失）。2.3.4 的三项 UI 变更用户已于
+2026-12-02 实测（见 `tests/RESULTS-2.3.4.md`）。
 
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
 - GitHub：`Zaljun/dsh-side-chat`（public，已创建，当前为空仓库）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.3.4**（package.json / README / DESIGN / CHANGELOG 已对齐）
+- 版本：**2.3.5**（package.json / README / DESIGN / CHANGELOG 已对齐）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
 
@@ -25,16 +25,17 @@ npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.4 发
 - [x] 4 2.3.3 修复：`save` 在 live child 与内存镜像都缺失时，用 `sessionPersistence.open(childId, 'read')` 读取持久日志（`index.js` 的 `readStoredChild`）；CHANGELOG/DESIGN/README 已更新。
 - [x] 5 测试基线（2026-12-02）：
   - `node --check` 全绿（index.js / client.js / tools/*.cjs）；
-  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（52 项）；
+  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（59 项，含 7 项 2.3.5 草稿静态断言）；
   - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（29 项）；
   - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（42 项，含 9 项根 guard 白名单）；
-  - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.3.4）；
-  - `npm pack` → 15 个文件，tarball 72,430 B / unpacked 244,370 B；解包后 `node --check` 与 ESM import 通过。
+  - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.3.5）；
+  - `npm pack` → 15 个文件，tarball 75.5 kB / unpacked 253.5 kB；解包后 `node --check` 与 ESM import 通过。
 - [x] 6 profile 重装：依赖与 bundles 已切到 `@j3s5i3/dsh-side-chat`；旧 `@local` junction 已清理；`POST /side-discussion/api/nope` → 403。
 - [x] 本地提交 `8c80a8c`，tag `v2.3.2`，remote `origin` 已配置（2.3.2 历史）。
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。
 - [x] 2.3.4 本地提交 `9eecfcc`（含 `tests/`、`tools/smoke-routes.cjs`、`tools/release-check.cjs`、白名单/拖拽/控件统一/暗色字色四项）。
-- [ ] tag `v2.3.4`（待 P0 手动回归完成后打）。
+- [x] 2.3.5 composer 草稿：`client.js` 草稿存储/防抖/LRU/配额兜底 + 附件内存 stash；文档与 `tests/RESULTS-2.3.5.md` 已同步；`node --check`、三个 smoke、release-check 全绿。
+- [ ] 2.3.5 本地提交（本次）与 tag `v2.3.5`（待 L6 手动回归完成后打）。
 
 ## 待执行（需要你）
 
@@ -43,13 +44,13 @@ npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.4 发
    ```powershell
    cd C:\Users\J3S5I3J\Documents\deepseek-harness\PLG-SideChat
    git push -u origin main
-   git push origin v2.3.4
+   git push origin v2.3.5
    ```
    首次会弹 GCM 浏览器登录；完成一次后告诉我，后续我可以直接推。
 2. **npm 登录与发布**：确认 npm 用户名/组织确实是 `j3s5i3`（scope 归属）。
    你执行 `npm login`（浏览器 2FA 自己输），然后二选一：
    - 我来执行 `npm publish --access public` 并验证；或
-   - 你直接发布，我随后验证 `dist-tags.latest === 2.3.4` 且 tarball 可下载。
+   - 你直接发布，我随后验证 `dist-tags.latest === 2.3.5` 且 tarball 可下载。
 3. **市场 PR**（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
    fork `awesome-dsh-plugin/awesome-dsh-plugin`，把 `market/Zaljun__dsh-side-chat.yml`
    放到 `data/plugins/Zaljun__dsh-side-chat.yml`，在 registry 仓库跑
@@ -59,8 +60,8 @@ npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.4 发
 
 ## 发布后
 
-- [ ] npm 验证：`dist-tags.latest === 2.3.4`、tarball 可下载、`@j3s5i3/dsh-side-chat` 在 DSH 插件页可安装。
-- [ ] GitHub Release `v2.3.4`（可选附 tarball 资产）。
+- [ ] npm 验证：`dist-tags.latest === 2.3.5`、tarball 可下载、`@j3s5i3/dsh-side-chat` 在 DSH 插件页可安装。
+- [ ] GitHub Release `v2.3.5`（可选附 tarball 资产）。
 - [ ] 市场条目合并后，在插件市场搜「Side chat」确认卡片、版本与安装按钮。
 - [ ] CHANGELOG 后续按 semver 维护。
 
