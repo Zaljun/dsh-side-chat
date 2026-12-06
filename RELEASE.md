@@ -56,6 +56,10 @@
   `session/end-seed` 之后 child 自己的消息（继承的父历史不算），否则 409
   `child-empty`；client 显示「没有可保存的历史」；smoke-save 37 项。提交
   `c852ef7`，tag `v2.5.1` 重打到该提交；2026-12-07 02:34 用户复测 PASS。
+- [x] 2.5.1 B5 修复：注册 host `subagentchat` tab 的标题槽，读 `sessions.list`
+  实时 session title（回退 `Side chat`），首问后标题跟随；未改 host。e2e
+  `tests/e2e/sidechat.e2e.cjs` 9/9（含标题随首问更新）。提交 `1c466e9` /
+  `a8da591`，tag `v2.5.1` 最终指向发布提交（含该 e2e 断言）。
 
 ## 待执行（需要你）
 
