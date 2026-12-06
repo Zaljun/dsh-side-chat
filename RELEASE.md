@@ -55,7 +55,7 @@
 - [x] 2.5.1 F4 修复：空线程 Save 不再生成空顶层会话。`hasConversation` 只统计
   `session/end-seed` 之后 child 自己的消息（继承的父历史不算），否则 409
   `child-empty`；client 显示「没有可保存的历史」；smoke-save 37 项。提交
-  `93cb9e3`，tag `v2.5.1` 重打到该提交。
+  `c852ef7`，tag `v2.5.1` 重打到该提交；2026-12-07 02:34 用户复测 PASS。
 
 ## 待执行（需要你）
 
