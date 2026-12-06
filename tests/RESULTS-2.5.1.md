@@ -3,7 +3,7 @@
 > 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（已提交 `c852ef7`（F4 修复）、`1c466e9`（B5 修复），tag `v2.5.1`；复核 HEAD `1c466e9`）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md)（D 组已全过；B5 已修复并复测）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
-> 状态：**自动化全绿（80/37/42/31）；手动累计 50/68**（P0 35/43）；C1–C3、D 组 9 条、E1–E4、F4、H1–H4、I1–I2、L 组 8 条、K1–K3、A3、B5 全部 PASS；F4/B5 已修复关闭；新增 A–G 自动化 14 PASS / 2 FAIL（B3、F5）
+> 状态：**自动化全绿（80/37/42/31）；手动累计 55/68 PASS、4 FAIL**（P0 37/43）；C1–C3、D、E1–E4、F1–F4、F6、H、I1–I2、L1–L8、K1–K3、A2–A5、B1/B2/B4/B6、C4/C5、G3/G4/G5/G6/G8 全部 PASS；**B3、F5、G2、G7 FAIL**；A–G 组本轮已全部执行，J/K 组剩 6 条未跑
 
 ## 1. 自动化门禁（lead 执行）
 
@@ -57,8 +57,15 @@
 | G5 继续处理唤醒 | ✅ PASS | continue 后主会话自动回复并出现 handoff 卡片 |
 | G6 未确认被拒 | ✅ PASS | 未勾选时发送按钮 disabled；直接 POST `handoff` 返回 400 |
 | G8 继承历史不显示卡片 | ✅ PASS | 新侧边对话继承历史中无 `.sd-handoff-card`、无「显示正文」 |
+| F3 重启后保存 | ✅ PASS | 杀 9604（137940）重启（112248）后侧边 tab 自动恢复，F3-1..3 历史完整，Save 成功、无 409 |
+| F6 保存后可编辑 | ✅ PASS | 保存出的顶层会话无只读徽标；用 bash 运行 `node -v` 返回 v24，不受侧边只读 guard 限制 |
+| A5 语言切换 | ✅ PASS | 切 English 后 Read-only/History/Save/Send 全英文、无 raw key；切日本語回退英文（Read-only）、无 key 泄漏；已恢复中文 |
+| C5 长历史 | ✅ PASS | 侧边连续 30 轮（31s）后 composer 正常、C5-30 在历史中，无崩溃 |
+| E5 无 catalog | ✅ PASS（部分） | 拦截 `models`→500：console warn「could not read the side chat model catalog」，发送仍成功（E5-SIDE-OK）；模型按钮禁用态未精确断言 |
+| G2 运行中仅告知 | ❌ FAIL | 主会话运行中 handoff 返回 200 `queued=true woke=false`，回合未被打断；但回合结束后主会话未出现 handoff 卡片/「仅告知」，等待 60s 仍无 |
+| G7 重复继续 | ❌ FAIL | 主会话忙时连续两次 continue 均返回 200（第二次 `queued=true woke=true`），未按用例返回 409 `already-active` |
 
-未执行（本轮时间不足）：A5 语言切换、C5 长历史、E5 无 catalog 回退、F3 重启后保存、F6 保存后可编辑、G2 主会话运行中仅告知、G7 重复继续。其中 F3/G2 为 P0，留给下一轮或用户复测。
+未执行（A–G 之外）：J 组 3 条、K4–K6 共 6 条（均为 P0/P1，待下一轮）。A–G 组本轮已全部执行。
 
 ## 2. 2.5.1 专项结果
 
@@ -99,6 +106,10 @@
 | D-2.5.1-2 | P0 | B5 | 新建侧边对话首问后，右栏 tab 标题为 `session-<uuid>`，不显示 `Side: <首问>`。代码定位：① host `dsh-client-ui-sidebar-right` 在打开 tab 时一次性写入 `title: definition.title(address)`，之后不刷新；② host `dsh-client-ui-subagent` 的 `title` 只读 `byId[child].projectionValues.subagent.label`，缺失时回退 child id，且 tab 不读 session title；③ 插件首问 rename 只写 `session/title`（会话日志 seq 421 已确认标题为 `Side: 测试一下sidechat`）。另观察：同一日志 seq 458 在 turn 结束后被写成 `Side chat`（source user，唯一写入点是 `save` 的 `index.js:1011`），需单独复现 | tab 与顶部一致显示 `Side: <首问首行>`，并随首问更新 | ✅ 已修复（C-lite，2026-12-07）：不改 host，注册 `sidebar.right.pane.tab.title` 的 `@deepseek-ai/dsh-client-ui-subagent` 条目，读 `sessions.list` 的实时 `title`，回退 `Side chat`；e2e child `session-6cbe19be…` 首问后标题从 `Side: New thread` 变为 `Side: B5 C-lite 首问测试` |
 | D-2.5.1-3 | P2 | A3 | 插件禁用/启用触发界面重建后，左侧列表 PLG-SideChat 分组里「B5测试」（`session-637e493e-c80d-4051-b32a-f8673ad23ddf`）一行短暂不显示，让人误以为会话丢失；整页刷新一次即恢复。定位属 **DSH host**：左侧树对工作区成员缺 summary 时直接跳过（`dsh-client-ui-workspace` `tree.ts` 中 `groupByWorkspace` 的 `if (summary === undefined) continue`，以及 `orderByRecency` 对无 summary 成员返回空数组），等下一次 `sessions.list` 快照才补行。数据侧全绿：日志 2413 条事件 / 519 帧，标题投影 `B5测试`（seq 2411），`workspace.json` 中为 PLG-SideChat 成员且不在 `archivedSessionIds`，该文件自 00:54:03 后再无归档写入，投影缓存 01:09:33 刷新且 `blank=false` | 会话行在一次界面重建/刷新内即稳定可见，不出现“看起来丢了”的窗口期 | ⏳ 观察中；非插件缺陷（插件只读 `workspaceOf`、写 `attachSession`，不碰归档与左侧列表），插件侧无可修点，必要时反馈给 DSH host |
 | D-2.5.1-4 | P1 | F4 | 新建空侧边对话直接 Save，生成一个空的顶层会话。根因有两层：① 新建 child 的日志含 session header / seed 标记，`buildSeed` 返回非空 seed；② 每个 side chat 都以父会话完整历史作 seed，继承来的 user/assistant 消息也会被「是否有消息」检查误判 | 没有 child 自己的消息时返回 409 `child-empty`，提示「没有可保存的历史」，不创建会话 | ✅ 已修复并复测 PASS（2026-12-07 02:34 用户确认：空线程 Save 红字提示、不建会话；`hasConversation` 只统计 `session/end-seed` 之后 child 自己的消息；smoke-save 37 项） |
+| D-2.5.1-5 | P0 | G2 | 主会话运行中发 inform handoff：API 200 `queued=true, woke=false`，回合未被打断，但当前回合结束后主会话界面未出现 handoff 卡片/「仅告知」，等待 60s 仍无（连续 3 次复现；API 已收下，疑似 queued 消息在回合结束后未触发 UI/事件） | 回合结束后主会话应显示 handoff 卡片（G2 用例） | ⏳ 待修；证据 `.e2e/G2f.png`、HANDOFF 响应日志 |
+| D-2.5.1-6 | P1 | G7 | 主会话忙时连续两次 continue handoff 均返回 200（第二次 `queued=true, woke=true`），未按设计返回 409 `already-active`，存在重复唤醒/重复入队风险 | 第二次 continue 应 409 且不重复入队 | ⏳ 待修；证据 `.e2e/G7b.png`、两条 HANDOFF 响应 |
+| D-2.5.1-7 | P0 | B3 | 右栏「开始」页的「侧边对话」引导卡点击后仍停留在说明页，未自动创建空线程并替换为对话页（`.sd-sidechat-*` 未出现） | 点引导即进入空侧边对话 | ⏳ 待修/待确认是否 host 引导页行为 |
+| D-2.5.1-8 | P0 | F5 | Save 成功后界面自动跳到新顶层会话，原侧边对话 tab 消失，无法“保存后继续提问”；切回原会话能否恢复未验 | 保存后原侧边对话仍可继续，或明确提示已切换 | ⏳ 待修/待确认 |
 
 ## 5. 发布动作状态
 
@@ -114,12 +125,13 @@
 ## 6. 结论与签字
 
 - 自动化：✅ 全绿（80 + 37 + 42 + 31 + pack dry-run）；2026-12-07 03:05 复核仍全绿（smoke-client 新增 host tab 标题槽与 `Side chat` 文案）。
-- 手动：累计 **50/68**（P0 35/43）：C1–C3、D1–D9、E1–E4、F4、H1–H4、I1–I2、L1–L8、K1–K3、A3、B5、A2、A4、B1/B2/B4/B6、C4、F1/F2、G3/G4/G5/G6/G8 全部 PASS；**B3、F5 FAIL**；剩 A5、C5、E5、F3、F6、G2、G7 未跑（F3/G2 为 P0）。
+- 手动：累计 **55/68 PASS、4 FAIL**（P0 37/43）：C1–C3、D1–D9、E1–E4、F1–F4/F6、H1–H4、I1–I2、L1–L8、K1–K3、A2–A5、B1/B2/B4/B6、C4/C5、G3–G6/G8 全部 PASS；**B3、F5、G2、G7 FAIL**；A–G 已全部执行，J 组 3 条与 K4–K6（均非 A–G）未跑。
 - A3：✅ PASS（2026-12-07 01:34 补测）。禁用/启用后入口表现符合预期（禁用消失、启用恢复、无重复按钮/路由错误）。期间左侧列表「B5测试」一行短暂不显示、整页刷新即恢复，会话数据全程完好，归因见 D-2.5.1-3（host 列表快照时序，非插件缺陷）。
 - B5：✅ PASS（D-2.5.1-2 关闭）。C-lite 只覆盖 host `subagentchat` tab 的标题 slot：读 `sessions.list` 的实时 session title，回退 `Side chat`；e2e 首问后由 `Side: New thread` 变为 `Side: B5 C-lite 首问测试`。未改 host、未走自定义 body（`sidebar.chat.conversation` 子槽全局只能声明一次，全量方案 C 会在注册时抛 `already declared`）。
 - F4：✅ PASS（D-2.5.1-4 关闭）。2026-12-07 02:34 用户完全重启后复测：空线程 Save 返回 409 `child-empty`、红字「没有可保存的历史」、不建会话；有提问的线程仍可保存。关键点是 `hasConversation` 只统计 `session/end-seed` 之后 child 自己的消息，继承的父历史不算；`smoke-save` 37 项覆盖。
 - 已知边界：2.5.0 时期已经打进 chip 的蓝字不会自动迁出，刷新后按 segments 草稿重建；异常 chip 删除重引即可。另：界面重建（插件禁用/启用后的刷新）窗口内，host 左侧列表可能短时少行，刷新即恢复，不涉及会话数据（D-2.5.1-3）。
-- A–G 自动化（2026-12-07 03:45）：14 PASS / 2 FAIL。B3 引导页未自动创建并替换为对话页（P0，待修/待确认）；F5 Save 后自动跳到新顶层会话、侧边 tab 消失，无法在原界面继续（P0，待确认是设计还是缺陷）。B4 空线程标题为 `Side: New thread`，与用例期望的「侧边对话 / Side chat」有偏差（P0 观察项）。
+- A–G 自动化（2026-12-07 05:05）：A–G 组全部执行完毕。55 PASS / 4 FAIL：**B3** 引导页不自动建线程（P0）；**F5** 保存后侧边 tab 消失、无法继续（P0）；**G2** 运行中 inform handoff 已排队且不打断回合，但回合结束后主会话无卡片（P0）；**G7** 主会话忙时重复 continue 均 200，未 409（P1）。F3（重启后保存）与 F6（保存后可编辑）均 PASS，A5/C5/E5 也 PASS。
+- 发布建议（更新）：**暂不发布**。P0 仍有 B3、F5、G2 三个失败；G7 为 P1 但涉及 handoff 幂等。F3/F6/A5/C5/E5 已不再是阻塞项。
 - 隔离 GUI E2E：✅ 9/9 PASS（2026-12-07 03:15，独立 profile/端口，脚本 `tests/e2e/sidechat.e2e.cjs`）。覆盖入口→首问→保存→刷新→空保存守卫主链路；新增 E3 标题随首问更新断言，B5 已在此套件中复测 PASS。
 - 发布建议：本地已提交 `c852ef7` 并打 tag `v2.5.1`；push / npm publish 仍待凭证，且 P0 尚未全绿。
 
