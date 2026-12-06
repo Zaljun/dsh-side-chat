@@ -52,7 +52,7 @@
 
 | 动作 | 状态 | 前置 | 负责人 |
 | --- | --- | --- | --- |
-| 2.3.5 本地提交 | ⏳ 提交中 | — | lead |
+| 2.3.5 本地提交 | ✅ `92e1e8e` | — | lead |
 | tag `v2.3.5` | ⏳ 未打 | L6 通过 / P0 回归完成 | lead |
 | GitHub push | ⛔ 未推送 | GCM 登录 | 你 → lead |
 | npm publish | ⛔ 未发布 | `npm login` + scope 确认 | 你 → lead |

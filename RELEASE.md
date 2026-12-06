@@ -35,7 +35,8 @@ npm publish 尚未执行（npm registry 上仍无此包）；本次以 2.3.5 发
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。
 - [x] 2.3.4 本地提交 `9eecfcc`（含 `tests/`、`tools/smoke-routes.cjs`、`tools/release-check.cjs`、白名单/拖拽/控件统一/暗色字色四项）。
 - [x] 2.3.5 composer 草稿：`client.js` 草稿存储/防抖/LRU/配额兜底 + 附件内存 stash；文档与 `tests/RESULTS-2.3.5.md` 已同步；`node --check`、三个 smoke、release-check 全绿。
-- [ ] 2.3.5 本地提交（本次）与 tag `v2.3.5`（待 L6 手动回归完成后打）。
+- [x] 2.3.5 本地提交 `92e1e8e`。
+- [ ] tag `v2.3.5`（待 L6 手动回归完成后打）。
 
 ## 待执行（需要你）
 
