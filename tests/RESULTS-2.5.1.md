@@ -4,6 +4,7 @@
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md)（L7 为当前专项）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
 > 状态：**自动化全绿（78/29/42/31）；手动累计 11/68**；L 组 8 条全部 PASS（L3 亮色 / L4 / L5 于 2026-12-07 补测）
+> B5 首问命名：⛔ **FAIL**（右栏 tab 显示 `session-<uuid>`；见缺陷 D-2.5.1-2）
 
 ## 1. 自动化门禁（lead 执行）
 
@@ -34,6 +35,7 @@
 | ID | 级别 | 用例 | 现象 | 期望 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | D-2.5.1-1 | P0 | L7 | chip 未设 `contenteditable=false`，光标可进入，键入文字变蓝并成为 chip 子节点 | chip 为原子行内对象，正文保持默认色 | ✅ 已修（chip 加 `contenteditable=false`，选区/插入/Backspace 守卫） |
+| D-2.5.1-2 | P0 | B5 | 新建侧边对话首问后，右栏 tab 标题为 `session-<uuid>`，不显示 `Side: <首问>`。代码定位：① host `dsh-client-ui-sidebar-right` 在打开 tab 时一次性写入 `title: definition.title(address)`，之后不刷新；② host `dsh-client-ui-subagent` 的 `title` 只读 `byId[child].projectionValues.subagent.label`，缺失时回退 child id，且 tab 不读 session title；③ 插件首问 rename 只写 `session/title`（会话日志 seq 421 已确认标题为 `Side: 测试一下sidechat`）。另观察：同一日志 seq 458 在 turn 结束后被写成 `Side chat`（source user，唯一写入点是 `save` 的 `index.js:1011`），需单独复现 | tab 与顶部一致显示 `Side: <首问首行>`，并随首问更新 | ⛔ 未修；host 标题为静态快照，需定方案（host 动态标题 / 插件自定义 tab + 标题 slot / 追加 descriptor 并重开 tab） |
 
 ## 4. 发布动作状态
 
@@ -50,6 +52,7 @@
 
 - 自动化：✅ 全绿（78 + 29 + 42 + 31 + pack dry-run）；2026-12-06 22:20 复核仍全绿。
 - 手动：累计 **11/68**（P0 8/43）：K1–K3 与 L1–L8 全部 PASS；剩 A–K 其余用例（P0 35 条）待跑。
+- B5：⛔ FAIL。会话标题本身正确（`Side: 测试一下sidechat`），但右栏 tab 标题由 host 在打开时静态捕获 `subagent.label`，缺 projection 时回退 child id，且从不读 session title；插件侧 rename 无法到达 tab。详见 D-2.5.1-2。
 - 已知边界：2.5.0 时期已经打进 chip 的蓝字不会自动迁出，刷新后按 segments 草稿重建；异常 chip 删除重引即可。
 - 发布建议：本地已提交并打 tag `v2.5.1`；push / npm publish 仍待凭证，且 P0 尚未全绿。
 
