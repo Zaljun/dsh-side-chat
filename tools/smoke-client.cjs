@@ -168,11 +168,49 @@ assert(source.includes('inputActions.insertQuote'), 'composer patches the host q
 assert(source.includes('quoteInsertionRef'), 'quote insertion keeps a stable ref for the host button');
 assert(source.includes('`> ${line}`'), 'quotes are mirrored as markdown quote lines');
 
-// 2.4.1 quote cards: the selection becomes a removable card inside the input
-// surface and is serialized as a markdown quote block when the message goes out.
-assert(source.includes('sd-sidechat-quote-card'), 'quotes render as cards in the composer');
-assert(source.includes('MAX_QUOTES = 8'), 'the composer caps the number of quote cards');
-assert(source.includes('removeQuote'), 'quote cards can be removed one by one');
+// 2.5.0 inline quotes: the takeover composer is a contenteditable surface, so
+// the Host quote button inserts a chip at the caret and serialization follows
+// the Host's own quote algorithm (`> ` lines, one blank line between blocks).
+assert(source.includes("data-sd-quote"), 'quote chips carry their own data marker');
+assert(source.includes("contenteditable"), 'composer mounts a contenteditable surface');
+assert(source.includes('serializeComposerSegments'), 'composer serializes segments like the Host');
+assert(source.includes('MAX_QUOTE_TOTAL_CHARS'), 'composer caps the total quoted text');
+assert(source.includes('sd-sidechat-quote-source'), 'chips reuse the Host QuotePreview source class');
+
+const test = definition.__test;
+assert(test !== undefined && typeof test.serializeComposerSegments === 'function', 'definition exposes its quote helpers');
+equal(test.serializeComposerSegments([{ type: 'text', text: 'hello' }]), 'hello', 'plain text round-trips');
+equal(
+  test.serializeComposerSegments([
+    { type: 'text', text: 'a' },
+    { type: 'quote', text: 'x' },
+    { type: 'text', text: 'b' },
+  ]),
+  'a\n\n> x\n\nb',
+  'quote sits on its own block between paragraphs',
+);
+equal(
+  test.serializeComposerSegments([{ type: 'quote', text: 'x' }, { type: 'quote', text: 'y' }]),
+  '> x\n\n> y',
+  'adjacent quotes are separated by one blank line',
+);
+equal(
+  test.serializeComposerSegments([{ type: 'text', text: '   ' }, { type: 'quote', text: 'x' }]),
+  '> x',
+  'outer whitespace is trimmed like the Host',
+);
+equal(
+  test.serializeComposerSegments([
+    { type: 'text', text: 'lead ' },
+    { type: 'quote', text: 'x' },
+    { type: 'text', text: ' tail' },
+  ]),
+  'lead\n\n> x\n\ntail',
+  'text around a quote keeps its blank-line boundaries',
+);
+equal(test.formatQuoteBlock('a\nb'), '> a\n> b', 'multi-line quotes prefix every line');
+equal(test.segmentsHaveContent([{ type: 'text', text: '   ' }]), false, 'whitespace alone is not content');
+equal(test.segmentsHaveContent([{ type: 'quote', text: 'x' }]), true, 'a quote alone is content');
 
 const spec = (name, id) => slotEntries.find((entry) => entry.options.name === name && entry.options.id === id);
 

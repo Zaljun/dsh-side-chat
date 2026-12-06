@@ -1,6 +1,6 @@
 {
   "name": "@j3s5i3/dsh-side-chat",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "A hidden, saveable side chat beside a DSH session, seeded from its full conversation.",
   "license": "MIT",
   "author": {

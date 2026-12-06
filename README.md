@@ -4,7 +4,7 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
 `interrupted`), and can be saved as a normal top-level session.
 
-Version **2.4.1** uses the independent Plan B runtime; see
+Version **2.5.0** uses the independent Plan B runtime; see
 [CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
 
 ## Install
@@ -72,13 +72,15 @@ managed-subagent path:
   reloads, and clears it only after a successful send. Attachments are stashed
   in memory for the open page (a tab switch keeps them, a reload drops them),
   matching the host composer; a new side chat never inherits an older draft;
-- selecting message text shows the host's **Quote text** action. The selection
-  becomes an inline quote chip above the textarea — `“` glyph, the host's blue
-  quote text, one line with an ellipsis, `×` on hover — matching the host
-  composer's quote look. On send each chip is serialized as a `> ` quote block,
-  so the Host renders a native quote in the user message. At most 8 chips per
-  draft, 8,000 characters each, kept in memory for the open page like
-  attachments;
+- selecting message text shows the host's **Quote text** action. The composer is
+  a contenteditable surface, so the selection becomes an **inline** quote chip at
+  the caret — the host `QuotePreview` shape (`“` mark, blue text, one line with
+  an ellipsis, `×` on hover) that sits in the same text flow as your sentence and
+  can be mixed with other text and quotes. On send the draft is serialized with
+  the host's own quote rules (blank line between blocks, `> ` on every line), so
+  the Host renders a native quote in the user message. At most 8 quotes per
+  draft, 8,000 characters each; the draft (text + quotes) is per child and
+  survives tab switches and reloads;
 - the child's durable title starts with `Side: `, which keeps Better Sidebar's
   auto-task detector from treating it as a new subagent; a 20-second tab-close
   fallback is also installed;

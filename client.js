@@ -319,10 +319,12 @@ window.__ModuleLoader__.load({
     const MAX_QUOTES = 8;
     /** Longer selections are clipped so a quote cannot bloat the prompt. */
     const MAX_QUOTE_CHARS = 8000;
+    /** Upper bound on all quoted text in one composer, in characters. */
+    const MAX_QUOTE_TOTAL_CHARS = MAX_QUOTE_CHARS * MAX_QUOTES;
+    /** Blank line the Host puts between a quote block and its neighbours. */
+    const QUOTE_SEPARATOR = '\n\n';
     const drafts = new Map();
     const attachmentStashes = new Map();
-    /** Quoted selections live in memory, like attachments. */
-    const quoteStashes = new Map();
     let draftsLoaded = false;
     let draftsDirty = false;
     let draftFlushTimer = null;
@@ -417,6 +419,191 @@ window.__ModuleLoader__.load({
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('pagehide', flushDrafts);
+    }
+
+    /**
+     * Composer drafts may hold quote chips next to plain text. The stored
+     * shape is `{ v: 2, segments: [{ type: 'text' | 'quote', text }] }`; a
+     * legacy plain string is read back as one text segment.
+     */
+    function mergeComposerSegments(segments) {
+      const merged = [];
+      for (const segment of segments) {
+        if (segment === null || typeof segment !== 'object' || typeof segment.text !== 'string') continue;
+        if (segment.text === '') continue;
+        const kind = segment.type === 'quote' ? 'quote' : 'text';
+        const last = merged[merged.length - 1];
+        // Only plain text coalesces: two adjacent chips stay two quotes, just
+        // like two adjacent Host quote nodes keep their own block.
+        if (last !== undefined && last.type === 'text' && kind === 'text') {
+          last.text += segment.text;
+          continue;
+        }
+        merged.push({ type: kind, text: segment.text });
+      }
+      return merged;
+    }
+
+    function segmentsHaveContent(segments) {
+      return segments.some((segment) => segment.type === 'quote' || segment.text.trim() !== '');
+    }
+
+    function readDraftSegments(key) {
+      const raw = readDraft(key);
+      if (raw === '') return [];
+      if (raw.charCodeAt(0) === 0x7b) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed !== null && typeof parsed === 'object' && parsed.v === 2 && Array.isArray(parsed.segments)) {
+            return mergeComposerSegments(parsed.segments);
+          }
+        } catch {
+          // A corrupt record falls back to the legacy plain-text reading.
+        }
+      }
+      return [{ type: 'text', text: raw }];
+    }
+
+    const draftRecord = (segments) => JSON.stringify({ v: 2, segments: mergeComposerSegments(segments) });
+
+    /**
+     * Quote serialization mirrored from the Host conversation draft: a quote
+     * becomes `> `-prefixed lines and the message trims its outer text, so the
+     * side chat sends byte-identical prompts to the Host composer.
+     */
+    function formatQuoteBlock(text) {
+      return text.replace(/\r\n?/gu, '\n').split('\n').map((line) => `> ${line}`).join('\n');
+    }
+
+    function normalizeQuoteTokens(tokens) {
+      const result = [];
+      const pushText = (text) => {
+        if (text === '') return;
+        const last = result[result.length - 1];
+        if (last !== undefined && last.kind === 'text') last.text += text;
+        else result.push({ kind: 'text', text });
+      };
+      for (const token of tokens) {
+        if (token.kind !== 'quote') {
+          pushText(token.text);
+          continue;
+        }
+        const last = result.pop();
+        if (last === undefined) {
+          result.push(token);
+          continue;
+        }
+        if (last.kind === 'quote') {
+          // Keep the previous quote and put the separator text between the
+          // two quote blocks.
+          result.push(last);
+          pushText(QUOTE_SEPARATOR);
+        } else {
+          const text = last.text.trimEnd();
+          if (text !== '') pushText(`${text}${QUOTE_SEPARATOR}`);
+        }
+        result.push(token);
+      }
+      for (let index = 0; index < result.length; index++) {
+        const token = result[index];
+        if (token.kind !== 'quote') continue;
+        const next = result[index + 1];
+        if (next === undefined || next.kind === 'quote') continue;
+        const text = next.text.trimStart();
+        if (text === '') {
+          // The separator we inserted between two quotes must survive.
+          if (next.text === QUOTE_SEPARATOR && result[index + 2]?.kind === 'quote') continue;
+          result.splice(index + 1, 1);
+          index--;
+          continue;
+        }
+        next.text = `${QUOTE_SEPARATOR}${text}`;
+      }
+      return result;
+    }
+
+    function serializeComposerSegments(segments) {
+      const tokens = [];
+      for (const segment of mergeComposerSegments(segments)) {
+        tokens.push(segment.type === 'quote'
+          ? { kind: 'quote', text: segment.text }
+          : { kind: 'text', text: segment.text });
+      }
+      const first = tokens[0];
+      if (first !== undefined && first.kind === 'text') first.text = first.text.trimStart();
+      const last = tokens[tokens.length - 1];
+      if (last !== undefined && last.kind === 'text') last.text = last.text.trimEnd();
+      const output = [];
+      for (const token of normalizeQuoteTokens(tokens)) {
+        if (token.kind === 'quote') output.push(formatQuoteBlock(token.text));
+        else if (token.text !== '') output.push(token.text);
+      }
+      return output.join('');
+    }
+
+    /** Quote chip mirroring the Host's QuotePreview markup and hover swap. */
+    function createQuoteChip(text, removeLabel, onRemove) {
+      const chip = document.createElement('span');
+      chip.className = 'sd-sidechat-quote';
+      chip.setAttribute('data-sd-quote', '');
+      chip.setAttribute('data-quote-preview', '');
+      chip.setAttribute('data-removable', '');
+      chip.setAttribute('data-sd-quote-text', text);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sd-sidechat-quote-remove';
+      button.title = removeLabel;
+      button.setAttribute('aria-label', removeLabel);
+      button.innerHTML = '<span class="sd-sidechat-quote-mark" aria-hidden="true">\u201c</span>'
+        + '<span class="sd-sidechat-quote-close" aria-hidden="true">\u00d7</span>';
+      button.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      button.addEventListener('keydown', (event) => { event.stopPropagation(); });
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onRemove(chip);
+      });
+      const source = document.createElement('span');
+      source.className = 'sd-sidechat-quote-source';
+      source.setAttribute('data-quote-preview-text', '');
+      source.textContent = text;
+      source.title = text;
+      chip.append(button, source);
+      return chip;
+    }
+
+    function collectComposerSegments(node) {
+      const segments = [];
+      for (const child of node.childNodes) {
+        if (child.nodeType === 3) {
+          segments.push({ type: 'text', text: child.nodeValue ?? '' });
+          continue;
+        }
+        if (child.nodeType !== 1) continue;
+        if (child.hasAttribute('data-sd-quote')) {
+          segments.push({ type: 'quote', text: child.getAttribute('data-sd-quote-text') ?? '' });
+          continue;
+        }
+        if (child.tagName === 'BR') {
+          segments.push({ type: 'text', text: '\n' });
+          continue;
+        }
+        segments.push(...collectComposerSegments(child));
+      }
+      return mergeComposerSegments(segments);
+    }
+
+    function renderComposerSegments(editor, segments, removeLabel, onRemove) {
+      editor.textContent = '';
+      const fragment = document.createDocumentFragment();
+      for (const segment of mergeComposerSegments(segments)) {
+        if (segment.type === 'quote') fragment.append(createQuoteChip(segment.text, removeLabel, onRemove));
+        else fragment.append(document.createTextNode(segment.text));
+      }
+      editor.append(fragment);
     }
 
     /**
@@ -755,16 +942,20 @@ window.__ModuleLoader__.load({
 .sd-sidechat-attachment-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-sidechat-attachment-remove { appearance: none; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; font: inherit; font-size: 12px; line-height: 1; padding: 0 2px; }
 .sd-sidechat-attachment-remove:hover { color: var(--dsw-alias-state-error-primary); }
-.sd-sidechat-input-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-width: 0; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); }
+.sd-sidechat-input-wrap { position: relative; display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); }
 .sd-sidechat-input-wrap:focus-within { border-color: var(--dsw-alias-brand-primary); }
-.sd-sidechat-input { box-sizing: border-box; display: block; width: 100%; min-height: 24px; max-height: 160px; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; padding: 0; outline: none; resize: none; }
-.sd-sidechat-quotes { display: flex; flex-direction: column; gap: 2px; max-height: 90px; overflow-y: auto; }
-.sd-sidechat-quote-card { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 0; }
-.sd-sidechat-quote-card::before { content: '“'; flex: none; color: var(--dsw-static-deepseek-400, #7aaaff); font-size: 15px; line-height: 1.35; font-weight: 600; }
-.sd-sidechat-quote-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.5; color: var(--dsw-static-deepseek-400, #7aaaff); }
-.sd-sidechat-quote-remove { appearance: none; flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 1; padding: 0; cursor: pointer; opacity: 0; transition: opacity 120ms ease; }
-.sd-sidechat-quote-card:hover .sd-sidechat-quote-remove,
-.sd-sidechat-quote-remove:focus-visible { opacity: 1; }
+.sd-sidechat-input-host { width: 100%; min-width: 0; }
+.sd-sidechat-input { box-sizing: border-box; display: block; width: 100%; min-height: 24px; max-height: 160px; overflow-y: auto; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; padding: 0; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.sd-sidechat-placeholder { position: absolute; top: 6px; left: 8px; right: 40px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); pointer-events: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-sidechat-quote { display: inline-flex; align-items: baseline; gap: 4px; box-sizing: border-box; max-width: min(80%, 300px); margin: 0; padding: 0; vertical-align: baseline; color: var(--dsw-alias-state-business-primary, #4f6ef7); font-size: 13px; line-height: 20px; }
+.sd-sidechat-quote-source { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+.sd-sidechat-quote-remove { display: grid; place-items: center; align-self: center; flex: none; width: 16px; height: 16px; padding: 0; border: none; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; user-select: none; }
+.sd-sidechat-quote-mark, .sd-sidechat-quote-close { grid-area: 1 / 1; transition: opacity 120ms ease; line-height: 1; }
+.sd-sidechat-quote-mark { font-size: 15px; font-weight: 600; }
+.sd-sidechat-quote-close { opacity: 0; font-size: 14px; }
+.sd-sidechat-quote:hover .sd-sidechat-quote-mark, .sd-sidechat-quote:focus-within .sd-sidechat-quote-mark { opacity: 0; }
+.sd-sidechat-quote:hover .sd-sidechat-quote-close, .sd-sidechat-quote:focus-within .sd-sidechat-quote-close { opacity: 1; }
+@media (hover: none) { .sd-sidechat-quote-mark { opacity: 0; } .sd-sidechat-quote-close { opacity: 1; } }
 .sd-sidechat-send { appearance: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--dsw-alias-button-primary-fill, #4f6ef7); color: var(--dsw-alias-label-primary-foreground, #fff); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .sd-sidechat-send:hover:not(:disabled) { filter: brightness(1.06); }
 .sd-sidechat-send:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
@@ -904,13 +1095,21 @@ window.__ModuleLoader__.load({
       return function SideDiscussionEntry({ messageId, sessionId, useSession, useChat, t: injectedT }) {
         const tt = injectedT || t;
         const subagent = useSession((state) => state.subagent);
+        const running = useSession((state) => state.running);
         const latest = useChat((snapshot) => latestAssistantMessageId(snapshot));
         const [busy, setBusy] = useState(false);
         const [error, setError] = useState('');
         if (subagent !== null && subagent !== undefined) return null;
-        // The dock entry is the blank-session fallback; the action-row entry
-        // is the only one shown once a finalized assistant message exists.
-        if (messageId === undefined ? latest !== undefined : latest !== messageId) return null;
+        // The dock entry is the blank-session fallback; the action-row entry is
+        // the only one shown once a finalized assistant message exists. While
+        // the main session is running, the action row is not dependable (the
+        // turn is streaming), so keep the entry reachable on the composer dock
+        // instead of hiding both.
+        if (messageId === undefined) {
+          if (latest !== undefined && !running) return null;
+        } else if (running || latest !== messageId) {
+          return null;
+        }
         const inline = messageId !== undefined;
         const startNew = async () => {
           if (busy || sessionId === undefined) return;
@@ -1125,27 +1324,33 @@ window.__ModuleLoader__.load({
         const tt = injectedT || t;
         const parentId = discussionParents.get(sessionId);
         const draftKey = draftKeyFor(sessionId);
-        const [text, setText] = useState(() => readDraft(draftKey));
+        const draftKeyRef = useRef(draftKey);
+        const [hasContent, setHasContent] = useState(() => segmentsHaveContent(readDraftSegments(draftKey)));
         const [busy, setBusy] = useState(false);
         const [error, setError] = useState('');
         const [catalog, setCatalog] = useState(null);
         const [selection, setSelection] = useState(null);
         const [modelBusy, setModelBusy] = useState(false);
         const [attachments, setAttachments] = useState(() => attachmentStashes.get(draftKey) ?? []);
-        const [quotes, setQuotes] = useState(() => quoteStashes.get(draftKey) ?? []);
         const [fileBusy, setFileBusy] = useState(false);
         const [dragging, setDragging] = useState(false);
         const composerRef = useRef(null);
-        const textareaRef = useRef(null);
-        const textRef = useRef(text);
+        const editorHostRef = useRef(null);
+        const editorRef = useRef(null);
+        const savedRangeRef = useRef(null);
+        const composingRef = useRef(false);
+        const ttRef = useRef(tt);
+        const sendRef = useRef(null);
+        const removeQuoteChipRef = useRef(null);
         const quoteInsertionRef = useRef(null);
         const fileInputRef = useRef(null);
         const addFilesRef = useRef(null);
         const attachmentsRef = useRef(attachments);
-        const quotesRef = useRef(quotes);
         const loadedDraftKeyRef = useRef(draftKey);
         const dragStateRef = useRef({ busy: false, fileBusy: false, enabled: true });
         const running = useSession((state) => state.running);
+        ttRef.current = tt;
+        draftKeyRef.current = draftKey;
         useEffect(() => {
           let cancelled = false;
           callApi('models', { childSessionId: sessionId })
@@ -1164,14 +1369,123 @@ window.__ModuleLoader__.load({
           // A remount goes through the useState initializers instead.
           if (loadedDraftKeyRef.current === draftKey) return;
           loadedDraftKeyRef.current = draftKey;
+          draftKeyRef.current = draftKey;
           const stashed = attachmentStashes.get(draftKey) ?? [];
           attachmentsRef.current = stashed;
-          const stashedQuotes = quoteStashes.get(draftKey) ?? [];
-          quotesRef.current = stashedQuotes;
-          setText(readDraft(draftKey));
           setAttachments(stashed);
-          setQuotes(stashedQuotes);
+          const editor = editorRef.current;
+          if (editor === null) return;
+          const segments = readDraftSegments(draftKey);
+          renderComposerSegments(editor, segments, ttRef.current('composer.removeQuote'), (chip) => {
+            removeQuoteChipRef.current?.(chip);
+          });
+          setHasContent(segmentsHaveContent(segments));
         }, [draftKey]);
+        useEffect(() => {
+          const host = editorHostRef.current;
+          if (host === null) return undefined;
+          const editor = document.createElement('div');
+          editor.className = 'sd-sidechat-input';
+          editor.setAttribute('contenteditable', 'true');
+          editor.setAttribute('role', 'textbox');
+          editor.setAttribute('aria-multiline', 'true');
+          editor.setAttribute('data-sd-editor', '');
+          host.append(editor);
+          editorRef.current = editor;
+          const sync = () => {
+            const segments = collectComposerSegments(editor);
+            writeDraft(draftKeyRef.current, draftRecord(segments));
+            setHasContent(segmentsHaveContent(segments));
+          };
+          const initial = readDraftSegments(draftKeyRef.current);
+          renderComposerSegments(editor, initial, ttRef.current('composer.removeQuote'), (chip) => {
+            removeQuoteChipRef.current?.(chip);
+          });
+          setHasContent(segmentsHaveContent(initial));
+          const insertText = (value) => {
+            const selection = document.getSelection();
+            if (selection === null || selection.rangeCount === 0) return;
+            const range = selection.getRangeAt(0);
+            if (!editor.contains(range.startContainer)) return;
+            range.deleteContents();
+            const node = document.createTextNode(value);
+            range.insertNode(node);
+            range.setStartAfter(node);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            savedRangeRef.current = range.cloneRange();
+          };
+          const onInput = () => { sync(); };
+          const onKeyDown = (event) => {
+            if (event.isComposing || composingRef.current) return;
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              sendRef.current?.();
+              return;
+            }
+            if (event.key === 'Enter' && event.shiftKey) {
+              event.preventDefault();
+              insertText('\n');
+              sync();
+              return;
+            }
+            if (event.key !== 'Backspace') return;
+            const selection = document.getSelection();
+            if (selection === null || selection.rangeCount === 0) return;
+            const range = selection.getRangeAt(0);
+            if (!range.collapsed) return;
+            let target = null;
+            const node = range.startContainer;
+            if (node.nodeType === 3) {
+              if (range.startOffset === 0) target = node.previousSibling;
+            } else if (range.startOffset > 0) {
+              target = node.childNodes[range.startOffset - 1] ?? null;
+            }
+            if (target === null || target.nodeType !== 1 || !target.hasAttribute('data-sd-quote')) return;
+            event.preventDefault();
+            removeQuoteChipRef.current?.(target);
+          };
+          const onPaste = (event) => {
+            const text = event.clipboardData?.getData('text/plain');
+            if (typeof text !== 'string' || text === '') return;
+            event.preventDefault();
+            insertText(text.replace(/\r\n?/gu, '\n'));
+            sync();
+          };
+          const onCompositionStart = () => { composingRef.current = true; };
+          const onCompositionEnd = () => {
+            composingRef.current = false;
+            sync();
+          };
+          const onSelectionChange = () => {
+            const selection = document.getSelection();
+            if (selection === null || selection.rangeCount === 0) return;
+            const range = selection.getRangeAt(0);
+            if (editor.contains(range.startContainer)) savedRangeRef.current = range.cloneRange();
+          };
+          editor.addEventListener('input', onInput);
+          editor.addEventListener('keydown', onKeyDown);
+          editor.addEventListener('paste', onPaste);
+          editor.addEventListener('compositionstart', onCompositionStart);
+          editor.addEventListener('compositionend', onCompositionEnd);
+          document.addEventListener('selectionchange', onSelectionChange);
+          return () => {
+            editor.removeEventListener('input', onInput);
+            editor.removeEventListener('keydown', onKeyDown);
+            editor.removeEventListener('paste', onPaste);
+            editor.removeEventListener('compositionstart', onCompositionStart);
+            editor.removeEventListener('compositionend', onCompositionEnd);
+            document.removeEventListener('selectionchange', onSelectionChange);
+            editor.remove();
+            editorRef.current = null;
+            flushDrafts();
+          };
+        }, []);
+        useEffect(() => {
+          const editor = editorRef.current;
+          if (editor !== null) editor.setAttribute('contenteditable', busy ? 'false' : 'true');
+        }, [busy]);
         useEffect(() => () => { flushDrafts(); }, []);
         if (parentId === undefined || !customChats.has(sessionId)) return null;
         const modelOptions = [];
@@ -1256,44 +1570,83 @@ window.__ModuleLoader__.load({
             setModelBusy(false);
           }
         };
-        const changeText = (value) => {
-          setText(value);
-          writeDraft(draftKey, value);
+        const syncDraftFromEditor = () => {
+          const editor = editorRef.current;
+          if (editor === null) return;
+          const segments = collectComposerSegments(editor);
+          writeDraft(draftKey, draftRecord(segments));
+          setHasContent(segmentsHaveContent(segments));
+        };
+        const removeQuoteChip = (chip) => {
+          const editor = editorRef.current;
+          if (editor === null) return;
+          const next = chip.nextSibling;
+          chip.remove();
+          const selection = document.getSelection();
+          if (selection !== null) {
+            const range = document.createRange();
+            if (next !== null) {
+              range.setStartBefore(next);
+            } else {
+              range.selectNodeContents(editor);
+              range.collapse(false);
+            }
+            selection.removeAllRanges();
+            selection.addRange(range);
+            savedRangeRef.current = range.cloneRange();
+          }
+          editor.focus();
+          syncDraftFromEditor();
+        };
+        removeQuoteChipRef.current = removeQuoteChip;
+        const insertChipAtCaret = (text) => {
+          const editor = editorRef.current;
+          if (editor === null) return;
+          const chip = createQuoteChip(text, tt('composer.removeQuote'), removeQuoteChip);
+          const selection = document.getSelection();
+          let range = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+          if (range === null || !editor.contains(range.startContainer)) {
+            const saved = savedRangeRef.current;
+            range = saved !== null && editor.contains(saved.startContainer) ? saved : null;
+          }
+          if (range === null) {
+            editor.append(chip);
+            range = document.createRange();
+            range.setStartAfter(chip);
+            range.collapse(true);
+          } else {
+            range.deleteContents();
+            range.insertNode(chip);
+            range.setStartAfter(chip);
+            range.collapse(true);
+          }
+          if (selection !== null) {
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+          savedRangeRef.current = range.cloneRange();
+          editor.focus();
         };
         /**
          * Route the host's selection quote action into this composer. The
          * host writes a Lexical quote node into its own draft, which a
-         * takeover composer never mounts; here the selection becomes a quote
-         * card above the textarea, and is prefixed as a markdown quote block
-         * when the message is sent so the Host renders it natively.
+         * takeover composer never mounts; here the selection becomes an
+         * inline quote chip at the caret, and is serialized as `> ` lines on
+         * send so the Host renders it natively.
          */
-        const setQuoteList = (next) => {
-          quotesRef.current = next;
-          quoteStashes.delete(draftKey);
-          if (next.length > 0) {
-            if (quoteStashes.size >= MAX_ATTACHMENT_STASHES) {
-              const oldest = quoteStashes.keys().next().value;
-              if (oldest !== undefined) quoteStashes.delete(oldest);
-            }
-            quoteStashes.set(draftKey, next);
-          }
-          setQuotes(next);
-        };
-        const removeQuote = (index) => {
-          setQuoteList(quotesRef.current.filter((_, item) => item !== index));
-        };
         const insertQuote = (quoted) => {
           if (dragStateRef.current.busy || dragStateRef.current.fileBusy) return false;
           const normalized = String(quoted ?? '').replace(/\r\n?/gu, '\n').trim();
           if (normalized === '') return false;
-          const clipped = normalized.length > MAX_QUOTE_CHARS
-            ? normalized.slice(0, MAX_QUOTE_CHARS)
-            : normalized;
-          const current = quotesRef.current;
-          if (current.length >= MAX_QUOTES) return false;
-          setQuoteList([...current, clipped]);
-          const area = textareaRef.current;
-          if (area !== null) area.focus();
+          const editor = editorRef.current;
+          if (editor === null) return false;
+          const quotes = collectComposerSegments(editor).filter((segment) => segment.type === 'quote');
+          if (quotes.length >= MAX_QUOTES) return false;
+          const used = quotes.reduce((total, segment) => total + segment.text.length, 0);
+          const room = MAX_QUOTE_TOTAL_CHARS - used;
+          if (room <= 0) return false;
+          insertChipAtCaret(normalized.slice(0, Math.min(MAX_QUOTE_CHARS, room)));
+          syncDraftFromEditor();
           return true;
         };
         const setAttachmentList = (next) => {
@@ -1341,16 +1694,10 @@ window.__ModuleLoader__.load({
           }
         };
         const send = async () => {
-          const value = text.trim();
-          const quoteBlock = quotes
-            .map((quote) => quote.split('\n')
-              .map((line) => (line === '' ? '>' : `> ${line}`))
-              .join('\n'))
-            .join('\n\n');
-          const payload = quoteBlock === ''
-            ? value
-            : (value === '' ? quoteBlock : `${quoteBlock}\n\n${value}`);
-          if ((payload === '' && attachments.length === 0) || busy || fileBusy) return;
+          const editor = editorRef.current;
+          const segments = editor === null ? [] : collectComposerSegments(editor);
+          const payload = serializeComposerSegments(segments);
+          if ((!segmentsHaveContent(segments) && attachments.length === 0) || busy || fileBusy) return;
           setBusy(true);
           setError('');
           try {
@@ -1360,9 +1707,14 @@ window.__ModuleLoader__.load({
               text: payload,
               attachments,
             });
-            changeText('');
+            if (editor !== null) {
+              renderComposerSegments(editor, [], tt('composer.removeQuote'), (chip) => {
+                removeQuoteChipRef.current?.(chip);
+              });
+            }
+            writeDraft(draftKey, '');
+            setHasContent(false);
             setAttachmentList([]);
-            setQuoteList([]);
           } catch (cause) {
             console.warn('[side-discussion] could not send the side chat prompt:', cause);
             setError(tt('composer.failed'));
@@ -1370,6 +1722,7 @@ window.__ModuleLoader__.load({
             setBusy(false);
           }
         };
+        sendRef.current = send;
         const stop = async () => {
           try {
             await callApi('stop', { childSessionId: sessionId, parentSessionId: parentId });
@@ -1387,8 +1740,6 @@ window.__ModuleLoader__.load({
         useEffect(() => {
           addFilesRef.current = addFiles;
           attachmentsRef.current = attachments;
-          quotesRef.current = quotes;
-          textRef.current = text;
           quoteInsertionRef.current = insertQuote;
           dragStateRef.current = { busy, fileBusy, enabled: !busy && !fileBusy };
         });
@@ -1503,39 +1854,14 @@ window.__ModuleLoader__.load({
               d: 'M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l8.57-8.57a4 4 0 1 1 5.66 5.66l-8.58 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48',
             }))),
             h('div', { className: 'sd-sidechat-input-wrap' },
-              quotes.length === 0
+              h('div', { ref: editorHostRef, className: 'sd-sidechat-input-host' }),
+              hasContent
                 ? null
-                : h('div', { className: 'sd-sidechat-quotes' },
-                  quotes.map((quote, index) => h('div', {
-                    key: `quote-${index}`,
-                    className: 'sd-sidechat-quote-card',
-                  },
-                  h('div', { className: 'sd-sidechat-quote-text' }, quote),
-                  h('button', {
-                    type: 'button',
-                    className: 'sd-sidechat-quote-remove',
-                    title: tt('composer.removeQuote'),
-                    'aria-label': tt('composer.removeQuote'),
-                    onClick: () => removeQuote(index),
-                  }, '×')))),
-              h('textarea', {
-                ref: textareaRef,
-                className: 'sd-sidechat-input',
-                value: text,
-                placeholder: quotes.length === 0 ? tt('composer.placeholder') : '',
-                rows: 1,
-                disabled: busy,
-                onChange: (event) => { changeText(event.target.value); if (error !== '') setError(''); },
-                onKeyDown: (event) => {
-                  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-                  event.preventDefault();
-                  void send();
-                },
-              })),
+                : h('div', { className: 'sd-sidechat-placeholder', 'aria-hidden': 'true' }, tt('composer.placeholder'))),
             h('button', {
               type: 'button',
               className: 'sd-sidechat-send',
-              disabled: busy || fileBusy || (text.trim() === '' && attachments.length === 0 && quotes.length === 0),
+              disabled: busy || fileBusy || (!hasContent && attachments.length === 0),
               onClick: () => { void send(); },
             }, busy ? tt('composer.sending') : tt('composer.send'))),
           attachments.length === 0
@@ -2112,6 +2438,12 @@ window.__ModuleLoader__.load({
             locale: NS,
           }, createLauncher(ctx, t))), 'side-discussion: launcher body');
         });
+      },
+      __test: {
+        mergeComposerSegments,
+        segmentsHaveContent,
+        serializeComposerSegments,
+        formatQuoteBlock,
       },
     };
   },

@@ -1,6 +1,6 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.4.1
+- 版本：2.5.0
 - 日期：2026-12-06
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
@@ -628,22 +628,23 @@ select: owner => owner.kind === 'user'
 - 引用复用宿主的选择交互，不另做按钮：`message-quotes` 插件在
   `conversation.chat.text-interaction` 注册 key `quote` 的「引用文本」浮层，
   点击时调用当前 Session 的 `inputActions.insertQuote(text)`；
-- 自定义 composer 是 textarea，不挂载宿主的 Lexical draft，因此 composer
-  挂载期间临时替换 `inputActions.insertQuote`：选区转成输入区顶部的引用 chip
-  （`“` 字形 + `--dsw-static-deepseek-400`（#7aaaff）蓝色正文 + 单行省略 +
-  hover 显示 `×`，背景透明），视觉对齐宿主 composer 的 `QuotePreview`，返回
-  true 让宿主按钮继续 `clearSelection()` / `dismiss()`；卸载时恢复原方法。
-  该 patch 按 Session 生效（每个 input shell 自有 actions），不影响主会话或
-  其他 side chat tab；
-- 引用项按 child 存在内存（`quoteStashes`，切 tab 保留、刷新丢失），上限
-  `MAX_QUOTES = 8`、单条 `MAX_QUOTE_CHARS = 8000`；textarea 只保留普通正文，
-  不再显示 `> ` 字符；宿主把 quote 作为 inline Lexical 节点放在 caret 处，
-  textarea 无法内嵌富文本，因此这里固定显示在输入区顶部（这是两者唯一可见差异）；
-- 发送时每项按行序列化为 `> ` 引用块，拼接在正文之前；宿主
-  `conversation.user.text.node` 的 `quote` 规则把它渲染成原生引用块，消息
-  形态与宿主原生引用一致；`busy` / `fileBusy` 时返回 false，按钮保持可见、
-  选区不清除；
-- 空选区或只有空白时不插入，直接返回 false。
+- 自定义 composer 是 **contenteditable 行内编辑器**（2.5.0），挂载期间临时替换
+  `inputActions.insertQuote`：选区变成行内引用 chip（`“` 图标 + 蓝色正文 + 单行
+  省略，`×` 悬停出现），插到当前 caret（未聚焦时用保存的 Range，无 Range 时追加
+  到末尾），返回 true 让宿主按钮继续 `clearSelection()` / `dismiss()`；卸载时
+  恢复原方法。patch 按 Session 生效（每个 input shell 自有 actions），不影响
+  主会话或其他 side chat tab；
+- chip 与宿主 `QuotePreview` 同构：`span[data-sd-quote][contenteditable=false]`
+  + `span.sd-sidechat-quote-source`（`data-quote-preview-text`）；引用正文是纯
+  文本，不能在 chip 内编辑；Backspace 在 chip 边界整块删除；
+- 编辑器以 segments 持久化（`{v:2,segments}`，写入同一草稿键）：文本与 quote
+  交错、旧纯文本自动迁移、300ms 防抖、`pagehide` flush；上限 `MAX_QUOTES = 8`、
+  单条 `MAX_QUOTE_CHARS = 8000`、总量 `MAX_QUOTE_TOTAL_CHARS`；
+- 发送时按宿主 `serializeDraftPrompt` 的规则序列化：首尾文本 trim、quote 之间
+  以 `\n\n` 分隔、每个 quote 逐行加 `> `（空行输出 `> `）、相邻 quote 不合并；
+  每条以 `\n\n` 边界拼接后整体 trim，保证宿主渲染为独立原生引用块；
+- 空选区或只有空白不插入；`busy` / `fileBusy` 时返回 false，按钮保持可见、
+  选区不清除。
 
 ## 6. 关键流程
 
@@ -980,6 +981,18 @@ textarea 仍保留普通文本编辑（不再插入 `> `），patch 仍按 Sessi
 新增 `quoteStashes` / `MAX_QUOTES` / `MAX_QUOTE_CHARS` / `setQuoteList` /
 `removeQuote`，locale 增加 `composer.removeQuote`。
 
+**2.5.0 行内引用编辑器（方案 A）**：2.4.1 的引用卡片仍是输入区顶部的独立行，
+与宿主「引用是 inline 节点」的体验不同。2.5.0 把 composer 换成 contenteditable
+行内编辑器：引用变成插在 caret 处的 chip（与宿主 `QuotePreview` 同构的
+`span[data-sd-quote][contenteditable=false]` + `span.sd-sidechat-quote-source`），
+可和正文混排、多个引用可交错、chip 内不可编辑、Backspace 在边界整块删除；草稿
+改为 segments（`{v:2,segments}`）持久化并自动迁移旧纯文本；发送时按宿主
+`serializeDraftPrompt` 的规则序列化（首尾 trim、quote 间 `\n\n`、逐行 `> `、相邻
+quote 不合并），消息形态与原生引用一致。实现包含 `mergeComposerSegments` /
+`readDraftSegments` / `normalizeQuoteTokens` / `serializeComposerSegments` /
+`createQuoteChip` / `collectComposerSegments` / `renderComposerSegments`，locale
+仍用 `composer.removeQuote`；`__test` 暴露纯函数供 smoke 做行为断言。
+
 **2.2.2 又修复卡片出现后原始正文被当成用户输入显示的问题**：卡片挂载时给所在的
 Chat user 行加 `data-sd-handoff-row`，默认隐藏该行的 user content stack /
 `data-message-bubble` / action row；卡片提供「显示正文 / 隐藏正文」切换，仍可
@@ -1040,6 +1053,72 @@ Plan B 新线程的第二回合可继续；未保存的旧 managed 线程可能�
   composer，并重新评估模型/权限/附件/技能控件。
 - **C. 复用 Better Sidebar `sidechat` 运行时**：续聊/UI 现成，但依赖该插件，
   且需要把回传能力接入其会话视图。
+
+## 12.1 探索记录：官方 composer 与 subagent 路线（2026-12-06）
+
+2.4.1 的引用卡片与宿主原生 Lexical 引用仍有 10 处语义差距（载体、插入位置、
+行内混排、多引用交错、光标/编辑、键盘删除、序列化顺序、持久化、截断、附件
+工具栏）。若能让官方 composer 接管 side chat，这些差距会整体消失。本节记录
+一次已验证失败的尝试（B-spike）和两条残余路线，避免重复踩坑。**2.5.0 已按
+方案 A 落地行内编辑器：除载体本身（contenteditable vs Lexical）外，插入位置、
+行内混排、多引用交错、光标、键盘删除、序列化、持久化均已对齐。**
+
+### S0-lite 只读结论（`@deepseek-ai/dsh-client-ui-conversation@0.2.2-rc.5`）
+
+- 该包随 npm 发布 `src/`。`InputState.draft` 是编辑器文档的剪贴板投影（quote
+  已展开为 `> `），不是缺失的接口。
+- `conversation.composer` 是 chain 槽，fallback 为 `composerBar`（官方
+  InputBar）；`fallbackOnly` 只在 `sessionId` 未定义时生效。InputBar 未从包
+  导出，不能直接嵌入；但“不接管”就能让 fallback 渲染。
+- 官方 InputBar 原生处理附件：`apply.ts` 的 `addFiles` 对 subagent
+  continuation 的图片走 inline，不依赖 Host 的 base64。`conversation.input` 下的
+  `left/model/attachments` 等槽原本就是为它预留的。
+- `ctx.conversation.blocks.set(sessionId, { reason })` 会让 composer 变 inert，
+  这是宿主提供插件的“停止输入”手段。
+
+### B-spike（分支 `b-spike`，未提交，已回滚）
+
+- 做法：`client.js` 的 `conversation.composer` select 短路返回 null
+  （`hostComposerSpike = true`）；`node --check` 通过；`unlag_refresh` 后服务端
+  bundle 确认含 `hostComposerSpike` 标记。
+- 结果：官方 composer 正常渲染；「只读 / 历史 / 保存」自动出现在
+  `conversation.input.left`（控件回迁可行）；发送失败，原文
+  `subagent membership in the active tree could not be verified
+  (subagent/unauthorized)`；拖拽附件同时进入主会话与 side chat；模型/思考强度
+  座不出现。
+- 根因：宿主 default sink 在提交前校验 subagent manager 的 active tree。Plan B
+  child 由 `agents.create`（`origin: 'subagent'` + `parentSession`）创建，绕过
+  manager（正是为了不产生 `subagent-settled` 通知），因此不在树中，一律被拒。
+  这是架构约束，不是可修的 bug。
+- 回滚：`git restore client.js` → `git switch main` → 删除分支；HEAD 回到
+  `41c2b3a`；`unlag` 后 bundle 已无该标记。
+
+### 结论与残余选项
+
+- 纯 B（Plan B child + 官方 composer）不可行。B'（保留官方 composer + patch
+  submit 调 `/prompt`）成本高于 A：附件要 attachmentId→base64，模型/强度要补，
+  拖拽还要在宿主层做 pane scope。
+- **A**（自研行内编辑器）：contenteditable + segments + quote chip，约 2–3 天，
+  保留完全隐藏；风险是 IME/光标。
+- **S**（managed subagent child + 官方 composer）：提交可通过 membership 校验，
+  原生引用/附件/草稿全部复用；代价是 child 必进 parent catalog（`list_agents`
+  可见，无法完全隐身）、`maxActiveSubagents` 默认 8 且与真 subagent 共用、
+  续聊改走 `subagents.prompt`（`delivery: 'caller'`）、只读需按 managed child
+  重验；Better Sidebar 的过滤是 `origin === 'subagent'` + `Side: ` 标题前缀
+  （better-sidebar `lib/client.js:18142`），handoff 卡片与创建方式解耦，二者
+  都可行。
+- S-spike 验证清单：① 建 managed child 并做 3 轮 follow-up，观察 Better
+  Sidebar 任务页、父会话通知、`list_agents`；② 官方 composer 的引用/附件/
+  草稿/发送与模型座；③ handoff 卡片与 continue；④ 第 9 个侧边对话的报错形态。
+- 当前运行时仍是 Plan B + 自研 composer（2.5.0 已按 A 落地行内编辑器）；S 仍为备选。
+
+### 复现与备份
+
+- 复现要点：短路 composer select → `unlag_refresh` → 抓 `/dsh-unlag/state`
+  对应 bundle 验证标记 → 拖文件观察双落点 → 读 toast 原文。
+- 回滚备份：tag `backup-2.4.1`、branch `backup-before-b-spike`、
+  `dist/SideChat-2.4.1.zip`（85,472 B）、`dist/j3s5i3-dsh-side-chat-2.4.1.tgz`
+  （15 files）。
 
 ## 13. 文件清单
 

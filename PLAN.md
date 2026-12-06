@@ -1,6 +1,6 @@
 # Side chat: next-step runtime options
 
-## Current state (2.4.1, Plan B implemented)
+## Current state (2.5.0, Plan B implemented)
 
 Plan B is now the default runtime for new side chats, and the user has verified
 the end-to-end UI:
@@ -106,6 +106,17 @@ serialized as `> ` blocks only when the message is sent, so the Host still
 renders a native quote. `node --check`, all smoke scripts, and release-check are
 green; L7 is rerun after the refresh.
 
+2.5.0 implements option A (the inline editor). The composer becomes a
+contenteditable surface; a quote is an inline chip at the caret
+(`span[data-sd-quote][contenteditable=false]` + the Host `QuotePreview` classes)
+that can sit between words, survive tab switches/page reloads through segments
+drafts (`{v:2,segments}`), and is deleted whole with Backspace at a chip edge.
+Serialization mirrors the Host's `serializeDraftPrompt` (blank line between
+quote blocks, `> ` on every line, no merging of adjacent quotes), so the sent
+message still renders as native quotes. The Host button, main sessions, and the
+per-session `insertQuote` swap are unchanged. `__test` exposes the pure helpers
+for smoke assertions; L7 is rerun after `unlag` refresh.
+
 The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Next (Phase 2 remainder)
@@ -117,7 +128,13 @@ The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
   the model catalog fallback.
 - 2.4.0 closes the composer interaction items (answer-surface allowlist,
   pane-wide drag-and-drop, unified tool row, theme-paired button tokens,
-  per-thread drafts, selection quotes); no open 2.x UI task is left.
+  per-thread drafts, selection quotes); the 2.x UI work is closed.
+- Native inline quotes need a decision between **A** (in-editor inline quotes,
+  ~2–3 days, stays fully hidden) and **S** (managed subagent child + host
+  composer, ~1.5–2 days plus a spike, exposes the child in the parent catalog
+  and shares the 8-active-subagent cap). The pure host-composer variant was
+  rejected at submit (`subagent/unauthorized`); evidence and S-spike steps are
+  in `DESIGN.md` §12.1.
 
 ## Historical: Level 2 handoff
 
@@ -196,3 +213,16 @@ before the branch control; the action slot renders its entries before the
 branch, so the branch's right side is not available without a custom overlay
 or a composer-accessory slot. The dock entry remains only as the blank-session
 fallback.
+
+## Historical: official-composer spike (2026-12-06)
+
+The host composer cannot take over a Plan B child: the host default sink
+verifies subagent-manager membership before submit, and the Plan B child is
+deliberately created outside the manager. The spike rendered the host composer
+and proved the control slots work, but submission failed with
+`subagent membership in the active tree could not be verified
+(subagent/unauthorized)`; attachments also landed in both panes and the model
+seats disappeared. It was rolled back (HEAD `41c2b3a`); the backups are
+`backup-2.4.1`, `backup-before-b-spike`, `dist/SideChat-2.4.1.zip`, and
+`dist/j3s5i3-dsh-side-chat-2.4.1.tgz`. The remaining A/S decision, costs, and
+the S-spike checklist are in `DESIGN.md` §12.1.

@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.5.0 — 2026-12-06
+
+### 改进：引用改为行内编辑器（与宿主 `QuotePreview` 同构）
+
+用户反馈 2.4.1 的引用卡片仍固定在输入区顶部、每条引用独占一行，无法和正文融在
+一起；要求 side chat 的引用体验与原生 DSH 一致。2.5.0 按方案 A 把 composer 换成
+**contenteditable 行内编辑器**：
+
+- 引用变成插在 caret 处的 inline chip：`span[data-sd-quote][contenteditable=false]`
+  + `span.sd-sidechat-quote-source`，可以和正文交错、多个引用并存；chip 内不可
+  编辑，Backspace 在 chip 边界整块删除；
+- chip 视觉与宿主 `QuotePreview` 同构：`“` 图标、`--dsw-alias-state-business-primary`
+  蓝字、单行省略、hover 显示 `×`；16px 圆形按钮，`@media (hover:none)` 下常显；
+- 草稿改为 segments 持久化（`{v:2,segments}`，仍写同一草稿键），旧纯文本自动
+  迁移；300ms 防抖与 `pagehide` flush 保持不变；
+- 发送时按宿主 `serializeDraftPrompt` 的规则序列化：首尾文本 trim、quote 之间
+  `\n\n`、每个 quote 逐行 `> `、相邻 quote 不合并；
+- 上限不变（8 条 / 单条 8,000 字符），新增总量 `MAX_QUOTE_TOTAL_CHARS`；
+- 宿主「引用文本」按钮、主会话行为完全不变；`inputActions.insertQuote` 仍是
+  挂载期替换、卸载恢复。
+
+测试：`node --check` 17 文件；smoke-client 增加 5 条静态断言与 9 条 `__test`
+序列化行为断言；smoke-save、smoke-routes、release-check 全绿；待用户 unlag
+刷新后实测 L7。
+
+版本升至 **2.5.0**。
+
 ## 2.4.1 — 2026-12-06
 
 ### 改进：引用以原生样式的行内 chip 显示在输入区
