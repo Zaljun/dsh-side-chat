@@ -1,16 +1,17 @@
 # SideChat 发布清单（@j3s5i3/dsh-side-chat）
 
-状态：2026-12-06，目标版本 **2.4.0**。GitHub push 与 npm publish 尚未执行
-（npm registry 上仍无此包）。2.4.0 在 2.3.5「composer 草稿」之上增加框选引用：
-宿主「引用文本」按钮的选区写入自定义 textarea 草稿（`> ` 引用块），发送后按
-宿主 quote 规则渲染。2.3.5 的 L6 用户实测已通过（见 `tests/RESULTS-2.3.5.md`）。
+状态：2026-12-06，目标版本 **2.4.1**。GitHub push 与 npm publish 尚未执行
+（npm registry 上仍无此包）。2.4.1 在 2.4.0 框选引用之上把选区改为输入区顶部的
+引用卡片（`MAX_QUOTES=8`、`MAX_QUOTE_CHARS=8000`、内存 stash、`×` 删除），
+发送时序列化为 `> ` 引用块，宿主仍按 quote 规则渲染原生引用；2.3.5 的 L6
+用户实测已通过（见 `tests/RESULTS-2.3.5.md`）。
 
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
 - GitHub：`Zaljun/dsh-side-chat`（public，已创建，当前为空仓库）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.4.0**（package.json / README / DESIGN / CHANGELOG 已对齐）
+- 版本：**2.4.1**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
 
@@ -38,6 +39,11 @@
 - [x] 2.4.0 框选引用：`client.js` 增加 `inputActions.insertQuote` 的 per-session
   临时接管，选区转 `> ` 引用块插入草稿；文档与 `tests/RESULTS-2.4.0.md` 已同步；
   `node --check`、三个 smoke、release-check 全绿。
+- [x] 2.4.1 引用卡片：`insertQuote` 接管改为写入输入区顶部的引用卡片
+  （`MAX_QUOTES=8`、`MAX_QUOTE_CHARS=8000`、内存 stash、`×` 删除），发送时
+  序列化为 `> ` 块；README/DESIGN/CHANGELOG/PLAN 与 `tests/RESULTS-2.4.1.md`
+  已同步；`node --check` 17 文件、smoke-client（65 项）、smoke-save（29）、
+  smoke-routes（42）、release-check（15 files, 2.4.1）全绿。
 
 ## 待执行（需要你）
 
@@ -46,13 +52,13 @@
    ```powershell
    cd C:\Users\J3S5I3J\Documents\deepseek-harness\PLG-SideChat
    git push -u origin main
-   git push origin v2.4.0
+   git push origin v2.4.1
    ```
    首次会弹 GCM 浏览器登录；完成一次后告诉我，后续我可以直接推。
 2. **npm 登录与发布**：确认 npm 用户名/组织确实是 `j3s5i3`（scope 归属）。
    你执行 `npm login`（浏览器 2FA 自己输），然后二选一：
    - 我来执行 `npm publish --access public` 并验证；或
-   - 你直接发布，我随后验证 `dist-tags.latest === 2.4.0` 且 tarball 可下载。
+   - 你直接发布，我随后验证 `dist-tags.latest === 2.4.1` 且 tarball 可下载。
 3. **市场 PR**（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
    fork `awesome-dsh-plugin/awesome-dsh-plugin`，把 `market/Zaljun__dsh-side-chat.yml`
    放到 `data/plugins/Zaljun__dsh-side-chat.yml`，在 registry 仓库跑
@@ -62,8 +68,8 @@
 
 ## 发布后
 
-- [ ] npm 验证：`dist-tags.latest === 2.3.5`、tarball 可下载、`@j3s5i3/dsh-side-chat` 在 DSH 插件页可安装。
-- [ ] GitHub Release `v2.3.5`（可选附 tarball 资产）。
+- [ ] npm 验证：`dist-tags.latest === 2.4.1`、tarball 可下载、`@j3s5i3/dsh-side-chat` 在 DSH 插件页可安装。
+- [ ] GitHub Release `v2.4.1`（可选附 tarball 资产）。
 - [ ] 市场条目合并后，在插件市场搜「Side chat」确认卡片、版本与安装按钮。
 - [ ] CHANGELOG 后续按 semver 维护。
 

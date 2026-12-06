@@ -1,6 +1,6 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.4.0
+- 版本：2.4.1
 - 日期：2026-12-06
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
@@ -629,14 +629,20 @@ select: owner => owner.kind === 'user'
   `conversation.chat.text-interaction` 注册 key `quote` 的「引用文本」浮层，
   点击时调用当前 Session 的 `inputActions.insertQuote(text)`；
 - 自定义 composer 是 textarea，不挂载宿主的 Lexical draft，因此 composer
-  挂载期间临时替换 `inputActions.insertQuote`：把选区文本按行加 `> ` 前缀，
-  插入 textarea 当前 caret（未聚焦则追加到末尾），走 `changeText` 持久化
-  草稿，返回 true 让宿主按钮继续 `clearSelection()` / `dismiss()`；卸载时
-  恢复原方法。该 patch 按 Session 生效（每个 input shell 自有 actions），
-  不影响主会话或其他 side chat tab；
-- 发送后宿主 `conversation.user.text.node` 的 `quote` 规则把 `> ` 行渲染成
-  引用块，消息形态与宿主原生引用一致；`busy` / `fileBusy` 时返回 false，
-  按钮保持可见、选区不清除；
+  挂载期间临时替换 `inputActions.insertQuote`：选区转成输入区顶部的引用 chip
+  （`“` 字形 + `--dsw-static-deepseek-400`（#7aaaff）蓝色正文 + 单行省略 +
+  hover 显示 `×`，背景透明），视觉对齐宿主 composer 的 `QuotePreview`，返回
+  true 让宿主按钮继续 `clearSelection()` / `dismiss()`；卸载时恢复原方法。
+  该 patch 按 Session 生效（每个 input shell 自有 actions），不影响主会话或
+  其他 side chat tab；
+- 引用项按 child 存在内存（`quoteStashes`，切 tab 保留、刷新丢失），上限
+  `MAX_QUOTES = 8`、单条 `MAX_QUOTE_CHARS = 8000`；textarea 只保留普通正文，
+  不再显示 `> ` 字符；宿主把 quote 作为 inline Lexical 节点放在 caret 处，
+  textarea 无法内嵌富文本，因此这里固定显示在输入区顶部（这是两者唯一可见差异）；
+- 发送时每项按行序列化为 `> ` 引用块，拼接在正文之前；宿主
+  `conversation.user.text.node` 的 `quote` 规则把它渲染成原生引用块，消息
+  形态与宿主原生引用一致；`busy` / `fileBusy` 时返回 false，按钮保持可见、
+  选区不清除；
 - 空选区或只有空白时不插入，直接返回 false。
 
 ## 6. 关键流程
@@ -961,6 +967,18 @@ markdown 引用块插到 caret，并保留宿主的返回 true → 清选区 →
 发送后由宿主 quote 规则渲染为引用块，消息形态与原生一致。patch 按 Session
 隔离、卸载即恢复；busy 时返回 false 保留选区。新增 `textareaRef` / 文本镜像
 ref / `insertQuote` 函数；`node --check client.js` 通过，待用户实测 L7。
+
+**2.4.1 引用 chip**：2.4.0 把选区转成 `> ` 纯文本，输入框里只有 markdown 字符，
+而宿主 composer 里的引用是蓝色 inline 节点。2.4.1 改为在输入区顶部渲染引用 chip：
+`“` 字形 + `--dsw-static-deepseek-400`（#7aaaff）蓝字 + 单行省略 + hover 显示
+`×`，背景透明，视觉与宿主 `QuotePreview` 对齐（宿主把 quote 作为 inline Lexical
+节点放在 caret 处，textarea 无法内嵌富文本，所以位置固定在输入区顶部，这是唯一
+可见差异）。引用项与附件一样按 child 暂存内存（切 tab 保留、刷新丢失），上限
+8 条、单条 8,000 字符。发送时把每一项按行序列化为 `> ` markdown 块再拼上正文，
+宿主消息里仍由原生 quote 规则渲染成蓝色引用块，因此消息形态与原生一致。
+textarea 仍保留普通文本编辑（不再插入 `> `），patch 仍按 Session 隔离、卸载恢复。
+新增 `quoteStashes` / `MAX_QUOTES` / `MAX_QUOTE_CHARS` / `setQuoteList` /
+`removeQuote`，locale 增加 `composer.removeQuote`。
 
 **2.2.2 又修复卡片出现后原始正文被当成用户输入显示的问题**：卡片挂载时给所在的
 Chat user 行加 `data-sd-handoff-row`，默认隐藏该行的 user content stack /

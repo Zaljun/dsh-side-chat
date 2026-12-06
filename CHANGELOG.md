@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.4.1 — 2026-12-06
+
+### 改进：引用以原生样式的行内 chip 显示在输入区
+
+用户反馈：框选 →「引用文本」→ 发送已经可用，发送后在历史里引用部分渲染成蓝字；
+希望在 side chat 的输入框里也和左侧主会话一样，直接看到蓝字引用（原生是 `“` 字形
++ 蓝色文字的单行行内节点）。
+
+改动（只改 `client.js` 与 locale）：
+
+- 引用不再插入 `> ` 纯文本：`inputActions.insertQuote` 的接管改为把选区追加到
+  composer 的引用列表；textarea 仍是普通文本编辑区域；
+- 输入区顶部渲染引用 chip：`“` 字形 + `--dsw-static-deepseek-400`（#7aaaff）
+  蓝色正文 + 单行省略 + hover 显示 `×`，背景透明，视觉与宿主 `QuotePreview`
+  对齐。宿主把 quote 作为 inline Lexical 节点放在 caret 处，textarea 无法内嵌
+  富文本，所以 chip 固定在输入区顶部（与原生唯一可见差异）；
+- 引用项按 child 暂存在内存（切 tab 保留、刷新丢失，与附件一致），上限
+  `MAX_QUOTES = 8`、单条 `MAX_QUOTE_CHARS = 8000`；
+- 发送时把每一项按行序列化为 `> ` markdown 块并拼在正文之前，宿主仍按
+  `conversation.user.text.node` 的 quote 规则渲染成原生蓝色引用块；
+- 输入区容器改为 `.sd-sidechat-input-wrap`（边框/底色/焦点环从 textarea 上移），
+  textarea 变为无边框透明底，占位符在只有引用时隐藏；
+- locale 增加 `composer.removeQuote`（zh「移除引用」/ en「Remove quote」）。
+
+测试：`node --check client.js`、smoke-client（新增 3 条引用静态断言）、
+smoke-save、smoke-routes、release-check 全绿；待用户刷新后实测 L7。
+
+版本升至 **2.4.1**。
+
 ## 2.4.0 — 2026-12-06
 
 ### 新增：框选引用进 composer

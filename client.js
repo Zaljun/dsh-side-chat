@@ -89,6 +89,7 @@ window.__ModuleLoader__.load({
       'composer.attachFailed': '附件读取失败。',
       'composer.dropHint': '松开以添加附件',
       'composer.remove': '移除',
+      'composer.removeQuote': '移除引用',
       'composer.note': '模型可切换 · 编辑权限见徽标',
       'save.action': '保存为顶层会话',
       'save.short': '保存',
@@ -177,6 +178,7 @@ window.__ModuleLoader__.load({
       'composer.attachFailed': 'Could not read the attachment.',
       'composer.dropHint': 'Drop to attach',
       'composer.remove': 'Remove',
+      'composer.removeQuote': 'Remove quote',
       'composer.note': 'Model switchable · permission in the badge',
       'save.action': 'Save as top-level session',
       'save.short': 'Save',
@@ -313,8 +315,14 @@ window.__ModuleLoader__.load({
     const MAX_DRAFT_TOTAL_CHARS = 1048576;
     const DRAFT_FLUSH_DELAY_MS = 300;
     const MAX_ATTACHMENT_STASHES = 20;
+    /** A composer keeps at most this many quoted selections at once. */
+    const MAX_QUOTES = 8;
+    /** Longer selections are clipped so a quote cannot bloat the prompt. */
+    const MAX_QUOTE_CHARS = 8000;
     const drafts = new Map();
     const attachmentStashes = new Map();
+    /** Quoted selections live in memory, like attachments. */
+    const quoteStashes = new Map();
     let draftsLoaded = false;
     let draftsDirty = false;
     let draftFlushTimer = null;
@@ -747,8 +755,16 @@ window.__ModuleLoader__.load({
 .sd-sidechat-attachment-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-sidechat-attachment-remove { appearance: none; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; font: inherit; font-size: 12px; line-height: 1; padding: 0 2px; }
 .sd-sidechat-attachment-remove:hover { color: var(--dsw-alias-state-error-primary); }
-.sd-sidechat-input { box-sizing: border-box; flex: 1 1 auto; min-height: 36px; max-height: 160px; resize: vertical; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; outline: none; }
-.sd-sidechat-input:focus { border-color: var(--dsw-alias-brand-primary); }
+.sd-sidechat-input-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-width: 0; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); }
+.sd-sidechat-input-wrap:focus-within { border-color: var(--dsw-alias-brand-primary); }
+.sd-sidechat-input { box-sizing: border-box; display: block; width: 100%; min-height: 24px; max-height: 160px; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; padding: 0; outline: none; resize: none; }
+.sd-sidechat-quotes { display: flex; flex-direction: column; gap: 2px; max-height: 90px; overflow-y: auto; }
+.sd-sidechat-quote-card { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 0; }
+.sd-sidechat-quote-card::before { content: '“'; flex: none; color: var(--dsw-static-deepseek-400, #7aaaff); font-size: 15px; line-height: 1.35; font-weight: 600; }
+.sd-sidechat-quote-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.5; color: var(--dsw-static-deepseek-400, #7aaaff); }
+.sd-sidechat-quote-remove { appearance: none; flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 1; padding: 0; cursor: pointer; opacity: 0; transition: opacity 120ms ease; }
+.sd-sidechat-quote-card:hover .sd-sidechat-quote-remove,
+.sd-sidechat-quote-remove:focus-visible { opacity: 1; }
 .sd-sidechat-send { appearance: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--dsw-alias-button-primary-fill, #4f6ef7); color: var(--dsw-alias-label-primary-foreground, #fff); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .sd-sidechat-send:hover:not(:disabled) { filter: brightness(1.06); }
 .sd-sidechat-send:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
@@ -1116,6 +1132,7 @@ window.__ModuleLoader__.load({
         const [selection, setSelection] = useState(null);
         const [modelBusy, setModelBusy] = useState(false);
         const [attachments, setAttachments] = useState(() => attachmentStashes.get(draftKey) ?? []);
+        const [quotes, setQuotes] = useState(() => quoteStashes.get(draftKey) ?? []);
         const [fileBusy, setFileBusy] = useState(false);
         const [dragging, setDragging] = useState(false);
         const composerRef = useRef(null);
@@ -1125,6 +1142,7 @@ window.__ModuleLoader__.load({
         const fileInputRef = useRef(null);
         const addFilesRef = useRef(null);
         const attachmentsRef = useRef(attachments);
+        const quotesRef = useRef(quotes);
         const loadedDraftKeyRef = useRef(draftKey);
         const dragStateRef = useRef({ busy: false, fileBusy: false, enabled: true });
         const running = useSession((state) => state.running);
@@ -1148,8 +1166,11 @@ window.__ModuleLoader__.load({
           loadedDraftKeyRef.current = draftKey;
           const stashed = attachmentStashes.get(draftKey) ?? [];
           attachmentsRef.current = stashed;
+          const stashedQuotes = quoteStashes.get(draftKey) ?? [];
+          quotesRef.current = stashedQuotes;
           setText(readDraft(draftKey));
           setAttachments(stashed);
+          setQuotes(stashedQuotes);
         }, [draftKey]);
         useEffect(() => () => { flushDrafts(); }, []);
         if (parentId === undefined || !customChats.has(sessionId)) return null;
@@ -1240,38 +1261,39 @@ window.__ModuleLoader__.load({
           writeDraft(draftKey, value);
         };
         /**
-         * Route the host's selection quote action into this plain-text
-         * composer. The host inserts a Lexical quote node into its own draft,
-         * which is not mounted here, so the native button would otherwise
-         * look like a no-op. Mirror the native message shape with a markdown
-         * quote block (`> `) at the caret: the Host already renders those
-         * lines as a quote in user messages, exactly like a native quote.
+         * Route the host's selection quote action into this composer. The
+         * host writes a Lexical quote node into its own draft, which a
+         * takeover composer never mounts; here the selection becomes a quote
+         * card above the textarea, and is prefixed as a markdown quote block
+         * when the message is sent so the Host renders it natively.
          */
+        const setQuoteList = (next) => {
+          quotesRef.current = next;
+          quoteStashes.delete(draftKey);
+          if (next.length > 0) {
+            if (quoteStashes.size >= MAX_ATTACHMENT_STASHES) {
+              const oldest = quoteStashes.keys().next().value;
+              if (oldest !== undefined) quoteStashes.delete(oldest);
+            }
+            quoteStashes.set(draftKey, next);
+          }
+          setQuotes(next);
+        };
+        const removeQuote = (index) => {
+          setQuoteList(quotesRef.current.filter((_, item) => item !== index));
+        };
         const insertQuote = (quoted) => {
           if (dragStateRef.current.busy || dragStateRef.current.fileBusy) return false;
           const normalized = String(quoted ?? '').replace(/\r\n?/gu, '\n').trim();
           if (normalized === '') return false;
-          const current = textRef.current;
+          const clipped = normalized.length > MAX_QUOTE_CHARS
+            ? normalized.slice(0, MAX_QUOTE_CHARS)
+            : normalized;
+          const current = quotesRef.current;
+          if (current.length >= MAX_QUOTES) return false;
+          setQuoteList([...current, clipped]);
           const area = textareaRef.current;
-          const focused = area !== null && document.activeElement === area;
-          const start = focused ? area.selectionStart : current.length;
-          const end = focused ? area.selectionEnd : current.length;
-          const before = current.slice(0, start);
-          const after = current.slice(end);
-          const block = normalized.split('\n')
-            .map((line) => (line === '' ? '>' : `> ${line}`))
-            .join('\n');
-          const lead = before === '' || before.endsWith('\n\n') ? '' : (before.endsWith('\n') ? '\n' : '\n\n');
-          const tail = after === '' ? '\n' : (after.startsWith('\n') ? '' : '\n\n');
-          const insertion = `${lead}${block}${tail}`;
-          changeText(`${before}${insertion}${after}`);
-          const caret = before.length + insertion.length;
-          requestAnimationFrame(() => {
-            const node = textareaRef.current;
-            if (node === null) return;
-            node.focus();
-            node.setSelectionRange(caret, caret);
-          });
+          if (area !== null) area.focus();
           return true;
         };
         const setAttachmentList = (next) => {
@@ -1320,18 +1342,27 @@ window.__ModuleLoader__.load({
         };
         const send = async () => {
           const value = text.trim();
-          if ((value === '' && attachments.length === 0) || busy || fileBusy) return;
+          const quoteBlock = quotes
+            .map((quote) => quote.split('\n')
+              .map((line) => (line === '' ? '>' : `> ${line}`))
+              .join('\n'))
+            .join('\n\n');
+          const payload = quoteBlock === ''
+            ? value
+            : (value === '' ? quoteBlock : `${quoteBlock}\n\n${value}`);
+          if ((payload === '' && attachments.length === 0) || busy || fileBusy) return;
           setBusy(true);
           setError('');
           try {
             await callApi('prompt', {
               childSessionId: sessionId,
               parentSessionId: parentId,
-              text: value,
+              text: payload,
               attachments,
             });
             changeText('');
             setAttachmentList([]);
+            setQuoteList([]);
           } catch (cause) {
             console.warn('[side-discussion] could not send the side chat prompt:', cause);
             setError(tt('composer.failed'));
@@ -1356,6 +1387,7 @@ window.__ModuleLoader__.load({
         useEffect(() => {
           addFilesRef.current = addFiles;
           attachmentsRef.current = attachments;
+          quotesRef.current = quotes;
           textRef.current = text;
           quoteInsertionRef.current = insertQuote;
           dragStateRef.current = { busy, fileBusy, enabled: !busy && !fileBusy };
@@ -1470,24 +1502,40 @@ window.__ModuleLoader__.load({
             }, h('path', {
               d: 'M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l8.57-8.57a4 4 0 1 1 5.66 5.66l-8.58 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48',
             }))),
-            h('textarea', {
-              ref: textareaRef,
-              className: 'sd-sidechat-input',
-              value: text,
-              placeholder: tt('composer.placeholder'),
-              rows: 1,
-              disabled: busy,
-              onChange: (event) => { changeText(event.target.value); if (error !== '') setError(''); },
-              onKeyDown: (event) => {
-                if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-                event.preventDefault();
-                void send();
-              },
-            }),
+            h('div', { className: 'sd-sidechat-input-wrap' },
+              quotes.length === 0
+                ? null
+                : h('div', { className: 'sd-sidechat-quotes' },
+                  quotes.map((quote, index) => h('div', {
+                    key: `quote-${index}`,
+                    className: 'sd-sidechat-quote-card',
+                  },
+                  h('div', { className: 'sd-sidechat-quote-text' }, quote),
+                  h('button', {
+                    type: 'button',
+                    className: 'sd-sidechat-quote-remove',
+                    title: tt('composer.removeQuote'),
+                    'aria-label': tt('composer.removeQuote'),
+                    onClick: () => removeQuote(index),
+                  }, '×')))),
+              h('textarea', {
+                ref: textareaRef,
+                className: 'sd-sidechat-input',
+                value: text,
+                placeholder: quotes.length === 0 ? tt('composer.placeholder') : '',
+                rows: 1,
+                disabled: busy,
+                onChange: (event) => { changeText(event.target.value); if (error !== '') setError(''); },
+                onKeyDown: (event) => {
+                  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+                  event.preventDefault();
+                  void send();
+                },
+              })),
             h('button', {
               type: 'button',
               className: 'sd-sidechat-send',
-              disabled: busy || fileBusy || (text.trim() === '' && attachments.length === 0),
+              disabled: busy || fileBusy || (text.trim() === '' && attachments.length === 0 && quotes.length === 0),
               onClick: () => { void send(); },
             }, busy ? tt('composer.sending') : tt('composer.send'))),
           attachments.length === 0

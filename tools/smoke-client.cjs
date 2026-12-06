@@ -168,6 +168,12 @@ assert(source.includes('inputActions.insertQuote'), 'composer patches the host q
 assert(source.includes('quoteInsertionRef'), 'quote insertion keeps a stable ref for the host button');
 assert(source.includes('`> ${line}`'), 'quotes are mirrored as markdown quote lines');
 
+// 2.4.1 quote cards: the selection becomes a removable card inside the input
+// surface and is serialized as a markdown quote block when the message goes out.
+assert(source.includes('sd-sidechat-quote-card'), 'quotes render as cards in the composer');
+assert(source.includes('MAX_QUOTES = 8'), 'the composer caps the number of quote cards');
+assert(source.includes('removeQuote'), 'quote cards can be removed one by one');
+
 const spec = (name, id) => slotEntries.find((entry) => entry.options.name === name && entry.options.id === id);
 
 const ordered = [

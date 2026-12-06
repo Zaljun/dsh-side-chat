@@ -1,6 +1,6 @@
 # Side chat: next-step runtime options
 
-## Current state (2.4.0, Plan B implemented)
+## Current state (2.4.1, Plan B implemented)
 
 Plan B is now the default runtime for new side chats, and the user has verified
 the end-to-end UI:
@@ -97,6 +97,14 @@ becomes a markdown quote block at the caret, is persisted through the draft
 store, and returns true so the host button clears the selection and dismisses;
 the Host renders those lines as a native quote in the sent message. The patch is
 per session and restored on unmount. Manual L7 is in `tests/TEST-CASES.md`.
+
+2.4.1 turns that text block into a card: the selection becomes a blue quote card
+above the textarea (left bar, `×` to delete), while the textarea keeps ordinary
+text. Cards are stashed per child in memory (tab switch keeps them, reload drops
+them, like attachments; `MAX_QUOTES = 8`, `MAX_QUOTE_CHARS = 8000`) and are
+serialized as `> ` blocks only when the message is sent, so the Host still
+renders a native quote. `node --check`, all smoke scripts, and release-check are
+green; L7 is rerun after the refresh.
 
 The full incident/changelog is in [CHANGELOG.md](CHANGELOG.md).
 
