@@ -28,7 +28,7 @@
   - `node --check` 全绿（index.js / client.js / tools/*.cjs）；
   - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（80 项，含草稿 / 引用编辑器 / chip 原子性断言）；
   - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（37 项，含 F4 空线程用例）；
-  - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（42 项，含 9 项根 guard 白名单）；
+  - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（56 项，含 9 项根 guard 白名单与 14 项归属断言）；
   - `node tools/smoke-handoff-queue.cjs` → `SMOKE OK (handoff queue)`（62 项，2.5.2 排队 handoff / 在途 continue）；
   - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.5.2）；
   - `npm pack` → 15 个文件，tarball 94.2 kB / unpacked 311.9 kB；解包后 `node --check` 与 ESM import 通过。
@@ -72,15 +72,22 @@
   排队期间第二次继续返回 409 `already-active`（日志扫描接管、followup 抛错清理、
   10 分钟兜底）；client 把 `already-active` 当作「已继续」，卡片直接变已完成。
 - [x] 2.5.2 门禁：`node --check` 全绿；smoke-client 80、smoke-save 37、
-  smoke-routes 42、smoke-handoff-queue 62、release-check 31（15 files, 2.5.2）。
+  smoke-routes 56、smoke-handoff-queue 62、release-check 31（15 files, 2.5.2）。
 - [x] 2.5.2 GUI 复测（隔离实例 9604，2026-12-07 17:39–17:47）：G2 PASS（回合结束后
   30s 内主会话出现 handoff 卡片，审计 `stage:'append' ok:true`）；G7 PASS（同一
   handoffId 重放 409 `already-active`，空闲与运行中各一次）。记录见
   `tests/RESULTS-2.5.2.md`；证据 `.e2e/G2fix.png`、`.e2e/G7api.png`。
-- [x] 2.5.2 J 组（升级/回退，隔离实例 9606，2026-12-07 18:05–18:10）：J1（2.3.2 → 2.5.2）
+- [x] 2.5.2 J 组（升级/回退，隔离实例 9606，2026-12-07 18:05–18:25）：J1（2.3.2 → 2.5.2）
   PASS、J2（link ↔ tarball）PASS、J3（回退 2.3.2）PASS；记录见
   `tests/RESULTS-2.5.2.md` §4。
-- [x] 本地 tag `v2.5.2`（2026-12-07，发布提交）。
+- [x] 发布前加固（2026-12-08）：路由增加会话归属校验——`prompt` / `stop` /
+  `set-editable` / `select-model` / `save` / `handoff` 只接受本插件创建、且
+  `parentSession` 匹配的侧边对话，否则 403 `not-a-side-chat`；`create` 拒绝从
+  另一条侧边对话启动（409 `nested-side-chat`）。`smoke-routes` 增至 56 项
+  （+14），`smoke-save` / `smoke-handoff-queue` 的假 child 补齐 header 与
+  descriptor。
+- [x] 本地 tag `v2.5.2`（2026-12-07 打于发布提交；2026-12-08 已重打到加固提交
+  HEAD，推送前无需再动）。
 
 ## 待执行（需要你）
 

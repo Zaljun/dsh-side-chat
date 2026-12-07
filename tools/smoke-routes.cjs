@@ -70,8 +70,9 @@ async function main() {
   let rootGuard;
   const warnings = [];
 
+  const services = new Map();
   const ctx = {
-    get: () => undefined,
+    get: (name) => services.get(name),
     effect: (fn) => {
       fn();
       return () => {};
@@ -238,6 +239,88 @@ async function main() {
     rootGuard({ agent: plainAgent, name: 'write' }) === undefined,
     'non-side-chat agents are not guarded',
   );
+
+  // --- route ownership (2.5.2 hardening) ----------------------------------
+  // The routes must only ever touch this plugin's own side chat of the named
+  // parent. A main session id or another child must never be driven, stopped,
+  // restricted, cloned, or nested. The gate runs before any Host service is
+  // touched, so live fakes are enough to prove it.
+  const liveAgents = new Map();
+  services.set('agents', { get: (id) => liveAgents.get(id) });
+  const makeAgent = (id, header) => {
+    const agent = {
+      id,
+      session: {
+        id,
+        header,
+        snapshotEvents: () => [{ type: 'subagent/descriptor', data: { provider: 'side-discussion' } }],
+      },
+      ctx: { on: () => () => {} },
+      followups: [],
+    };
+    agent.followup = (message) => {
+      agent.followups.push(message);
+    };
+    return agent;
+  };
+  const mainAgent = makeAgent('session-main-live', { origin: 'main', cwd: 'C:/work' });
+  const foreignChild = makeAgent('session-foreign-child', {
+    origin: 'subagent',
+    parentSession: 'session-other-parent',
+  });
+  const ownChild = makeAgent('session-own-child', { origin: 'subagent', parentSession: 'session-parent' });
+  liveAgents.set(mainAgent.id, mainAgent);
+  liveAgents.set(foreignChild.id, foreignChild);
+  liveAgents.set(ownChild.id, ownChild);
+
+  const mainPrompt = await call({
+    url: `${PREFIX}/prompt`,
+    body: { childSessionId: mainAgent.id, parentSessionId: 'session-parent', text: 'hi' },
+  });
+  equal(mainPrompt.status, 403, 'prompt on a main session is a 403');
+  equal(mainPrompt.value.error.code, 'not-a-side-chat', 'main-session prompt carries not-a-side-chat');
+  equal(mainAgent.followups.length, 0, 'a rejected prompt never reaches the main agent');
+  equal(mainAgent.options, undefined, 'a rejected prompt never restricts the main agent');
+
+  const foreignPrompt = await call({
+    url: `${PREFIX}/prompt`,
+    body: { childSessionId: foreignChild.id, parentSessionId: 'session-parent', text: 'hi' },
+  });
+  equal(foreignPrompt.status, 403, 'prompt for a child of another parent is a 403');
+  equal(foreignChild.followups.length, 0, 'a foreign child is never driven');
+
+  const ownPrompt = await call({
+    url: `${PREFIX}/prompt`,
+    body: { childSessionId: ownChild.id, parentSessionId: 'session-parent', text: 'hi' },
+  });
+  equal(ownPrompt.status, 200, "prompt for this plugin's own child is accepted");
+  equal(ownChild.followups.length, 1, 'the own child receives exactly one prompt');
+
+  const mainEditable = await call({
+    url: `${PREFIX}/set-editable`,
+    body: {
+      childSessionId: mainAgent.id,
+      parentSessionId: 'session-parent',
+      editable: true,
+      confirmed: true,
+    },
+  });
+  equal(mainEditable.status, 403, 'set-editable on a main session is a 403');
+  equal(mainAgent.options, undefined, 'set-editable leaves the main agent untouched');
+
+  const mainSave = await call({
+    url: `${PREFIX}/save`,
+    body: { childSessionId: mainAgent.id, parentSessionId: 'session-parent' },
+  });
+  equal(mainSave.status, 403, 'save on a main session is a 403');
+  equal(mainSave.value.error.code, 'not-a-side-chat', 'main-session save carries not-a-side-chat');
+
+  const nestedCreate = await call({
+    url: `${PREFIX}/create`,
+    body: { parentSessionId: ownChild.id },
+  });
+  equal(nestedCreate.status, 409, 'a side chat cannot open another side chat');
+  equal(nestedCreate.value.error.code, 'nested-side-chat', 'nesting carries nested-side-chat');
 
   console.log('SMOKE OK (route boundary)');
 }

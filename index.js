@@ -429,6 +429,35 @@ export function apply(ctx) {
     }
   }
 
+  /** Whether a session header names a child of the given parent. */
+  function parentMatches(header, parentSessionId) {
+    if (typeof parentSessionId !== 'string' || parentSessionId === '') return true
+    return header !== undefined && header !== null && header.parentSession === parentSessionId
+  }
+
+  /** Whether one event log carries this plugin's own side-chat descriptor. */
+  function hasSideChatDescriptor(events) {
+    return Array.isArray(events) && events.some((event) => event !== null
+      && event.type === 'subagent/descriptor'
+      && event.data !== undefined
+      && event.data.provider === 'side-discussion')
+  }
+
+  /**
+   * Route ownership gate: a request may only touch this plugin's side chat of
+   * the parent it names. Without it any same-origin caller could pass a main
+   * session id to `prompt`/`stop`/`set-editable`/`save` and drive, cancel,
+   * restrict, or clone a session it does not own.
+   */
+  function requireSideChat(header, events, parentSessionId) {
+    const isChild = header !== undefined && header !== null
+      && header.origin === 'subagent'
+      && typeof header.parentSession === 'string'
+    if (!isChild || !parentMatches(header, parentSessionId) || !hasSideChatDescriptor(events)) {
+      throw new RouteError(403, 'not-a-side-chat', 'the target session is not a side discussion of that parent')
+    }
+  }
+
   /** Hide write tools from a scoped tools service and add a guard. */
   function applyReadOnlyTools(tools, label, childId, scope) {
     if (tools === undefined) return undefined
@@ -543,6 +572,11 @@ export function apply(ctx) {
     if (parent === undefined) {
       throw new RouteError(409, 'parent-unavailable', 'the main session is not live; open it and try again')
     }
+    // A side chat may not open another side chat: that would bypass the host's
+    // delegation budget and nest read-only children without a visible boundary.
+    if (isSideChatAgent(parent)) {
+      throw new RouteError(409, 'nested-side-chat', 'a side discussion cannot start from another side discussion')
+    }
     const agents = ctx.get('agents')
     if (agents?.create === undefined) {
       throw new RouteError(503, 'agents-unavailable', 'the agents service is unavailable')
@@ -630,7 +664,14 @@ export function apply(ctx) {
   /** Resolve a live Plan B child, cold-resuming a persisted one. */
   async function ensureChildAgent(childSessionId, parentSessionId) {
     const live = ctx.get('agents')?.get?.(childSessionId)
-    if (live !== undefined) return live
+    if (live !== undefined) {
+      // Ownership is checked before the agent is handed to a route, so a main
+      // session id can never be prompted, cancelled, or restricted here.
+      if (!isSideChatAgent(live) || !parentMatches(live.session.header, parentSessionId)) {
+        throw new RouteError(403, 'not-a-side-chat', 'the target session is not a side discussion of that parent')
+      }
+      return live
+    }
     const agents = ctx.get('agents')
     let failure
     if (typeof agents?.resume === 'function') {
@@ -646,14 +687,30 @@ export function apply(ctx) {
         }
       }
       const presetId = parent?.session?.header?.agentPreset ?? parent?.options?.agentPreset
+      // Validate the durable log BEFORE resuming: resume followed by
+      // applyChildReadOnly would otherwise hijack a main session.
+      const stored = await readStoredChild(childSessionId)
+      if (stored !== undefined) requireSideChat(stored.header, stored.events, parentSessionId)
       try {
         const { setup } = await childSetupFor(presetId)
         const handle = await agents.resume({ resumeSessionId: childSessionId, setup })
         childHandles.set(childSessionId, handle)
+        if (stored === undefined
+          && (!isSideChatAgent(handle.agent)
+            || !parentMatches(handle.agent.session.header, parentSessionId))) {
+          childHandles.delete(childSessionId)
+          try {
+            await handle.dispose()
+          } catch {
+            // The handle owned no restriction yet; a failed dispose only leaks it.
+          }
+          throw new RouteError(403, 'not-a-side-chat', 'the target session is not a side discussion of that parent')
+        }
         applyChildReadOnly(handle.agent)
         captureChild(handle.agent)
         return handle.agent
       } catch (error) {
+        if (error instanceof RouteError) throw error
         failure = error
       }
     }
@@ -661,10 +718,15 @@ export function apply(ctx) {
     try {
       const resolved = await controller?.resolveAgent?.(childSessionId)
       if (resolved?.agent !== undefined) {
+        if (!isSideChatAgent(resolved.agent)
+          || !parentMatches(resolved.agent.session.header, parentSessionId)) {
+          throw new RouteError(403, 'not-a-side-chat', 'the target session is not a side discussion of that parent')
+        }
         applyChildReadOnly(resolved.agent)
         return resolved.agent
       }
     } catch (error) {
+      if (error instanceof RouteError) throw error
       failure = failure ?? error
     }
     const detail = failure && failure.message ? `: ${failure.message}` : ''
@@ -908,6 +970,20 @@ export function apply(ctx) {
     }
   }
 
+  /**
+   * Read one child's header and events without resuming or mutating it. Used by
+   * routes that must prove the child belongs to the parent before acting.
+   */
+  async function childIdentity(childSessionId) {
+    const live = ctx.get('agents')?.get?.(childSessionId)
+    if (live !== undefined) {
+      return { header: live.session.header, events: live.session.snapshotEvents() }
+    }
+    const snapshot = childSnapshots.get(childSessionId)
+    if (snapshot !== undefined) return { header: snapshot.header, events: snapshot.events }
+    return readStoredChild(childSessionId)
+  }
+
   /** Find the live Agent for a session, resuming an ordinary one when needed. */
   async function liveAgent(sessionId) {
     const agents = ctx.get('agents')
@@ -994,6 +1070,7 @@ export function apply(ctx) {
       header = stored.header
       events = stored.events
     }
+    requireSideChat(header, events, parentSessionId)
     if (!hasConversation(events)) {
       throw new RouteError(409, 'child-empty', 'the side discussion has no history to save')
     }
@@ -1177,6 +1254,11 @@ export function apply(ctx) {
     if (parent === undefined) {
       throw new RouteError(409, 'parent-unavailable', 'the main session is not live; open it and try again')
     }
+    const child = await childIdentity(request.childSessionId)
+    if (child === undefined) {
+      throw new RouteError(403, 'not-a-side-chat', 'the handoff child is not a readable side discussion')
+    }
+    requireSideChat(child.header, child.events, request.parentSessionId)
     const handoffId = `handoff-${randomUUID()}`
     const message = handoffMessage({ ...request, handoffId })
     if (request.intent === 'inform') {

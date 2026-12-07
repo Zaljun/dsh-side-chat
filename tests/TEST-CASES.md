@@ -1,6 +1,6 @@
-# SideChat 2.5.1 测试用例
+# SideChat 2.5.2 测试用例
 
-> 环境与分工见 [TEST-PLAN.md](TEST-PLAN.md)。默认在 E1 执行；每次执行前确认插件版本为 **2.5.1**。
+> 环境与分工见 [TEST-PLAN.md](TEST-PLAN.md)。默认在 E1 执行；每次执行前确认插件版本为 **2.5.2**。
 > 标记：`P0` 必须全过；`P1` 目标 ≥90%；`P2` 可延后。
 
 **统一前置**
@@ -15,13 +15,13 @@
 ## A. 安装与加载
 
 ### A1 link 安装加载（P0）
-- 步骤：插件页确认「侧边对话」已启用且版本 2.5.1；重启 DSH；打开测试会话。
+- 步骤：插件页确认「侧边对话」已启用且版本 2.5.2；重启 DSH；打开测试会话。
 - 预期：插件无加载错误；动作行/空白会话入口出现；控制台无红色报错。
 - 结果：`[ ] PASS  [ ] FAIL  [ ] N/A` 备注：
 
 ### A2 npm tarball 干净安装（P0）
 - 步骤：备份 profile 的 `package.json`；由 tarball 安装（干净 profile 优先，否则卸载 link 后重装）；重启；打开会话。
-- 预期：安装成功、无版本不兼容告警；入口出现；插件详情版本 2.5.1；依赖不再是 `link:`。
+- 预期：安装成功、无版本不兼容告警；入口出现；插件详情版本 2.5.2；依赖不再是 `link:`。
 - 结果：`[ ] PASS  [ ] FAIL  [ ] N/A` 备注：
 
 ### A3 禁用 / 启用（P1）
@@ -343,8 +343,9 @@
   node tools/smoke-client.cjs
   node tools/smoke-save.cjs
   node tools/smoke-routes.cjs
+  node tools/smoke-handoff-queue.cjs
   ```
-- 预期：四条全绿（`RELEASE CHECK OK` / 三个 `SMOKE OK`）。
+- 预期：五条全绿（`RELEASE CHECK OK` / 四个 `SMOKE OK`）。
 - 结果：`[ ] PASS  [ ] FAIL` 备注：
 
 ### K2 包内容（P0，lead）
@@ -354,17 +355,17 @@
 
 ### K3 publish dry-run（P0，lead）
 - 命令：`npm publish --dry-run --cache .tmp/npm-cache`
-- 预期：无错误；scope/access public；tarball 版本 2.3.4。
+- 预期：无错误；scope/access public；tarball 版本 2.5.2。
 - 结果：`[ ] PASS  [ ] FAIL` 备注：
 
 ### K4 实际发布（P0，你 + lead）
 - 步骤：`npm login` + 2FA → `npm publish --access public` → 验证。
-- 预期：`npm view @j3s5i3/dsh-side-chat version` 返回 2.3.4；tarball 可下载；干净目录 `npm i` 成功。
+- 预期：`npm view @j3s5i3/dsh-side-chat version` 返回 2.5.2；tarball 可下载；干净目录 `npm i` 成功。
 - 结果：`[ ] PASS  [ ] FAIL` 备注：
 
 ### K5 GitHub tag/release（P0，你 + lead）
-- 步骤：push `main` 与 `v2.3.4` tag；创建 Release。
-- 预期：远端 tag 指向含 2.3.4 的提交；Release 页面存在。
+- 步骤：push `main` 与 `v2.5.2` tag；创建 Release。
+- 预期：远端 tag 指向含 2.5.2 的提交；Release 页面存在。
 - 结果：`[ ] PASS  [ ] FAIL` 备注：
 
 ### K6 市场条目（P1，你 + lead）

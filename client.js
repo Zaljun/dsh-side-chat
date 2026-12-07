@@ -453,6 +453,44 @@ window.__ModuleLoader__.load({
       persistDrafts();
     }
 
+    // Threads whose edit grant this page turned on. A refresh or a closed tab
+    // gives that grant up: pagehide sends a keepalive revoke, so the next page
+    // load starts read-only again. If the browser drops the request, the grant
+    // still ends on restart.
+    const editableThreads = new Set();
+
+    function revokeEditableThreads() {
+      if (editableThreads.size === 0) return;
+      const ids = Array.from(editableThreads);
+      editableThreads.clear();
+      const base = typeof document !== 'undefined' && document.baseURI
+        ? document.baseURI
+        : (typeof location !== 'undefined' ? location.href : 'http://dsh.invalid/');
+      for (const childSessionId of ids) {
+        const parentSessionId = discussionParents.get(childSessionId);
+        if (parentSessionId === undefined) continue;
+        try {
+          void fetch(new URL('side-discussion/api/set-editable', base), {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            headers: {
+              'content-type': 'application/json',
+              'x-dsh-side-discussion': '1',
+            },
+            body: JSON.stringify({
+              childSessionId,
+              parentSessionId,
+              editable: false,
+              confirmed: true,
+            }),
+          }).catch(() => {});
+        } catch {
+          // No keepalive support: the Host still drops the grant on restart.
+        }
+      }
+    }
+
     const draftKeyFor = (childId) => `chat:${childId}`;
     const readDraft = (key) => {
       loadDrafts();
@@ -475,6 +513,7 @@ window.__ModuleLoader__.load({
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('pagehide', flushDrafts);
+      window.addEventListener('pagehide', revokeEditableThreads);
     }
 
     /**
@@ -1236,6 +1275,7 @@ window.__ModuleLoader__.load({
           callApi('permissions', { childSessionId: sessionId })
             .then((data) => {
               if (cancelled) return;
+              if (data.editable === true) editableThreads.add(sessionId);
               setEditable(data.editable === true);
             })
             .catch((cause) => {
@@ -1252,6 +1292,8 @@ window.__ModuleLoader__.load({
           setError('');
           try {
             await callApi('set-editable', { childSessionId: sessionId, parentSessionId: parentId, editable: next, confirmed: true });
+            if (next) editableThreads.add(sessionId);
+            else editableThreads.delete(sessionId);
             setEditable(next);
           } catch (cause) {
             console.warn('[side-discussion] could not change the side chat permission:', cause);

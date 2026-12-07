@@ -387,6 +387,9 @@ P0：侧边对话默认只读。实现分三层，全部在 Host 侧，不依赖
 `confirmed: true`，随后 dispose 该 child 的 scoped `restrict`/`guard` 并把
 childId 加入 `editableChildren`，root guard 对该 child 放行；关闭时重新
 apply 只读限制。权限不持久化到磁盘，插件重载/DSH 重启后恢复默认只读。
+刷新或关闭页面时，客户端在 `pagehide` 用 keepalive 请求撤销本次页面开启的
+授权（Host 删除 `editableChildren` 并重新施加只读）；该请求被浏览器丢弃时，
+重启仍会恢复只读。
 Agent 自身的 tool 调用无法触达这个路由，只有用户点击 UI 才能切换。
 `POST /side-discussion/api/permissions` 返回 Host 当前 `editable`，徽标挂载
 时同步，修掉“composer 重挂载后 UI 假回退”。拒绝写入
@@ -421,6 +424,11 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 - 路由前缀：`/side-discussion/api`
 - 注册：`ctx.webServer.register({ kind: 'prefix', path, handler })`
 - 每次请求先执行 `ctx.connection.requestRejection(req)`；未通过返回 403。
+- 归属：`prompt` / `stop` / `set-editable` / `select-model` / `save` / `handoff`
+  还要求 `childSessionId` 的 header 为 `origin: 'subagent'`、`parentSession` 等于
+  请求里的父会话，并带本插件的 `subagent/descriptor`；否则 403
+  `not-a-side-chat`。`create` 拒绝从另一个侧边对话再开侧边对话（409
+  `nested-side-chat`）。
 - 只接受 POST；其他方法 405。
 - 路径只允许 `create` / `prompt` / `stop` / `models` / `select-model` /
   `permissions` / `set-editable` / `start`（旧线程兼容）/ `save` / `handoff` /

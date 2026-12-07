@@ -193,9 +193,23 @@ async function main() {
   let route;
   const cleanups = [];
   const warnings = [];
+  const sideChild = {
+    id: 'session-child',
+    session: {
+      id: 'session-child',
+      header: { id: 'session-child', origin: 'subagent', parentSession: 'session-parent' },
+      snapshotEvents: () => [{ type: 'subagent/descriptor', data: { provider: 'side-discussion' } }],
+    },
+  };
   const ctx = {
     get: (name) => (name === 'agents'
-      ? { get: (id) => (id === 'session-parent' ? parent.agent : undefined) }
+      ? {
+        get: (id) => {
+          if (id === 'session-parent') return parent.agent
+          if (id === 'session-child') return sideChild
+          return undefined
+        },
+      }
       : undefined),
     effect: (fn) => {
       const result = fn();

@@ -2,6 +2,36 @@
 
 ## 2.5.2 — 2026-12-07
 
+### 安全：路由增加会话归属校验（发布前加固）
+
+`prompt` / `stop` / `set-editable` / `select-model` / `save` / `handoff` 此前只校验同源
+（`requestRejection`），不校验 `childSessionId` 是否真是该 `parentSessionId` 的侧边对话。
+任何同源脚本或持有登录 cookie 的本地进程都可以把主会话 id 当 child 传入：向主会话注入
+一条 user 消息并唤醒它、取消它的回合、给它装上只读工具限制，把任意会话克隆成顶层会话
+（`save`），或伪造一条归属不明的 handoff。
+
+修复（`index.js`）：
+
+- 新增 `requireSideChat` / `parentMatches` / `hasSideChatDescriptor`：要求 header
+  `origin === 'subagent'`、`parentSession` 与请求一致、事件里带本插件的
+  `subagent/descriptor`（`provider === 'side-discussion'`），否则 403
+  `not-a-side-chat`；
+- `ensureChildAgent` 在**恢复或施加只读限制之前**校验；冷恢复先读持久 header 再
+  resume，持久日志不可读时 resume 后立即校验并在失败时 dispose，不再可能先把主会话
+  限制住再报错；
+- `save`、`handoff` 同样校验 child 归属；
+- `create` 拒绝从另一个侧边对话再开侧边对话（409 `nested-side-chat`），顺带堵住
+  委派深度绕过；
+- `tools/smoke-routes.cjs` 增加 14 条归属断言（主会话 id / 错配父会话 / 合法 child /
+  嵌套 create）；`tools/smoke-save.cjs`、`tools/smoke-handoff-queue.cjs` 的假 child
+  补齐 header 与 descriptor，与真实日志一致。
+
+### 修复：刷新或关闭页面不再保留编辑权限
+
+编辑授权只存在于 Host 内存，但此前刷新页面后仍然有效。现在客户端在 `pagehide`
+用 `keepalive` 请求撤销本次页面开启的授权（Host 删除 `editableChildren` 并重新
+施加只读）；浏览器丢弃该请求时，重启 DSH 或重载插件仍会恢复只读。
+
 ### 修复：主会话运行中的「仅告知」handoff 静默丢失（G2 / D-2.5.1-5）
 
 现象（隔离 e2e 连续复现）：主会话运行中从侧边对话发 inform，接口返回 200
@@ -310,14 +340,6 @@ DSH 重启后两者都没有，而子会话日志其实仍在
 - `tools/smoke-client.cjs` 全绿。
 
 版本升至 **2.3.3**。
-
-## 公开发布 — 2026-12-01
-
-- 首次公开发布：npm 包 `@j3s5i3/dsh-side-chat`，仓库
-  https://github.com/Zaljun/dsh-side-chat。
-- npm 裸名 `dsh-side-chat` 已被其他项目占用，因此使用 scoped 包名；
-  界面标题仍是「侧边对话 / Side chat」。
-- 功能与 2.3.2 一致，版本号沿用 2.3.2；许可证 MIT，署名 Zaljun。
 
 ## 2.3.2 — 2026-11-27
 

@@ -9,12 +9,13 @@ Version **2.5.2** uses the independent Plan B runtime; see
 
 ## Install
 
-Requires DSH Desktop **0.2.2-rc.5** or newer.
+Requires DSH Desktop **0.2.2-rc.5** or newer. 2.5.2 was tested on
+0.2.2-rc.5 only; newer releases have not been verified yet.
 
-- **Plugin market**: open Plugins and install **Side chat** (publisher
-  `Zaljun`) once the market entry is published.
 - **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
   The unscoped name `dsh-side-chat` belongs to a different project.
+- **Plugin market**: open Plugins and install **Side chat** (publisher
+  `Zaljun`) once the market entry is published.
 - **Local checkout**: add this repository as a bundle in a profile, e.g.
   `link:<path-to-this-repo>`.
 
@@ -37,17 +38,19 @@ A side chat is a conversation-first, read-only workspace. The Host enforces
 this with a scoped tool guard and a root guard; it is not just a prompt:
 
 - allowed: conversation and read/search tools (`read`, `grep`, `glob`,
-  `web_search`, `web_fetch`, session search, images, skills, asking the user),
-  plus the answer-surface tools `validate_dsh_ui` and `render_ui`;
+  `web_search`, `web_fetch`, session search, images, skills, asking the user,
+  `list_agents`, `list_subagent_models`, jobs, workspace dependencies,
+  `get_goal`, cordis inspection), plus the answer-surface tools
+  `validate_dsh_ui` and `render_ui`;
 - denied: `edit`, `write`, `bash`, terminal tools, `send_message`, subagents,
-  workflows, schedules, tasks, goals, Office writes, and any tool not on the
-  allowlist.
+  workflows, schedules, tasks, goal changes, Office writes, and any tool not on
+  the allowlist.
 
 The sub-session composer shows a **Read-only** badge. Click it to opt in to
 editing for that thread: a native confirmation appears, the Host requires
 `confirmed: true`, and the default read-only boundary is lifted for that child
-only until you click it again or restart DSH. **Save** still creates a
-top-level session, which is not restricted.
+only until you click it again, refresh or leave the page, or restart DSH.
+**Save** still creates a top-level session, which is not restricted.
 
 ## Custom runtime (Plan B)
 
@@ -87,17 +90,18 @@ managed-subagent path:
 - older threads created before 2.0 still use the legacy managed-subagent
   composer and its settlement-delivery limitation.
 
-Verified in 2.0: the entry position, history load/fold, Q&A and follow-up,
-absence of Better Sidebar task page, read-only badge, save-as-top-level, and
-model option were exercised by the user. The read-only → editable toggle was
-verified host-side with a real child (denied → wrote a probe → denied again);
-the badge click itself still awaits one user check.
+Verified through 2.5.1: the entry position, history load/fold, Q&A and
+follow-up, absence of Better Sidebar task page, read-only badge,
+save-as-top-level, and model option were exercised by the user. The read-only →
+editable toggle was verified host-side with a real child (denied → wrote a
+probe → denied again); the badge click itself still awaits one user check.
 
 The custom composer was also verified with a real 7.98 MB PDF: the file arrived
 as a file block with a read-only path, the side chat replied, and the read-only
-guard denied an attempted plugin-file edit. Skill selection is out of scope for
-2.2 (the child skill catalog is often empty; the `skill` tool remains available
-to the model). Image understanding still needs a multimodal child model test.
+guard denied an attempted plugin-file edit. Skill selection is not offered in
+the composer (the child skill catalog is often empty; the `skill` tool remains
+available to the model). Image understanding still needs a multimodal child
+model test.
 
 ## Save
 
@@ -131,7 +135,9 @@ session**. The dialog contains your question (quoted), the reply, an
   revealed with the card's **Show body / Hide body** control. Handoffs written
   before 2.2.1 have a `plugin:*` context source and remain native context rows
   without the card. The card-only view, show/hide body, open-side-chat, inform
-  no-wake, and continue wake paths were all verified in the current build. The
+  no-wake, and continue wake paths were verified in 2.5.1; 2.5.2 re-ran G1–G3
+  and G5–G8 (see [tests/RESULTS-2.5.2.md](tests/RESULTS-2.5.2.md)), while G4
+  (continue wake) was not re-run this round. The
   card is rendered only when `source.handoffParent` equals the current session.
   A side chat that inherited the handoff transcript hides the whole handoff
   row, so neither the interactive card nor the raw handoff body appears as local
@@ -152,6 +158,10 @@ session**. The dialog contains your question (quoted), the reply, an
   `%TEMP%\dsh-side-discussion-handoff.log` (time, referer/origin/user-agent,
   child/parent, intent, confirmed, handoffId, outcome; no content) so an
   unexpected delivery can be traced.
+- Every read-only tool denial appends to
+  `%TEMP%\dsh-side-discussion-guard.log` (time, session, tool). Both logs live
+  in the OS temp directory and are never rotated; delete them when no longer
+  useful.
 
 ## Compatibility with Better Sidebar
 

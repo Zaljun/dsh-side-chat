@@ -47,20 +47,21 @@ const header = {
 
 const events = [
   { type: 'session/end-seed', seq: 0, time: 1, data: { inherited: true } },
-  { type: 'turn/start', seq: 1, time: 2, data: { turn: 1 } },
+  { type: 'subagent/descriptor', seq: 1, time: 1, data: { provider: 'side-discussion' } },
+  { type: 'turn/start', seq: 2, time: 2, data: { turn: 1 } },
   {
     type: 'user/message',
-    seq: 2,
+    seq: 3,
     time: 3,
     data: { message: { role: 'user', content: [{ type: 'text', text: 'hello' }] } },
   },
   {
     type: 'assistant/message',
-    seq: 3,
+    seq: 4,
     time: 4,
     data: { turn: 1, step: 0, message: { role: 'assistant', content: [{ type: 'text', text: 'hi' }] } },
   },
-  { type: 'turn/end', seq: 4, time: 5, data: { turn: 1 } },
+  { type: 'turn/end', seq: 5, time: 5, data: { turn: 1 } },
 ];
 
 function fakeRequest(url, body) {
@@ -196,12 +197,12 @@ async function main() {
   opened.length = 0;
   liveAgent = {
     id: childId,
-    session: { header, snapshotEvents: () => events.slice(0, 3) },
+    session: { header, snapshotEvents: () => events.slice(0, 4) },
   };
   const live = await post('save', { childSessionId: childId, parentSessionId: parentId });
   equal(live.status, 200, 'live child saves');
   equal(opened.length, 0, 'live child path does not read persistence');
-  equal(created[0].seed.length, 4, 'live child seed closes the open turn from the live log');
+  equal(created[0].seed.length, 5, 'live child seed closes the open turn from the live log');
   liveAgent = undefined;
 
   // 3. Missing stored session keeps the original 409 contract.
@@ -218,14 +219,14 @@ async function main() {
   );
   storedError = undefined;
 
-  // 4. A stored log with no events is empty, not unreadable.
-  storedLog = { header, events: [] };
+  // 4. A stored log with only the descriptor is empty, not unreadable.
+  storedLog = { header, events: events.slice(0, 2) };
   const empty = await post('save', { childSessionId: childId, parentSessionId: parentId });
   equal(empty.status, 409, 'stored empty log is a 409');
   equal(empty.value.error.code, 'child-empty', 'stored empty log reports child-empty');
 
   // 4b. A header/seed-only log has no conversation to save.
-  storedLog = { header, events: [{ type: 'session/end-seed', seq: 0, time: 1, data: { inherited: true } }] };
+  storedLog = { header, events: events.slice(0, 2) };
   const headerOnly = await post('save', { childSessionId: childId, parentSessionId: parentId });
   equal(headerOnly.status, 409, 'header-only log is a 409');
   equal(headerOnly.value.error.code, 'child-empty', 'header-only log reports child-empty');
@@ -238,6 +239,7 @@ async function main() {
       { type: 'user/message', seq: 0, time: 1, data: { message: { role: 'user', content: [] } } },
       { type: 'assistant/message', seq: 1, time: 2, data: { message: { role: 'assistant', content: [] } } },
       { type: 'session/end-seed', seq: 2, time: 3, data: { inherited: true } },
+      { type: 'subagent/descriptor', seq: 3, time: 3, data: { provider: 'side-discussion' } },
     ],
   };
   const inheritedOnly = await post('save', { childSessionId: childId, parentSessionId: parentId });
@@ -251,7 +253,8 @@ async function main() {
     events: [
       { type: 'user/message', seq: 0, time: 1, data: { message: { role: 'user', content: [] } } },
       { type: 'session/end-seed', seq: 1, time: 2, data: { inherited: true } },
-      { type: 'user/message', seq: 2, time: 3, data: { message: { role: 'user', content: [] } } },
+      { type: 'subagent/descriptor', seq: 2, time: 2, data: { provider: 'side-discussion' } },
+      { type: 'user/message', seq: 3, time: 3, data: { message: { role: 'user', content: [] } } },
     ],
   };
   const ownMessage = await post('save', { childSessionId: childId, parentSessionId: parentId });
