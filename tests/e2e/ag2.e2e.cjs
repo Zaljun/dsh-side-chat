@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
 const URL = arg('--url');
+const ONLY = (arg('--only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const OUT = arg('--out', '.e2e/artifacts-ag2');
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
@@ -12,6 +13,7 @@ const body = () => page.locator('body').innerText();
 const vis = (s) => page.locator(s + ':visible');
 const shot = (n) => page.screenshot({ path: path.join(OUT, n + '.png') });
 const check = async (id, name, fn) => {
+  if (ONLY.length && !ONLY.includes(id)) { results.push({ id, name, status: 'SKIP', evidence: 'filtered', ms: 0 }); console.log('skip - ' + id); return; }
   const t0 = Date.now();
   try { const ev = await fn(); results.push({ id, name, status: 'PASS', evidence: ev || '', ms: Date.now() - t0 }); console.log('ok - ' + id + ' ' + name); }
   catch (e) { results.push({ id, name, status: 'FAIL', evidence: String(e.message || e).slice(0, 300), ms: Date.now() - t0 }); console.log('not ok - ' + id + ' ' + name + ': ' + String(e.message || e).slice(0, 200)); await shot(id + '-fail').catch(() => {}); }
@@ -55,8 +57,11 @@ async function saveSide() {
   await check('B4', '点击入口即建空线程，关闭再开不重复创建', async () => {
     await main('只回复 MAIN-B4，不要其他内容。');
     await openSide();
-    const title1 = (await tabs().filter({ hasText: '侧边对话' }).count()) + (await tabs().filter({ hasText: 'Side chat' }).count());
-    if (!title1) throw new Error('no side tab with default title');
+    // B5 之后标题不再是默认「侧边对话/Side chat」，而是 `Side: <继承标题>`。
+    const sideTitle = await tabs().filter({ hasText: /^Side:/ }).count();
+    if (!sideTitle) throw new Error('no side tab titled Side: …');
+    const composer = await vis('[data-side-discussion-composer]').count();
+    if (!composer) throw new Error('side composer missing');
     const sideBefore = await tabs().count();
     // close the side tab via its close button
     const close = page.locator('[role="tab"] button[aria-label="关闭"], [role="tab"] button[title="关闭"]').last();
@@ -66,7 +71,7 @@ async function saveSide() {
     const sideAfter = await tabs().count();
     if (sideAfter > sideBefore + 1) throw new Error(`duplicate tabs: before=${sideBefore} after=${sideAfter}`);
     await shot('B4');
-    return `default title shown, tabs ${sideBefore}->${sideAfter}`;
+    return `Side: title + composer, tabs ${sideBefore}->${sideAfter}`;
   });
 
   await check('B6', '同一主会话两个侧边对话互不串', async () => {
@@ -92,11 +97,12 @@ async function saveSide() {
     await main('只回复 MAIN-C4，不要其他内容。');
     await openSide();
     await sideSend('只根据你自己这轮的输入回答：上面最后一条用户消息是什么？请原样复述。', 10000);
-    const t = await body();
-    const ok = t.includes('上面最后一条用户消息是什么');
+    const t = await page.locator('[data-sidebar-chat]:visible').last().innerText();
+    // 正确行为：侧边回答应复述侧边自己的问题；若复述了父会话的 MAIN-C4，说明继承历史被当成本轮上下文。
+    if (t.includes('MAIN-C4')) throw new Error('side reply quoted the parent user message (own-turn boundary broken)');
+    if (!t.includes('上面最后一条用户消息是什么')) throw new Error('side reply did not quote the side question');
     await shot('C4');
-    if (!ok) throw new Error('reply did not quote the side question');
-    return 'side reply quoted own question';
+    return 'side reply quoted its own question, not MAIN-C4';
   });
 
   await check('F1', '正常保存：3 轮后生成新顶层会话且历史完整', async () => {
