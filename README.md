@@ -4,7 +4,7 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
 `interrupted`), and can be saved as a normal top-level session.
 
-Version **2.5.1** uses the independent Plan B runtime; see
+Version **2.5.2** uses the independent Plan B runtime; see
 [CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
 
 ## Install

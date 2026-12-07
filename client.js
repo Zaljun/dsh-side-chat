@@ -2080,6 +2080,12 @@ window.__ModuleLoader__.load({
             await callApi('handoff-continue', { handoffId, parentSessionId: sessionId, confirmed: true });
             setDone(true);
           } catch (cause) {
+            if (cause && cause.code === 'already-active') {
+              // Another press already continued this handoff; the card is done
+              // rather than failed, so no error banner and no second wake.
+              setDone(true);
+              return;
+            }
             console.warn('[side-discussion] could not continue the handoff:', cause);
             setError(tt('handoff.continueFailed'));
           } finally {

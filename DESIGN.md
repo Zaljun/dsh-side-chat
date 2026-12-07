@@ -1,7 +1,7 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.5.1
-- 日期：2026-12-06
+- 版本：2.5.2
+- 日期：2026-12-07
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
 - 相关文档：[README.md](README.md)、[PLAN.md](PLAN.md)
@@ -331,6 +331,14 @@ Provider：`SideDiscussionProvider`
      **直接写入 durable log，不进入 inbox、不唤醒**；
    - 主会话正在运行：先排队，监听父 Agent 的 `turn/end`，回合结束后再 append，
      避免当前回合的下一步看到它；响应 `{ queued: true }`。
+     **append 必须逃出宿主的发布窗口**（2.5.2 / D-2.5.1-5）：宿主
+     `Session.commit()` 在 `entry.appending = true` 期间同步派发 `session/event`，
+     而 `Session.append()` 的 `publicationEntry()` 对重入 append 直接抛
+     `session append cannot reenter while another append is being published`。
+     因此观察者里只 `setImmediate` 排队，逃出窗口后再 append，并重新判定
+     `agentIsRunning`：若已开新回合则保留订阅等下一个 `turn/end`；失败有限重试
+     （3 × 60ms），仍失败则 warn + 写 `stage:'append', ok:false` 审计；成功写
+     `stage:'append', ok:true`；插件卸载后不再补写。
 4. `continue` / `delegate` / `ask`：
    - `parent.followup(message)`，按正常用户消息进入 inbox 并唤醒/排队；
    - 响应 `{ queued, woke: true }`。
@@ -338,6 +346,12 @@ Provider：`SideDiscussionProvider`
    - 按 `handoffId` 在父会话 `snapshotEvents()` 中找原始 `user/message`；
    - 若原消息 intent 不是 `inform` 或已存在 `handoffRef === handoffId` 的
      continue，返回 409；
+   - **在途 continue 也要挡住**（2.5.2 / D-2.5.1-6）：`followup` 在回合进行中只进
+     inbox、不落日志，日志扫描看不到第一次点击。Host 按
+     `parentSessionId + handoffId` 记录在途 continue，排队期间第二次返回 409
+     `already-active`；follow-up 落日志后由日志扫描接管并清理记录，followup 抛错
+     立即清理，另有 10 分钟兜底过期。client 把 `already-active` 当作「已继续」，
+     卡片直接变已完成，不显示失败提示；
    - 构造一条短 continue 消息（引用原 handoff、带 `handoffRef`），
      `parent.followup` 唤醒主会话。
 

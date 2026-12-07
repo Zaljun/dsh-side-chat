@@ -226,6 +226,21 @@ const HANDOFF_SOURCE_KIND = 'plugin:dsh-side-discussion'
 const HANDOFF_INTENTS = new Set(['inform', 'continue', 'delegate', 'ask'])
 
 /**
+ * Retries for a queued handoff append that the Host refused. The first attempt
+ * already runs outside the Host's publication window, so a retry only covers a
+ * transient failure; a persistent one is audited instead of retried forever.
+ */
+const HANDOFF_APPEND_RETRIES = 3
+const HANDOFF_APPEND_RETRY_MS = 60
+
+/**
+ * How long a continue stays "already active" while its follow-up is still
+ * queued in the Host inbox. The landing `user/message` normally clears it; this
+ * bound only covers a follow-up that never lands (for example a closed session).
+ */
+const PENDING_CONTINUE_TTL_MS = 10 * 60 * 1000
+
+/**
  * Tools a side chat may use. The Host guard denies every other tool for a
  * side-chat child, so the default is conversation/read-only even when the
  * inherited preset exposes write-capable tools.
@@ -366,17 +381,22 @@ export function apply(ctx) {
   const childSnapshots = new Map()
   const childListeners = new Map()
   const pendingHandoffDisposers = new Set()
+  const pendingContinues = new Map()
+  let unloaded = false
   const readOnlyChildren = new Set()
   const childHandles = new Map()
   const childRestrictions = new Map()
   const editableChildren = new Set()
   ctx.effect(() => () => {
+    unloaded = true
     for (const controller of controllers.values()) controller.abort()
     controllers.clear()
     for (const dispose of childListeners.values()) dispose()
     childListeners.clear()
     for (const dispose of pendingHandoffDisposers) dispose()
     pendingHandoffDisposers.clear()
+    for (const entry of pendingContinues.values()) entry.dispose()
+    pendingContinues.clear()
     for (const handle of childHandles.values()) {
       void Promise.resolve(handle.dispose()).catch(() => undefined)
     }
@@ -1036,23 +1056,87 @@ export function apply(ctx) {
     parent.session.append('user/message', message, { surfaceOp: 'append' })
   }
 
-  /** Append now when idle, otherwise wait for the parent's next turn/end. */
-  function queueHandoff(parent, message) {
+  /**
+   * Append now when idle, otherwise wait for the parent's next turn/end.
+   *
+   * A queued append must NOT run inside the `session/event` observer: the Host
+   * publishes that event synchronously from `Session.commit()` while the
+   * session still flags itself as appending, and `Session.append()` then throws
+   * "session append cannot reenter while another append is being published".
+   * Appending from the observer therefore lost every queued handoff to a caught
+   * warning (defect D-2.5.1-5). The append is deferred to a macrotask, which
+   * leaves the publication window, and re-checks the running state because a
+   * new turn may have opened in the meantime.
+   *
+   * @param meta - handoff identity recorded in the delivery audit entry.
+   * @returns whether the handoff is queued instead of already appended.
+   */
+  function queueHandoff(parent, message, meta = {}) {
+    // The route handler itself never runs inside a publication window, so an
+    // idle parent takes the immediate path.
     if (!agentIsRunning(parent)) {
       appendHandoff(parent, message)
       return false
     }
     let dispose = () => {}
-    dispose = parent.ctx.on('session/event', (_session, event) => {
-      if (event.type !== 'turn/end') return
+    let settled = false
+    let inFlight = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      pendingHandoffDisposers.delete(dispose)
+      dispose()
+    }
+    const auditDelivery = (ok, error) => {
+      auditHandoff({
+        time: new Date().toISOString(),
+        method: 'handoff',
+        stage: 'append',
+        ok,
+        ...meta,
+        ...(error === undefined ? {} : { error: String(error) }),
+      })
+    }
+    const run = (retriesLeft) => {
+      if (settled || unloaded) {
+        inFlight = false
+        return
+      }
+      let failure
       try {
+        // A new turn opened before this append left the publication window;
+        // that turn's own turn/end schedules the next attempt.
+        if (agentIsRunning(parent)) {
+          inFlight = false
+          return
+        }
         appendHandoff(parent, message)
       } catch (error) {
-        ctx.logger?.warn?.(`side-discussion: queued handoff could not be appended: ${String(error)}`)
-      } finally {
-        pendingHandoffDisposers.delete(dispose)
-        dispose()
+        failure = error
       }
+      if (failure === undefined) {
+        inFlight = false
+        auditDelivery(true)
+        finish()
+        return
+      }
+      if (retriesLeft > 0) {
+        setTimeout(() => run(retriesLeft - 1), HANDOFF_APPEND_RETRY_MS)
+        return
+      }
+      inFlight = false
+      ctx.logger?.warn?.(`side-discussion: queued handoff could not be appended: ${String(failure)}`)
+      auditDelivery(false, failure)
+      finish()
+    }
+    const attempt = () => {
+      if (settled || inFlight) return
+      inFlight = true
+      setImmediate(() => run(HANDOFF_APPEND_RETRIES))
+    }
+    dispose = parent.ctx.on('session/event', (_session, event) => {
+      if (event.type !== 'turn/end') return
+      attempt()
     })
     pendingHandoffDisposers.add(dispose)
     // Close the race with a turn/end that fired between the running check and
@@ -1062,9 +1146,9 @@ export function apply(ctx) {
         appendHandoff(parent, message)
       } catch (error) {
         ctx.logger?.warn?.(`side-discussion: handoff could not be appended: ${String(error)}`)
+        auditDelivery(false, error)
       } finally {
-        pendingHandoffDisposers.delete(dispose)
-        dispose()
+        finish()
       }
       return false
     }
@@ -1096,7 +1180,12 @@ export function apply(ctx) {
     const handoffId = `handoff-${randomUUID()}`
     const message = handoffMessage({ ...request, handoffId })
     if (request.intent === 'inform') {
-      const queued = queueHandoff(parent, message)
+      const queued = queueHandoff(parent, message, {
+        handoffId,
+        childSessionId: request.childSessionId,
+        parentSessionId: request.parentSessionId,
+        intent: request.intent,
+      })
       return { handoffId, intent: request.intent, queued, woke: false }
     }
     const queued = agentIsRunning(parent)
@@ -1131,6 +1220,18 @@ export function apply(ctx) {
     if (alreadyContinued) {
       throw new RouteError(409, 'already-active', 'this handoff was already continued')
     }
+    // A continue queued in the Host inbox is not in the durable log yet, so the
+    // log scan above cannot see it. Track the in-flight continue per handoff so
+    // a second press cannot wake the main session twice (defect D-2.5.1-6).
+    const pendingKey = `${parentSessionId}\u0000${handoffId}`
+    const pending = pendingContinues.get(pendingKey)
+    if (pending !== undefined) {
+      if (pending.until > Date.now()) {
+        throw new RouteError(409, 'already-active', 'this handoff is already being continued')
+      }
+      pending.dispose()
+      pendingContinues.delete(pendingKey)
+    }
     const request = {
       childSessionId: typeof source.handoffChild === 'string' ? source.handoffChild : '',
       parentSessionId,
@@ -1140,7 +1241,26 @@ export function apply(ctx) {
     }
     const message = handoffMessage({ ...request, handoffId: `handoff-${randomUUID()}`, handoffRef: handoffId })
     const queued = agentIsRunning(parent)
-    parent.followup(message)
+    let disposePending = () => {}
+    disposePending = parent.ctx.on('session/event', (_session, event) => {
+      // The follow-up landed in the durable log: the log scan takes over.
+      if (event.type !== 'user/message' || event.data?.source?.handoffRef !== handoffId) return
+      const entry = pendingContinues.get(pendingKey)
+      if (entry === undefined || entry.dispose !== disposePending) return
+      pendingContinues.delete(pendingKey)
+      disposePending()
+    })
+    pendingContinues.set(pendingKey, {
+      until: Date.now() + PENDING_CONTINUE_TTL_MS,
+      dispose: disposePending,
+    })
+    try {
+      parent.followup(message)
+    } catch (error) {
+      pendingContinues.delete(pendingKey)
+      disposePending()
+      throw error
+    }
     return { handoffId: message.source.handoffId, intent: 'continue', queued, woke: true }
   }
 

@@ -2,7 +2,7 @@
 
 > 适用版本：`@j3s5i3/dsh-side-chat` **2.5.1**
 > 内容基线：2.3.3「持久日志保存」+ 2.3.4「回答输出面白名单 / 面板任意位置拖拽 / 工具行统一 / 暗色发送键 token」+ 2.3.5「按线程草稿」+ 2.4.0/2.4.1「框选引用 / 顶部引用卡片」+ 2.5.0「行内引用编辑器 / 运行中入口回退」+ 2.5.1「chip 原子性」
-> 制定日期：2026-12-02；修订：2026-12-06（2.5.1）
+> 制定日期：2026-12-02；修订：2026-12-06（2.5.1）、2026-12-07（2.5.2：G2 排队 handoff 逃出宿主发布窗口、G7 在途 continue 409；记录见 [RESULTS-2.5.2.md](RESULTS-2.5.2.md)）
 > 执行：Zaljun（GUI 手动）+ lead agent（自动化、打包、发布操作）
 > 状态：**自动化全绿（80 / 37 / 42 / 31 + pack dry-run）；手动累计 56/70 PASS、3 FAIL、2 N/A**（P0 36/42）：C1–C3、C5–C7、D、E1–E4、F1–F4、F6、H、I1–I2、L1–L8、K1–K3、A2–A5、B1/B2/B4/B6、G3–G6/G8 已 PASS；**B3、G2、G7 FAIL**；F5 经产品确认属设计行为（Save 即提升/分叉），记 N/A；**C4 于 2026-12-07 由 P0 降级为 P2 观察项**（继承历史在模型侧无可见边界，问句本身有歧义，无实际危害场景），C6/C7 已由隔离 e2e 跑通；A–G 已全部执行，J 组 3 条与 K4–K6 未跑。
 
@@ -47,7 +47,7 @@
 
 全部满足才可发布：
 
-- **G1 自动化**：`release-check`、`smoke-client`（80 项）、`smoke-save`（37 项）、`smoke-routes`（42 项）全绿；`npm pack` 与 `npm publish --dry-run` 通过。
+- **G1 自动化**：`release-check`、`smoke-client`（80 项）、`smoke-save`（37 项）、`smoke-routes`（42 项）、`smoke-handoff-queue`（62 项，2.5.2 起）全绿；`npm pack` 与 `npm publish --dry-run` 通过。
 - **G2 安装**：npm tarball 在干净 profile（或卸载后重装）安装成功，A2 通过。
 - **G3 手动 P0**：42 条 P0 **100% PASS**。
 - **G4 P1**：26 条 P1 至少 90% PASS，未通过项有书面接受理由；P2 可记 issue（C4 属此类）。

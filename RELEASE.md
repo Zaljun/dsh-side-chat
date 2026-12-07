@@ -1,17 +1,19 @@
 # SideChat 发布清单（@j3s5i3/dsh-side-chat）
 
-状态：2026-12-06，目标版本 **2.5.1**。GitHub push 与 npm publish 尚未执行
-（npm registry 上仍无此包）。2.5.1 修复引用 chip 未设 `contenteditable=false`
-导致蓝字串入正文的问题：chip 变为原子行内对象，选区/插入/Backspace 均加守卫。
-2.5.0 仍是 contenteditable 行内编辑器与大版本主体；2.3.5 的 L6 用户实测已通过
-（见 `tests/RESULTS-2.3.5.md`）。
+状态：2026-12-07，目标版本 **2.5.2**。GitHub push 与 npm publish 尚未执行
+（npm registry 上仍无此包）。2.5.2 修复两个 handoff 缺陷：主会话运行中的
+「仅告知」排队消息在 `turn/end` 观察者内同步 append，被宿主发布窗口拒绝后静默
+丢失（G2 / D-2.5.1-5）；重复「继续处理」会重复唤醒主会话（G7 / D-2.5.1-6）。
+2.5.1 修复引用 chip 未设 `contenteditable=false` 导致蓝字串入正文的问题：chip 变为
+原子行内对象，选区/插入/Backspace 均加守卫。2.5.0 仍是 contenteditable 行内编辑器与
+大版本主体；2.3.5 的 L6 用户实测已通过（见 `tests/RESULTS-2.3.5.md`）。
 
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
 - GitHub：`Zaljun/dsh-side-chat`（public，已创建，当前为空仓库）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.5.1**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐）
+- 版本：**2.5.2**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
 
@@ -60,6 +62,18 @@
   实时 session title（回退 `Side chat`），首问后标题跟随；未改 host。e2e
   `tests/e2e/sidechat.e2e.cjs` 9/9（含标题随首问更新）。提交 `1c466e9` /
   `a8da591`，tag `v2.5.1` 最终指向发布提交（含该 e2e 断言）。
+- [x] 2.5.2 G2 修复：排队的 inform handoff 改为 `setImmediate` 逃出宿主
+  `Session.commit()` 发布窗口后再 append，append 前复查 `agentIsRunning`（已开
+  新回合则等下一个 `turn/end`）；失败有限重试（3 × 60ms），仍失败 warn + 写
+  `stage:'append', ok:false` 审计；卸载后不再补写。新增
+  `tools/smoke-handoff-queue.cjs`（62 项）+ 变异校验（2/2 detected）。
+- [x] 2.5.2 G7 修复：Host 按 `parentSessionId + handoffId` 记录在途 continue，
+  排队期间第二次继续返回 409 `already-active`（日志扫描接管、followup 抛错清理、
+  10 分钟兜底）；client 把 `already-active` 当作「已继续」，卡片直接变已完成。
+- [x] 2.5.2 门禁：`node --check` 全绿；smoke-client 80、smoke-save 37、
+  smoke-routes 42、smoke-handoff-queue 62、release-check 31（15 files, 2.5.2）。
+- [ ] 2.5.2 GUI 复测（隔离实例）：G2 回合结束后主会话出现 handoff 卡片；G7 第二次
+  continue 返回 409 且卡片不再显示失败提示。记录见 `tests/RESULTS-2.5.2.md`。
 
 ## 待执行（需要你）
 
@@ -68,13 +82,13 @@
    ```powershell
    cd C:\Users\J3S5I3J\Documents\deepseek-harness\PLG-SideChat
    git push -u origin main
-   git push origin v2.5.1
+   git push origin v2.5.2
    ```
    首次会弹 GCM 浏览器登录；完成一次后告诉我，后续我可以直接推。
 2. **npm 登录与发布**：确认 npm 用户名/组织确实是 `j3s5i3`（scope 归属）。
    你执行 `npm login`（浏览器 2FA 自己输），然后二选一：
    - 我来执行 `npm publish --access public` 并验证；或
-   - 你直接发布，我随后验证 `dist-tags.latest === 2.5.1` 且 tarball 可下载。
+   - 你直接发布，我随后验证 `dist-tags.latest === 2.5.2` 且 tarball 可下载。
 3. **市场 PR**（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
    fork `awesome-dsh-plugin/awesome-dsh-plugin`，把 `market/Zaljun__dsh-side-chat.yml`
    放到 `data/plugins/Zaljun__dsh-side-chat.yml`，在 registry 仓库跑
@@ -84,8 +98,8 @@
 
 ## 发布后
 
-- [ ] npm 验证：`dist-tags.latest === 2.5.1`、tarball 可下载、`@j3s5i3/dsh-side-chat` 在 DSH 插件页可安装。
-- [ ] GitHub Release `v2.5.1`（可选附 tarball 资产）。
+- [ ] npm 验证：`dist-tags.latest === 2.5.2`、tarball 可下载、`@j3s5i3/dsh-side-chat` 在 DSH 插件页可安装。
+- [ ] GitHub Release `v2.5.2`（可选附 tarball 资产）。
 - [ ] 市场条目合并后，在插件市场搜「Side chat」确认卡片、版本与安装按钮。
 - [ ] CHANGELOG 后续按 semver 维护。
 

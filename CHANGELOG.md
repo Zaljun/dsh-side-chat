@@ -1,5 +1,61 @@
 # Changelog
 
+## 2.5.2 — 2026-12-07
+
+### 修复：主会话运行中的「仅告知」handoff 静默丢失（G2 / D-2.5.1-5）
+
+现象（隔离 e2e 连续复现）：主会话运行中从侧边对话发 inform，接口返回 200
+`queued=true, woke=false`，当前回合也没有被打断，但回合结束后主会话**永远不出现**
+handoff 卡片，等 60s 仍无；审计日志里只有一条 `ok:true`。
+
+根因：插件在 `turn/end` 的 `session/event` 观察者里**同步**调用
+`parent.session.append('user/message', …)`。宿主 `Session.commit()` 是在
+`entry.appending = true` 期间同步派发该事件的，而 `Session.append()` 的
+`publicationEntry()` 对重入 append 直接抛
+`session append cannot reenter while another append is being published`；
+异常被插件 catch 后只写了一条 `logger.warn`，消息就没了。空闲时的 inform 走的是
+路由处理器里的直接 append（不在发布窗口内），所以 G1 一直正常。
+
+修复（`index.js`）：
+
+- 排队的 append 改为 `setImmediate` 逃出发布窗口后再执行，append 前重新判定
+  `agentIsRunning`：若期间已开启新回合，则保留订阅、等下一个 `turn/end`，不会
+  插进回合中间，也不会重复投递；
+- append 失败做有限重试（3 次 × 60ms），仍失败则 `logger.warn` 并写一条
+  `stage:'append', ok:false` 的审计记录，不再静默丢失；成功也写
+  `stage:'append', ok:true`，便于核对「接口已收下」与「确实落库」；
+- 插件卸载（`ctx.effect` cleanup）后不再补写任何排队 handoff。
+
+### 修复：重复「继续处理」会重复唤醒主会话（G7 / D-2.5.1-6）
+
+现象：主会话忙时对同一张 handoff 卡片连点两次「继续」，两次都返回 200
+（第二次 `queued=true, woke=true`），主会话被入队/唤醒两次。
+
+根因：`handoffContinue` 只扫描父会话日志里的 `handoffRef` 判断「是否已继续」，
+而 `parent.followup()` 在回合进行中是把消息排进宿主 inbox 的，日志里还没有这条
+`user/message`，因此第二次点击看不到第一次。
+
+修复：
+
+- Host 增加按 `parentSessionId + handoffId` 的在途 continue 记录：排队期间第二次
+  继续返回 409 `already-active`；follow-up 落进日志后由日志扫描接管（同样 409），
+  记录同时清理；followup 抛错时立即清理；另有 10 分钟兜底过期；
+- client 把 `already-active` 当作「已继续」：卡片直接变为已完成，不再显示失败提示。
+
+### 测试
+
+- 新增 `tools/smoke-handoff-queue.cjs`（62 项）：假 parent 复刻宿主发布窗口语义
+  （重入 append 抛错、观察者同步派发、followup 进 inbox），覆盖空闲直投、运行中
+  turn/end 后投递、turn/end 后立即开新回合、宿主持续拒绝（重试+warn+审计）、两条
+  排队保序、插件卸载后不补写、运行中/空闲重复 continue 409、非 inform 409、
+  未知 handoff 404、inform 永不 followup；
+- 变异校验（`.tmp/verify-regression.cjs`）：把 append 改回同步、把在途 continue
+  守卫去掉，两处都能被该 smoke 抓到（2/2 detected）；
+- 既有门禁全绿：smoke-client 80、smoke-save 37、smoke-routes 42、release-check 31。
+
+版本升至 **2.5.2**。GUI 复测（G2 卡片出现、G7 第二次 409）见
+`tests/RESULTS-2.5.2.md`。
+
 ## 2.5.1 — 2026-12-06
 
 ### 修复：侧边对话 tab 标题不跟随首问（B5）
