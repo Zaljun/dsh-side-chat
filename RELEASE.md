@@ -1,7 +1,8 @@
 # SideChat 发布清单（@j3s5i3/dsh-side-chat）
 
-状态：2026-12-07，目标版本 **2.5.2**。GitHub push 与 npm publish 尚未执行
-（npm registry 上仍无此包）。2.5.2 修复两个 handoff 缺陷：主会话运行中的
+状态：2026-12-08，**2.5.2 已发布**。GitHub push 已完成（`main` 与 `v2.5.2`
+都指向 `bac83e5`）；npm 已公开 `@j3s5i3/dsh-side-chat@2.5.2`
+（`dist-tags.latest = 2.5.2`，2026-12-07T17:33:04Z）。2.5.2 修复两个 handoff 缺陷：主会话运行中的
 「仅告知」排队消息在 `turn/end` 观察者内同步 append，被宿主发布窗口拒绝后静默
 丢失（G2 / D-2.5.1-5）；重复「继续处理」会重复唤醒主会话（G7 / D-2.5.1-6）。
 2.5.1 修复引用 chip 未设 `contenteditable=false` 导致蓝字串入正文的问题：chip 变为
@@ -89,30 +90,35 @@
 - [x] 本地 tag `v2.5.2`（2026-12-07 打于发布提交；2026-12-08 已重打到加固提交
   HEAD，推送前无需再动）。
 
-## 待执行（需要你）
+## 发布结果（2026-12-08）
 
-1. **推送 GitHub**：GCM 当前没有 GitHub 凭证，非交互 push 报 `could not read Username`。
-   在终端跑：
-   ```powershell
-   cd C:\Users\J3S5I3J\Documents\deepseek-harness\PLG-SideChat
-   git push -u origin main
-   git push origin v2.5.2
-   ```
-   首次会弹 GCM 浏览器登录；完成一次后告诉我，后续我可以直接推。
-2. **npm 登录与发布**：确认 npm 用户名/组织确实是 `j3s5i3`（scope 归属）。
-   你执行 `npm login`（浏览器 2FA 自己输），然后二选一：
-   - 我来执行 `npm publish --access public` 并验证；或
-   - 你直接发布，我随后验证 `dist-tags.latest === 2.5.2` 且 tarball 可下载。
-3. **市场 PR**（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
+- [x] GitHub push：远端 `main` 与 `v2.5.2` 都指向 `bac83e5`（2026-12-08 已核对）。
+- [x] npm 发布：`@j3s5i3/dsh-side-chat@2.5.2`，`dist-tags.latest = 2.5.2`，
+  公开时间 2026-12-07T17:33:04Z；包页 15 个文件、`gitHead` 为 `bac83e5`。
+- [x] 发布验证：发布后的 tarball 可下载（sha512 与本地 pack 一致，15 files）；
+  `.tmp/install-check` 干净目录 `npm i @j3s5i3/dsh-side-chat@2.5.2` 成功，
+  `index.js` / `client.js` 均在。
+
+**发布流程备忘（npm staged publishing）**：2026 年起 npm 默认先把版本放进暂存区，
+`npm publish` 成功只代表暂存完成，必须在 npmjs.com → **Staged Packages** 里
+Approve（带 2FA）后才公开。批准前 `npm view` 返回 404、重复 `npm publish` 报
+`E409 Cannot publish over previously staged version`；后台/脚本进程无法代替
+这一步。首次发布后 registry 会留下一个 `0.0.0-stage` 占位版本（描述为
+"Temporary package placeholder for staged publishing"），属正常产物，不影响安装。
+
+## 待执行（仅剩市场 PR）
+
+- **市场 PR**（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
    fork `awesome-dsh-plugin/awesome-dsh-plugin`，把 `market/Zaljun__dsh-side-chat.yml`
    放到 `data/plugins/Zaljun__dsh-side-chat.yml`，在 registry 仓库跑
    `npm ci && node scripts/generate-readme.mjs` 自查，按 `pr-body.md` 模板勾选提 PR。
    一个 PR 最多 3 条；被 `held: author` 时同分支推送 + 一条评论说明。
-4. 可选：图标（GitHub 托管的 180px PNG，SVG 不收）、`screenshots.json`（1–8 张仓库内图片）。
+- 可选：图标（GitHub 托管的 180px PNG，SVG 不收）、`screenshots.json`（1–8 张仓库内图片）。
 
 ## 发布后
 
-- [ ] npm 验证：`dist-tags.latest === 2.5.2`、tarball 可下载、`@j3s5i3/dsh-side-chat` 在 DSH 插件页可安装。
+- [x] npm 验证（2026-12-08）：`dist-tags.latest === 2.5.2`、tarball 可下载（15 files）、
+  干净目录安装成功；`@j3s5i3/dsh-side-chat` 现在可从 DSH 插件页安装。
 - [ ] GitHub Release `v2.5.2`（可选附 tarball 资产）。
 - [ ] 市场条目合并后，在插件市场搜「Side chat」确认卡片、版本与安装按钮。
 - [ ] CHANGELOG 后续按 semver 维护。
@@ -121,7 +127,8 @@
 
 - **npm scope 不是你的**：`@j3s5i3` 必须属于你的 npm 账号或组织；否则改包名（如 `@zaljun/dsh-side-chat`）后重新跑阶段 1–2。
 - **改名漏改**：`cordis.patch.yml:3`、profile 依赖、client.js 两个 id 缺一不可，否则插件不加载或按钮不出现。
-- **推送凭证**：GCM 未登录时 push 必然失败；先完成一次浏览器登录。
-- **市场仓库未满 1 天**：gate 会自动重跑，不用重新提交。
+- **市场仓库 PR 凭证**：fork 与 PR 需要 GitHub 登录；GCM 已能推 `Zaljun/dsh-side-chat`，
+  但 fork `awesome-dsh-plugin/awesome-dsh-plugin` 仍需该账号的权限（或由你手动提 PR）。
+- **市场仓库年龄**：创建于 2026-12-01，2026-12-02 12:02 之后已满 1 天，当前满足门槛；gate 会自动重跑，不用重新提交。
 - **描述夸大/分类不符**：维护者可能要求修改；当前描述与代码一致，分类用 `session`。
 - **回退源**：桌面 `SideChat-2.3.2.zip`、`C:\Users\J3S5I3J\Documents\dsh-plugins\SideChat-2.3.2\dsh-side-discussion-2.3.2`。

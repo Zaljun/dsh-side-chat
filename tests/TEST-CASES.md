@@ -361,12 +361,12 @@
 ### K4 实际发布（P0，你 + lead）
 - 步骤：`npm login` + 2FA → `npm publish --access public` → 验证。
 - 预期：`npm view @j3s5i3/dsh-side-chat version` 返回 2.5.2；tarball 可下载；干净目录 `npm i` 成功。
-- 结果：`[ ] PASS  [ ] FAIL` 备注：
+- 结果：`[x] PASS  [ ] FAIL` 备注：2026-12-08 发布成功（staged publishing 需在 npmjs.com 批准）；`dist-tags.latest = 2.5.2`、15 files、sha512 与本地一致、`.tmp/install-check` 安装通过。
 
 ### K5 GitHub tag/release（P0，你 + lead）
 - 步骤：push `main` 与 `v2.5.2` tag；创建 Release。
 - 预期：远端 tag 指向含 2.5.2 的提交；Release 页面存在。
-- 结果：`[ ] PASS  [ ] FAIL` 备注：
+- 结果：`[x] PASS（tag）/ [ ] 待办（Release）` 备注：2026-12-08 已推 `main` 与 `v2.5.2`，两者远端都指向 `bac83e5`；GitHub Release 页面尚未创建（可选，附 tarball 资产）。
 
 ### K6 市场条目（P1，你 + lead）
 - 步骤：按 `RELEASE.md` 提 PR；合并后在市场搜索安装。

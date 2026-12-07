@@ -1,6 +1,6 @@
 # 2.5.2 验证记录（2026-12-07）
 
-> 被测版本：`@j3s5i3/dsh-side-chat` **2.5.2**（基线 `185e0a2` + 本次修复；tag `v2.5.2` 已于 2026-12-07 打在当前发布提交）
+> 被测版本：`@j3s5i3/dsh-side-chat` **2.5.2**（基线 `185e0a2` + G2/G7 修复；2026-12-08 发布前归属加固 `bac83e5` 只改路由校验，GUI 行为未变；tag `v2.5.2` 最终指向 `bac83e5`）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`（link 安装）、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md) 的 G2 / G7 · 计划：[TEST-PLAN.md](TEST-PLAN.md) · 上版记录：[RESULTS-2.5.1.md](RESULTS-2.5.1.md)
 > 状态：**自动化全绿（80 / 37 / 42 / 62 / 31）；隔离实例 GUI 复测 2/2 PASS**（G2 卡片在回合结束后 30s 内出现；G7 同一 handoffId 重复 continue 返回 409）
@@ -51,7 +51,7 @@ node tools/smoke-handoff-queue.cjs     → SMOKE OK (handoff queue) - 62 checks
 | 语法 | `node --check index.js` / `client.js` / `tools/*.cjs` | ✅ 全过 |
 | 客户端激活面 | `node tools/smoke-client.cjs` | ✅ `SMOKE OK (activation)`（80 项） |
 | 保存回退 | `node tools/smoke-save.cjs` | ✅ `SMOKE OK (save fallback)`（37 项） |
-| 路由与只读边界 | `node tools/smoke-routes.cjs` | ✅ `SMOKE OK (route boundary)`（42 项） |
+| 路由与只读边界 | `node tools/smoke-routes.cjs` | ✅ `SMOKE OK (route boundary)`（56 项，含 14 项归属断言） |
 | handoff 排队 | `node tools/smoke-handoff-queue.cjs` | ✅ `SMOKE OK (handoff queue)`（62 项） |
 | 发布一致性 | `node tools/release-check.cjs` | ✅ `RELEASE CHECK OK (15 files, version 2.5.2)`（31 项） |
 
@@ -104,5 +104,17 @@ node tools/smoke-handoff-queue.cjs     → SMOKE OK (handoff queue) - 62 checks
 ## 5. 发布判断
 
 - 2.5.1 的两个发布阻塞项（G2 P0、G7 P1）已在 2.5.2 修复，自动化（62 项 + 变异 2/2）与隔离实例 GUI 复测（2/2）均通过：**P0 侧不再阻塞发布**。
-- J 组 3 条（安装/升级/回退）已由隔离实例跑完（3/3 PASS）；仍未完成：K4–K6（发布产物与市场）；发布凭证（GitHub GCM 登录、npm 2FA）需你本人操作，见 [RELEASE.md](../RELEASE.md)。tag `v2.5.2` 已于 2026-12-07 打在当前发布提交。
+- J 组 3 条（安装/升级/回退）已由隔离实例跑完（3/3 PASS）；K4 已随 2026-12-08 发布完成；K5 的 tag 已推（Release 页面待建）；K6（市场 PR）仍待提交。见 [RELEASE.md](../RELEASE.md)。
 - 上版遗留观察项不变：D-2.5.1-3（host 左侧列表快照时序，非插件缺陷）、D-2.5.1-9（C4 降级为 P2 已知边界）。
+
+## 6. 发布记录（2026-12-08）
+
+- GitHub：`main` 与 `v2.5.2` 均指向 `bac83e5`（远端已核对）。
+- npm：`@j3s5i3/dsh-side-chat@2.5.2` 已公开，`dist-tags.latest = 2.5.2`，发布时间
+  2026-12-07T17:33:04Z；包内 15 files、`gitHead = bac83e5`、sha512 与本地 pack 一致。
+- 发布后验证：registry tarball 可下载；`.tmp/install-check` 干净目录
+  `npm i @j3s5i3/dsh-side-chat@2.5.2` 成功，`index.js` / `client.js` 存在。
+- npm staged publishing：`npm publish` 只完成暂存，需在 npmjs.com → Staged Packages
+  批准后才公开；批准前 `npm view` 返回 404、重复 publish 报
+  `E409 Cannot publish over previously staged version`。首次发布产生的
+  `0.0.0-stage` 占位版本属正常产物。
