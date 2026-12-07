@@ -3,7 +3,7 @@
 > 被测版本：`@j3s5i3/dsh-side-chat` **2.5.2**（基线 `185e0a2` + 本次修复；tag `v2.5.2` 待打）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`（link 安装）、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md) 的 G2 / G7 · 计划：[TEST-PLAN.md](TEST-PLAN.md) · 上版记录：[RESULTS-2.5.1.md](RESULTS-2.5.1.md)
-> 状态：**自动化全绿（80 / 37 / 42 / 62 / 31）；GUI 复测 0/2 待跑**（G2 卡片、G7 第二次 409）
+> 状态：**自动化全绿（80 / 37 / 42 / 62 / 31）；隔离实例 GUI 复测 2/2 PASS**（G2 卡片在回合结束后 30s 内出现；G7 同一 handoffId 重复 continue 返回 409）
 
 ## 1. 本版修复的两个缺陷
 
@@ -13,6 +13,8 @@
 | D-2.5.1-6 | G7 | P1 | `handoffContinue` 只扫父会话日志里的 `handoffRef` 判断「是否已继续」，而 `parent.followup()` 在回合进行中只把消息排进宿主 inbox、日志里还没有这条 `user/message`，第二次点击看不到第一次 | Host 按 `parentSessionId + handoffId` 记录在途 continue：排队期间第二次返回 409 `already-active`；follow-up 落日志后由日志扫描接管并清记录；followup 抛错立即清理；10 分钟兜底过期。client 把 `already-active` 当作「已继续」，卡片直接变已完成，不显示失败提示 |
 
 定位证据（2.5.1 阶段）：审计日志 09:08:07 `ok:true, queued:true, woke:false`；父会话日志无带 handoffId 的 `user/message`；宿主 `dsh-session/lib/index.js` 源码；复现脚本 `.tmp/repro-g2.cjs`（空闲 1 条 / 运行中同步 0 条 + reenter warn / 窗口外 1 条）。
+
+补充（G7 的范围修正）：2.5.1 记录的「连发两次 continue 都 200」实际是**两个不同 handoffId** 的独立 handoff（侧边对话框各发一次），本身合法；真正要挡住的是**同一 handoffId 被继续两次**（两个视图/窗口、客户端重试、API 重放）。2.5.2 的在途守卫针对后者，单面板 UI 因为按钮点击后即 `disabled` 无法连点。
 
 ## 2. 自动化证据
 
@@ -53,27 +55,30 @@ node tools/smoke-handoff-queue.cjs     → SMOKE OK (handoff queue) - 62 checks
 | handoff 排队 | `node tools/smoke-handoff-queue.cjs` | ✅ `SMOKE OK (handoff queue)`（62 项） |
 | 发布一致性 | `node tools/release-check.cjs` | ✅ `RELEASE CHECK OK (15 files, version 2.5.2)`（31 项） |
 
-## 3. 待 GUI 复测（隔离实例，2 条）
+## 3. 隔离实例 GUI 复测（2/2 PASS，2026-12-07 17:39–17:47）
 
-隔离实例：`$DSH_HOME=.e2e/home`、profile `e2e`、端口 9604、插件 link 到本仓库、Playwright persistent `.e2e/userdata`。注意：主会话的长任务要用**无工具**任务（隔离实例仍开启审批提示，工具密集任务会卡「等待审批」）。
+实例：`$DSH_HOME=.e2e/home`、profile `e2e`、端口 9604、插件 link 到本仓库（重启实例后加载 2.5.2 代码）、Playwright persistent `.e2e/userdata`、headless msedge。主会话长任务一律用**无工具**任务（隔离实例仍开启审批提示）。
 
-**G2（主会话运行中仅告知）**
+**G2 — PASS**
 
-1. 主会话发一条无工具长任务（例：「写一篇 2000 字散文，不要调用任何工具」），保持回合运行；
-2. 打开侧边对话，提问并得到回答 → 点「回传到主会话」→ 选「仅告知」→ 勾确认 → 发送；接口应 200 `queued=true, woke=false`，当前回合不被打断；
-3. 等主回合结束：主会话应出现 handoff 卡片（「侧边对话 handoff」「仅告知」+ 正文），且**不自动回复**；
-4. 核对 `%TEMP%\dsh-side-discussion-handoff.log`：应有接口 `ok:true` 与 `stage:'append', ok:true` 两条。
+- 主会话跑无工具长任务（3000 字散文）时从侧边对话发 inform：API 200 `{"queued":true,"woke":false}`，当前回合未被打断；
+- 回合结束后 **30s 内**主会话出现 handoff 卡片（`侧边对话 handoff` + `仅告知` + 摘要 `G2FIX-SIDE-OK`），没有触发自动回复；
+- 审计 `%TEMP%\dsh-side-discussion-handoff.log` 成对出现：`09:39:18` 接口 `ok:true, queued:true` → `09:39:46` `stage:'append', ok:true`（同一 `handoff-1e417a96-d244-4c91-849e-a2797e63bf1a`）；第二条 inform（`handoff-fa339127-…`）同样在回合结束后 17s 落库；
+- 证据：`.e2e/G2fix.png`，脚本 `.e2e/g2fix.cjs`。
 
-**G7（重复继续）**
+**G7 — PASS**
 
-1. 主会话运行中，侧边 handoff 选「继续处理」发送（第一次 200 `queued=true, woke=true`）；
-2. 立即再点卡片上的「让主会话继续处理」：应 409 `already-active`，卡片直接变已完成、无失败红字，主会话只被唤醒一次；
-3. 空闲时对同一张卡片点两次：第一次 200，第二次 409。
+- 卡片按钮点击后会弹 `window.confirm` 并立即 `disabled`（`client.js` 的 `busy`），单面板 UI 无法连点；重复 continue 的真实入口是**同一 handoffId 被两个视图/窗口或 API 重放**。因此用客户端发出的原始请求（URL + headers + body）做重放：
+- 空闲：第一次 200 `{"queued":false,"woke":true}` → 重放 409 `already-active`（`this handoff was already continued`，日志扫描路径）；
+- 运行中：第一次 200 `{"queued":true,"woke":true}` → 重放 409 `already-active`（`this handoff was already being continued`，2.5.2 新增的在途记录路径）；
+- 两次 409 之后界面没有失败提示（`failureBanner:false`）；
+- 证据：`.e2e/G7api.png`，脚本 `.e2e/g7api.cjs`。
+- 测试陷阱记录：`.e2e/g7fix.cjs` 首轮「双击」得到 0 个请求，原因是 headless 下 `window.confirm` 被 Playwright 自动取消（需 `page.on('dialog', d => d.accept())`）；脚本化继续操作必须显式接受对话框。
 
-**同轮回归**：G1（空闲 inform 卡片）、G5（continue 唤醒）、G6（未确认 disabled + API 400）、G8（继承历史无卡片）确认未退化。
+**同轮回归**：G1（空闲 inform 卡片）、G5（continue 唤醒）、G6（未确认 disabled + API 400）、G8（继承历史无卡片）本轮未重跑，自动化侧仍由 `smoke-handoff-queue`（inform 永不 `followup`、未知 handoff 404、非 inform 409）与既有门禁覆盖。
 
 ## 4. 发布判断
 
-- 2.5.1 的两个发布阻塞项（G2 P0、G7 P1）已在 2.5.2 修复并有自动化 + 变异证据；**GUI 复测通过后即可进入发布流程**（tag `v2.5.2` → push → npm publish → 市场 PR）。
-- 仍未完成：J 组 3 条（安装升级类）、K4–K6；发布凭证（GitHub GCM 登录、npm 2FA）需你本人操作，见 [RELEASE.md](../RELEASE.md)。
+- 2.5.1 的两个发布阻塞项（G2 P0、G7 P1）已在 2.5.2 修复，自动化（62 项 + 变异 2/2）与隔离实例 GUI 复测（2/2）均通过：**P0 侧不再阻塞发布**。
+- 仍未完成：J 组 3 条（安装/升级类）、K4–K6；发布凭证（GitHub GCM 登录、npm 2FA）需你本人操作，见 [RELEASE.md](../RELEASE.md)。tag `v2.5.2` 待打。
 - 上版遗留观察项不变：D-2.5.1-3（host 左侧列表快照时序，非插件缺陷）、D-2.5.1-9（C4 降级为 P2 已知边界）。

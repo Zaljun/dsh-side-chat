@@ -72,8 +72,10 @@
   10 分钟兜底）；client 把 `already-active` 当作「已继续」，卡片直接变已完成。
 - [x] 2.5.2 门禁：`node --check` 全绿；smoke-client 80、smoke-save 37、
   smoke-routes 42、smoke-handoff-queue 62、release-check 31（15 files, 2.5.2）。
-- [ ] 2.5.2 GUI 复测（隔离实例）：G2 回合结束后主会话出现 handoff 卡片；G7 第二次
-  continue 返回 409 且卡片不再显示失败提示。记录见 `tests/RESULTS-2.5.2.md`。
+- [x] 2.5.2 GUI 复测（隔离实例 9604，2026-12-07 17:39–17:47）：G2 PASS（回合结束后
+  30s 内主会话出现 handoff 卡片，审计 `stage:'append' ok:true`）；G7 PASS（同一
+  handoffId 重放 409 `already-active`，空闲与运行中各一次）。记录见
+  `tests/RESULTS-2.5.2.md`；证据 `.e2e/G2fix.png`、`.e2e/G7api.png`。
 
 ## 待执行（需要你）
 
