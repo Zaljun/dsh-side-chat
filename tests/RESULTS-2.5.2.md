@@ -1,6 +1,6 @@
 # 2.5.2 验证记录（2026-12-07）
 
-> 被测版本：`@j3s5i3/dsh-side-chat` **2.5.2**（基线 `185e0a2` + 本次修复；tag `v2.5.2` 待打）
+> 被测版本：`@j3s5i3/dsh-side-chat` **2.5.2**（基线 `185e0a2` + 本次修复；tag `v2.5.2` 已于 2026-12-07 打在当前发布提交）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`（link 安装）、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md) 的 G2 / G7 · 计划：[TEST-PLAN.md](TEST-PLAN.md) · 上版记录：[RESULTS-2.5.1.md](RESULTS-2.5.1.md)
 > 状态：**自动化全绿（80 / 37 / 42 / 62 / 31）；隔离实例 GUI 复测 2/2 PASS**（G2 卡片在回合结束后 30s 内出现；G7 同一 handoffId 重复 continue 返回 409）
@@ -104,5 +104,5 @@ node tools/smoke-handoff-queue.cjs     → SMOKE OK (handoff queue) - 62 checks
 ## 5. 发布判断
 
 - 2.5.1 的两个发布阻塞项（G2 P0、G7 P1）已在 2.5.2 修复，自动化（62 项 + 变异 2/2）与隔离实例 GUI 复测（2/2）均通过：**P0 侧不再阻塞发布**。
-- J 组 3 条（安装/升级/回退）已由隔离实例跑完（3/3 PASS）；仍未完成：K4–K6（发布产物与市场）；发布凭证（GitHub GCM 登录、npm 2FA）需你本人操作，见 [RELEASE.md](../RELEASE.md)。tag `v2.5.2` 待打。
+- J 组 3 条（安装/升级/回退）已由隔离实例跑完（3/3 PASS）；仍未完成：K4–K6（发布产物与市场）；发布凭证（GitHub GCM 登录、npm 2FA）需你本人操作，见 [RELEASE.md](../RELEASE.md)。tag `v2.5.2` 已于 2026-12-07 打在当前发布提交。
 - 上版遗留观察项不变：D-2.5.1-3（host 左侧列表快照时序，非插件缺陷）、D-2.5.1-9（C4 降级为 P2 已知边界）。

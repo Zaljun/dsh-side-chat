@@ -24,13 +24,14 @@
 - [x] LICENSE：MIT，Copyright (c) 2026 Zaljun。
 - [x] 3 文档：README 增加 Install/License 段；CHANGELOG 顶部加「公开发布」；`DESIGN.md:5` 的源机器路径换成仓库地址。
 - [x] 4 2.3.3 修复：`save` 在 live child 与内存镜像都缺失时，用 `sessionPersistence.open(childId, 'read')` 读取持久日志（`index.js` 的 `readStoredChild`）；CHANGELOG/DESIGN/README 已更新。
-- [x] 5 测试基线（2026-12-06，2.5.1）：
+- [x] 5 测试基线（2026-12-07，2.5.2）：
   - `node --check` 全绿（index.js / client.js / tools/*.cjs）；
-  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（78 项，含草稿 / 引用编辑器 / 2.5.1 chip 原子性断言）；
+  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)`（80 项，含草稿 / 引用编辑器 / chip 原子性断言）；
   - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)`（37 项，含 F4 空线程用例）；
   - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)`（42 项，含 9 项根 guard 白名单）；
-  - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.5.1）；
-  - `npm pack` → 15 个文件，tarball 89.2 kB / unpacked 298.1 kB；解包后 `node --check` 与 ESM import 通过。
+  - `node tools/smoke-handoff-queue.cjs` → `SMOKE OK (handoff queue)`（62 项，2.5.2 排队 handoff / 在途 continue）；
+  - `node tools/release-check.cjs` → `RELEASE CHECK OK`（15 files, 2.5.2）；
+  - `npm pack` → 15 个文件，tarball 94.2 kB / unpacked 311.9 kB；解包后 `node --check` 与 ESM import 通过。
 - [x] 6 profile 重装：依赖与 bundles 已切到 `@j3s5i3/dsh-side-chat`；旧 `@local` junction 已清理；`POST /side-discussion/api/nope` → 403。
 - [x] 本地提交 `8c80a8c`，tag `v2.3.2`，remote `origin` 已配置（2.3.2 历史）。
 - [x] 市场条目草稿：`market/Zaljun__dsh-side-chat.yml`。
@@ -76,6 +77,10 @@
   30s 内主会话出现 handoff 卡片，审计 `stage:'append' ok:true`）；G7 PASS（同一
   handoffId 重放 409 `already-active`，空闲与运行中各一次）。记录见
   `tests/RESULTS-2.5.2.md`；证据 `.e2e/G2fix.png`、`.e2e/G7api.png`。
+- [x] 2.5.2 J 组（升级/回退，隔离实例 9606，2026-12-07 18:05–18:10）：J1（2.3.2 → 2.5.2）
+  PASS、J2（link ↔ tarball）PASS、J3（回退 2.3.2）PASS；记录见
+  `tests/RESULTS-2.5.2.md` §4。
+- [x] 本地 tag `v2.5.2`（2026-12-07，发布提交）。
 
 ## 待执行（需要你）
 
