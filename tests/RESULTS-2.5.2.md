@@ -77,8 +77,32 @@ node tools/smoke-handoff-queue.cjs     → SMOKE OK (handoff queue) - 62 checks
 
 **同轮回归**：G1（空闲 inform 卡片）、G5（continue 唤醒）、G6（未确认 disabled + API 400）、G8（继承历史无卡片）本轮未重跑，自动化侧仍由 `smoke-handoff-queue`（inform 永不 `followup`、未知 handoff 404、非 inform 409）与既有门禁覆盖。
 
-## 4. 发布判断
+## 4. J 组（升级与回退，隔离实例 9606，2026-12-07 18:05–18:25）
+
+环境：独立 `$DSH_HOME=.e2e/jhome`、profile `j`、端口 9606、Playwright persistent `.e2e/juserdata`。tarball 分别由 tag `v2.3.2` 与 HEAD `2.5.2` 经 `git archive` + `npm pack` 生成（`.tmp/jpack/`）；每次切换后核对 `node_modules/@j3s5i3/dsh-side-chat/package.json` 版本。
+
+**J1 2.3.2 → 2.5.2 升级 — PASS（P0）**
+
+- 2.3.2 下创建主会话 `session-514ad53e…`、侧边子会话 `session-43d03bc9…`，Save 出 `session-719b004f…`；localStorage 写入 `dsh.side-discussion.v1.children` 与 `dsh.sidebar-right.v1.session-…`。
+- 升到 2.5.2 tarball 并重启：旧侧边 tab 自动恢复（标题 `Side: 只回复 J1-SIDE-OK…`），历史里 `J1-SIDE-OK` 可见；Save 仍 200（新增 `session-d208e058…`）；localStorage 键与 children 记录完整保留。
+- 用例原写「升级到 2.3.4」，执行时升级目标改为当前版本 2.5.2（用例标题已同步）；证据 `.e2e/J1b-parent.png`、`.e2e/J1-save-after.png`，脚本 `.e2e/j1prep.cjs` / `j1post2.cjs` / `j1save.cjs`。
+
+**J2 link ↔ tarball 切换 — PASS（P1）**
+
+- 2.5.2 tarball → `link:C:/…/PLG-SideChat`：重启后会话列表、旧侧边 tab、saved session（含 `J1-MAIN-OK` / `J1-SIDE-OK`）全部正常。
+- 切回 tarball 时首次出现 pnpm「Already up to date」，`node_modules/@j3s5i3/dsh-side-chat` 仍是指向仓库的 Junction（实际代码仍是仓库 2.5.2）；删除该 Junction 后重新 `plugin add`，确认为真实目录、version 2.5.2，重启后数据同样完整。**从 link 切 tarball 时务必核对 node_modules 不是 Junction。**
+- 证据 `.e2e/J-J2-link.png`、`.e2e/J-J2-back2.png`。
+
+**J3 回退 2.3.2 — PASS（P1，含兼容性记录）**
+
+- 2.5.2 → 2.3.2 tarball 真实降级（`index.js` SHA-256 与 tag 源一致），重启：无崩溃、会话列表完整、2.5.2 保存出的顶层会话可打开且两条历史都在。
+- 兼容性：旧侧边 tab 仍恢复，但标题退化为 `Side: New thread`（2.3.2 无首问标题同步）；历史渲染正常。证据 `.e2e/J-J3-232.png`。
+- 隔离 profile 已恢复为 2.5.2。
+
+**结论**：J1–J3 全部 PASS；连同本轮 G2/G7 复测，2.5.1 集内已确认 PASS 62 条（57 + J1–J3 + G2/G7），F5/C4 记 N/A；剩余为 K4–K6 与既有未跑项。
+
+## 5. 发布判断
 
 - 2.5.1 的两个发布阻塞项（G2 P0、G7 P1）已在 2.5.2 修复，自动化（62 项 + 变异 2/2）与隔离实例 GUI 复测（2/2）均通过：**P0 侧不再阻塞发布**。
-- 仍未完成：J 组 3 条（安装/升级类）、K4–K6；发布凭证（GitHub GCM 登录、npm 2FA）需你本人操作，见 [RELEASE.md](../RELEASE.md)。tag `v2.5.2` 待打。
+- J 组 3 条（安装/升级/回退）已由隔离实例跑完（3/3 PASS）；仍未完成：K4–K6（发布产物与市场）；发布凭证（GitHub GCM 登录、npm 2FA）需你本人操作，见 [RELEASE.md](../RELEASE.md)。tag `v2.5.2` 待打。
 - 上版遗留观察项不变：D-2.5.1-3（host 左侧列表快照时序，非插件缺陷）、D-2.5.1-9（C4 降级为 P2 已知边界）。

@@ -3,7 +3,7 @@
 > 被测版本：`@j3s5i3/dsh-side-chat` **2.5.1**（已提交 `c852ef7`（F4 修复）、`1c466e9`（B5 修复），tag `v2.5.1`；复核 HEAD `1c466e9`）
 > 环境：Windows 11、DSH Desktop 0.2.2-rc.5、profile `desktop`、link 安装、Better Sidebar 0.28.2、Node 24.14.0
 > 用例：[TEST-CASES.md](TEST-CASES.md)（D 组已全过；B5 已修复并复测）· 计划：[TEST-PLAN.md](TEST-PLAN.md)
-> 状态：**自动化全绿（80/37/42/31）；手动累计 57/70 PASS、2 FAIL、2 N/A**（P0 37/42）；C1–C3、C5–C7、D、E1–E4、F1–F4、F6、H、I1–I2、L1–L8、K1–K3、A2–A5、B1–B4、B6、G3/G4/G5/G6/G8 全部 PASS；**G2、G7 FAIL**；F5 经产品确认属设计行为，记 N/A；**C4 于 2026-12-07 由 P0 降级为 P2 观察项**（记 N/A，见 §4 D-2.5.1-9），C6/C7 已由隔离 e2e 跑通（§1.7）；B3 于 17:10 复测 PASS（引导点击即建空线程，原断言误判）；A–G 组已全部执行，J/K 组剩 6 条未跑；**G2 / G7 已于 2.5.2 修复并通过隔离实例 GUI 复测（2/2），见 [RESULTS-2.5.2.md](RESULTS-2.5.2.md)**
+> 状态：**自动化全绿（80/37/42/31）；手动累计 57/70 PASS、2 FAIL、2 N/A**（P0 37/42）；C1–C3、C5–C7、D、E1–E4、F1–F4、F6、H、I1–I2、L1–L8、K1–K3、A2–A5、B1–B4、B6、G3/G4/G5/G6/G8 全部 PASS；**G2、G7 FAIL**；F5 经产品确认属设计行为，记 N/A；**C4 于 2026-12-07 由 P0 降级为 P2 观察项**（记 N/A，见 §4 D-2.5.1-9），C6/C7 已由隔离 e2e 跑通（§1.7）；B3 于 17:10 复测 PASS（引导点击即建空线程，原断言误判）；A–G 组已全部执行，J 组 3 条已由 2.5.2 隔离实例跑完（3/3 PASS，见 [RESULTS-2.5.2.md](RESULTS-2.5.2.md) §5），K 组剩 K4–K6；**G2 / G7 已于 2.5.2 修复并通过隔离实例 GUI 复测（2/2），见 [RESULTS-2.5.2.md](RESULTS-2.5.2.md)**
 
 ## 1. 自动化门禁（lead 执行）
 
@@ -65,7 +65,7 @@
 | G2 运行中仅告知 | ❌ FAIL | 主会话运行中 handoff 返回 200 `queued=true woke=false`，回合未被打断；但回合结束后主会话未出现 handoff 卡片/「仅告知」，等待 60s 仍无 |
 | G7 重复继续 | ❌ FAIL | 主会话忙时连续两次 continue 均返回 200（第二次 `queued=true woke=true`），未按用例返回 409 `already-active` |
 
-未执行（A–G 之外）：J 组 3 条、K4–K6 共 6 条（均为 P0/P1，待下一轮）。A–G 组本轮已全部执行。
+J 组 3 条已于 2.5.2 隔离实例执行（3/3 PASS，见 [RESULTS-2.5.2.md](RESULTS-2.5.2.md) §5）；未执行：K4–K6 共 3 条（待下一轮）。
 
 ## 1.7 C4/C6/C7 隔离 e2e（2026-12-07 16:53–16:57，lead）
 
