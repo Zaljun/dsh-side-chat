@@ -1,8 +1,7 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.6.0-dev（工作区；最后发布版 2.5.2）
-- 日期：2026-12-10（2.6.0-dev；2.5.2 于 2026-12-07）
-- 版本口径：`package.json` 仍为 2.5.2；本文件描述**工作区 2.6.0-dev** 的实现（2.6.0-dev）。2.6.0 发布时统一升版；README/CHANGELOG/RELEASE/TEST-PLAN 中的 2.5.2 是已发布版本口径。
+- 版本：2.6.0
+- 日期：2026-12-11（2.6.0；2.5.2 于 2026-12-07）
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 相关文档：[README.md](README.md)、[CHANGELOG.md](CHANGELOG.md)
 
@@ -879,7 +878,7 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 ## 11. 验证
 
 自动与手工验证的入口在 `tests/`：`TEST-PLAN.md`（发布门禁）、`TEST-CASES.md`（2.6.0-dev 用例）、
-`RESULTS-2.6.0.md`（自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，待执行）。
+`RESULTS-2.6.0.md`（2.6.0 自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，已执行）。
 本文件不再保留逐版本的验证日记。
 
 ## 12. 演进方向

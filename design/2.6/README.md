@@ -20,7 +20,7 @@
 > S12 按用户要求直接实施（设计/证据见 [`S12.md`](S12.md)）；
 > S5 见 [`REVIEW.md`](REVIEW.md) §6–§9、[`REVIEW-S5-v3.md`](REVIEW-S5-v3.md)、
 > [`REVIEW-S5-v4.md`](REVIEW-S5-v4.md)、[`REVIEW-S5-v5.md`](REVIEW-S5-v5.md)。
-> 基线 `main@d7ddce6` + 未提交的 S1/S2/S3/S4/S5/S6/S8/S9/S10/S11/S12 实现。
+> 基线 `main@d7ddce6` + `feat/2.6.0` 的实现（已提交）。
 > 边界：覆盖 §4 的 S1、S2、S3、S4、S5、S6 与 S3 深化 S8/S9/S10/S11/S12；S7（文档/发布）不在本轮。
 > S3 只做 H-01..H-06、H-08、H-09；H-07（响应回流）不做，见 `PLAN-2.6.md` §9 三次修正。
 > 每份方案含：目标、现状证据、设计、错误码、改动清单、测试方案、风险与回滚、审核问题。

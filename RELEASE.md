@@ -1,22 +1,33 @@
 # SideChat 发布清单（@j3s5i3/dsh-side-chat）
 
-状态：2026-12-08，**2.5.2 已发布**。GitHub push 已完成（`main` 与 `v2.5.2`
-都指向 `bac83e5`）；npm 已公开 `@j3s5i3/dsh-side-chat@2.5.2`
-（`dist-tags.latest = 2.5.2`，2026-12-07T17:33:04Z）。2.5.2 修复两个 handoff 缺陷：主会话运行中的
-「仅告知」排队消息在 `turn/end` 观察者内同步 append，被宿主发布窗口拒绝后静默
-丢失（G2 / D-2.5.1-5）；重复「继续处理」会重复唤醒主会话（G7 / D-2.5.1-6）。
-2.5.1 修复引用 chip 未设 `contenteditable=false` 导致蓝字串入正文的问题：chip 变为
-原子行内对象，选区/插入/Backspace 均加守卫。2.5.0 仍是 contenteditable 行内编辑器与
-大版本主体；2.3.5 的 L6 用户实测已通过（见 `tests/RESULTS-2.3.5.md`）。
+状态：2026-12-11，**2.6.0 发布准备完成，尚未 publish**。上一版 2.5.2 已发布
+（npm `@j3s5i3/dsh-side-chat@2.5.2`，GitHub `v2.5.2`）。2.6.0 门禁已全部通过：
+7 个 smoke、双宿主 GUI e2e 各 44/44、注入场景各 11/11、手工 24 条场景无问题、
+公开文档门禁 9/9、`npm pack` 15 文件。
 
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
 - GitHub：`Zaljun/dsh-side-chat`（public，已创建，当前为空仓库）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.5.2**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐）
+- 版本：**2.6.0**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
+
+## 2.6.0 发布门禁（2026-12-11）
+
+| 检查 | 结果 |
+|---|---|
+| `node --check index.js/client.js/tools/*.cjs` | 通过 |
+| 7 个 smoke（client / save / routes / handoff-queue / resources / storage / archive） | 全绿 |
+| 双宿主 `sidechat.e2e`（0.2.2-rc.5 / 0.2.3-alpha.4） | 各 44/44 |
+| `handoff-injection.e2e`（SC-01 / SC-11 / SC-14） | 各 11/11 |
+| 手工 `SCENARIOS-HANDOFF` 24 条 | 用户执行，无问题 |
+| `node tools/check-public-docs.cjs` | 9/9，PUBLIC DOCS OK |
+| `node tools/release-check.cjs` | RELEASE CHECK OK（15 files, 2.6.0） |
+| `npm pack --dry-run` | 15 文件，无内部文档/设计/测试 |
+
+**尚未执行**（需要发布动作）：`git tag v2.6.0`、push、`npm publish`、市场 PR、GitHub release。
 
 ## 已完成（本地）
 

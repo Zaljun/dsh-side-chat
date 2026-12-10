@@ -1,8 +1,8 @@
 # 2.6 实施状态（S5 v6 + 存储专项 + 增量归档已完成）
 
-> 更新：2026-12-10。S5 v6、存储专项、增量归档/启动回收均设计 PASS、测试方案 PASS、实现完成；
-> 七个 smoke + 双宿主 e2e 通过。
-> 代码未提交；`design/`、`tests/RESULTS-*.md` 未提交。
+> 更新：2026-12-11。S5 v6、存储专项、增量归档/启动回收均设计 PASS、测试方案 PASS、实现完成；
+> 七个 smoke + 双宿主 e2e + 全量 24 条手工场景通过。
+> 代码已提交到 `feat/2.6.0`（4fdf019 起）；`design/`、`tests/RESULTS-*.md` 在仓库内保留。
 
 ## 完成情况
 
@@ -23,15 +23,15 @@
 - `0.2.2-rc.5` / `0.2.3-alpha.4` GUI e2e 各 **44/44**（S12 最终套件；早期切片为 19/19 → 25/25 → 40/40）。
 - 2026-12-11 S7 复跑：双宿主 `sidechat.e2e` 各 **44/44**；新增
   `handoff-injection.e2e` 各 **11/11**（SC-01 / SC-11 / SC-14；SC-04 由 E7 覆盖）。
+- 2026-12-11 用户执行 `SCENARIOS-HANDOFF` 全量 **24 条**，未发现问题。
 - 真实 e2e profile 重启验证：pendingDelete 日志 → 0，archive 保留（13/11 条）。
 - 来源栅栏探针：跨域 403、缺头 403、非 JSON 415、匿名 401。
 - handoff continue 独立探针：卡片 + 唤醒通过。
 - `engines.dsh` 已改为 `>=0.2.2-rc.2 <0.3.0-0`。
 
-## 未提交 / 后续
+## 后续
 
-- 代码、`design/`、`RESULTS-2.6.0.md`、`docs/COMPAT.md`、`project/` 均未提交。
-- 发布相关（版本号、CHANGELOG、市场物料、文档脱敏）属于 S7，未做。
+- 发布相关（tag、push、npm publish、市场 PR）属于发布动作，尚未执行。
 - `ag.e2e` F1/G2 备注见 RESULTS §5。
 
 ## S5 v6（2026-12-10，已实现）

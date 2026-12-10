@@ -4,17 +4,16 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
 `interrupted`), and can be saved as a normal top-level session.
 
-Version **2.5.2** is the latest published release; see
-[CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
+Version **2.6.0**; see [CHANGELOG.md](CHANGELOG.md) for the change history.
 
-> This working tree is **2.6.0-dev** (handoff v2, lifecycle/storage/archive, paste attachments, and the dialog UX work, unreleased).
-> The npm/GitHub latest tag remains 2.5.2 until the 2.6.0 release; `package.json`, README,
-> CHANGELOG, RELEASE and TEST-PLAN keep the published `2.5.2` version until the 2.6.0 release.
+> This release is **2.6.0**: handoff v2, lifecycle/storage/archive, paste attachments,
+> and the dialog UX work. `package.json`, README, DESIGN, CHANGELOG, RELEASE and
+> TEST-PLAN all carry 2.6.0.
 
 ## Install
 
-Requires DSH Desktop **0.2.2-rc.2** or newer, below **0.3.0**. The 2.6.0-dev tree is
-tested on 0.2.2-rc.5 and 0.2.3-alpha.4; 2.5.2 was published against 0.2.2-rc.5.
+Requires DSH Desktop **0.2.2-rc.2** or newer, below **0.3.0**. 2.6.0 is
+tested on 0.2.2-rc.5 and 0.2.3-alpha.4.
 
 - **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
   The unscoped name `dsh-side-chat` belongs to a different project.
@@ -94,10 +93,9 @@ managed-subagent path:
 - older threads created before 2.0 still use the legacy managed-subagent
   composer and its settlement-delivery limitation.
 
-2.6.0-dev is exercised by seven smoke suites and the GUI suite on
-0.2.2-rc.5 and 0.2.3-alpha.4 (44/44). Skill selection is not offered in the
-composer (the child skill catalog is often empty; the `skill` tool remains
-available to the model).
+2.6.0 is exercised by seven smoke suites and the GUI suite on 0.2.2-rc.5 and
+0.2.3-alpha.4 (44/44). Skill selection is not offered in the composer (the child
+skill catalog is often empty; the `skill` tool remains available to the model).
 
 ## Save
 

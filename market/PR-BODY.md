@@ -7,9 +7,9 @@
 
 ### Summary / 简介
 
-Adds [`@j3s5i3/dsh-side-chat`](https://github.com/Zaljun/dsh-side-chat): a hidden, saveable side chat beside any DSH session. It is seeded from the parent's full conversation, starts read-only, and hands a bounded result back only when you confirm.
+Adds [`@j3s5i3/dsh-side-chat`](https://github.com/Zaljun/dsh-side-chat): a hidden, saveable side chat beside any DSH session. It is seeded from the parent's full conversation, does not write the workspace by default, and delivers a confirmed result one way to the main session. Closing or saving keeps an archived copy.
 
-新增 [`@j3s5i3/dsh-side-chat`](https://github.com/Zaljun/dsh-side-chat)：在任意 DSH 会话旁开一个隐藏、可保存的侧聊。侧聊从父会话的完整对话起步，默认只读，只有你确认后才把一段有界的结果带回父会话。
+新增 [`@j3s5i3/dsh-side-chat`](https://github.com/Zaljun/dsh-side-chat)：在任意 DSH 会话旁开一个隐藏、可保存的侧聊。侧聊从父会话的完整对话起步，默认不写工作区，只有你确认后才把结果单向带回父会话；关闭或保存后可在归档页找回。
 
 ### Checklist / 自检
 
@@ -19,10 +19,10 @@ Adds [`@j3s5i3/dsh-side-chat`](https://github.com/Zaljun/dsh-side-chat): a hidde
 - [x] `category: session` — what the plugin is: a conversation surface beside a session, not a tool pack or a UI skin
 - [x] `description.en` is one line, ends with a period, and only states what the plugin does
 - [x] The repository carries the `dsh-plugin` topic
-- [x] Published to npm (`@j3s5i3/dsh-side-chat@2.5.2`), `repository` points back at the GitHub repo; no `tarball`/`icon` needed
+- [x] Published to npm (`@j3s5i3/dsh-side-chat@2.6.0`), `repository` points back at the GitHub repo; no `tarball`/`icon` needed
 
 ### Notes / 备注
 
-- Install: `npm i @j3s5i3/dsh-side-chat@2.5.2`, then enable `side-discussion` in the plugin list (see README).
-- Tested on DSH `0.2.2-rc.5`; the package declares `engines.dsh: ">=0.2.2-rc.5"`.
-- Read-only is host-enforced (scoped tool guard), not a prompt instruction; the handoff is an explicit user action with a confirmation dialog.
+- Install: `npm i @j3s5i3/dsh-side-chat@2.6.0`, then enable `side-discussion` in the plugin list (see README).
+- Tested on DSH `0.2.2-rc.5` and `0.2.3-alpha.4`; the package declares `engines.dsh: ">=0.2.2-rc.2 <0.3.0-0"`.
+- The default boundary is host-enforced (scoped tool guard), not a prompt instruction; the handoff is an explicit user action with a confirmation dialog and one-way delivery.

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Side chat",
-    "description": "Open a hidden, read-only side chat beside a session. It inherits the full conversation, including the turn in progress frozen as interrupted, and can be saved as a top-level session to edit. Confirmed replies can be forwarded as a structured handoff: Inform without waking the main session, Continue/Ask with wake. Coexists with Better Sidebar.",
+    "description": "Open a hidden side chat beside any DSH session. It inherits the full conversation, does not write the workspace by default, and can search the web. Confirmed results are delivered one way to the main session: Inform as context, Delegate as a task with acceptance criteria, Ask as a question, Continue as context for the main task. Closing or saving keeps an archived copy; saving creates a normal top-level session.",
     "detail": "docs/DETAIL.md"
   }
 }
