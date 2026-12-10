@@ -77,7 +77,7 @@ async function sideSend(text) {
     if (!count) throw new Error('entry missing on session');
     await openCaseSide();
     const t = await bodyText();
-    if (!t.includes('只读')) throw new Error('readonly badge missing');
+    if (!t.includes('不写工作区')) throw new Error('readonly badge missing');
     await shot('B1');
     return `entry=${count}, composer mounted, readonly label present`;
   });

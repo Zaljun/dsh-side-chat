@@ -24,13 +24,16 @@
   ],
   "type": "module",
   "engines": {
-    "dsh": ">=0.2.2-rc.5"
+    "dsh": ">=0.2.2-rc.2 <0.3.0-0"
   },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
+  },
+  "bin": {
+    "dsh-side-chat-prune": "./tools/prune-sidechats.cjs"
   },
   "files": [
     "index.js",
@@ -42,7 +45,8 @@
     "README.md",
     "DESIGN.md",
     "PLAN.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "tools/prune-sidechats.cjs"
   ],
   "publishConfig": {
     "access": "public"

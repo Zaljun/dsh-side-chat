@@ -12,8 +12,13 @@
 'use strict';
 
 const { EventEmitter } = require('node:events');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-sidechat-routes-'));
 
 const assert = (condition, message) => {
   if (!condition) throw new Error(`ASSERT: ${message}`);
@@ -29,12 +34,18 @@ const equal = (actual, expected, message) => {
 
 const PREFIX = '/side-discussion/api';
 
-function fakeRequest({ method = 'POST', url = `${PREFIX}/save`, body, raw, tooLarge = false }) {
+function fakeRequest({ method = 'POST', url = `${PREFIX}/save`, body, raw, tooLarge = false, headers = {} }) {
   const req = new EventEmitter();
   req.method = method;
   req.url = url;
-  req.headers = {};
+  req.headers = {
+    host: '127.0.0.1:8178',
+    'content-type': 'application/json',
+    'x-dsh-side-discussion': '1',
+    ...headers,
+  };
   req.destroyed = false;
+  req.pause = () => {};
   req.destroy = () => {
     req.destroyed = true;
   };
@@ -95,8 +106,11 @@ async function main() {
     connection: { requestRejection: () => rejection },
   };
 
-  const { apply } = await import(pathToFileURL(path.join(__dirname, '..', 'index.js')).href);
+  const { apply, classifyChild, READ_ONLY_TOOLS } = await import(pathToFileURL(path.join(__dirname, '..', 'index.js')).href);
+  process.env.DSH_SIDE_DISCUSSION_TEST = '1';
   apply(ctx);
+  equal(globalThis.__sideDiscussionTest.methods.length, 19, 'the API exposes exactly nineteen methods');
+  assert(!globalThis.__sideDiscussionTest.methods.includes('handoff-status'), 'no handoff-status method was added');
   equal(registration.kind, 'prefix', 'route registers a prefix handler');
   equal(registration.path, PREFIX, 'route registers the documented prefix');
   const route = registration.handler;
@@ -133,6 +147,33 @@ async function main() {
   equal(forbidden.status, 403, 'rejected requests are forbidden before routing');
   equal(forbidden.value.error.code, 'forbidden', 'forbidden carries its code');
   rejection = undefined;
+
+  // --- connection admission and source fence ------------------------------
+  rejection = 401;
+  const unauthorized = await call({ url: `${PREFIX}/save`, body: {} });
+  equal(unauthorized.status, 401, 'a 401 rejection is passed through');
+  equal(unauthorized.value.error.code, 'unauthorized', '401 carries unauthorized');
+  rejection = undefined;
+
+  const savedConnection = ctx.connection;
+  const crossSite = await call({ url: `${PREFIX}/save`, body: {}, headers: { 'sec-fetch-site': 'cross-site' } });
+  equal(crossSite.status, 403, 'cross-site fetch metadata is rejected');
+  const badOrigin = await call({ url: `${PREFIX}/save`, body: {}, headers: { origin: 'http://evil.example' } });
+  equal(badOrigin.status, 403, 'a mismatched Origin is rejected');
+  const nullOrigin = await call({ url: `${PREFIX}/save`, body: {}, headers: { origin: 'null' } });
+  equal(nullOrigin.status, 403, 'a null Origin is rejected');
+  const sameOrigin = await call({ url: `${PREFIX}/save`, body: {}, headers: { origin: 'http://127.0.0.1:8178' } });
+  equal(sameOrigin.status, 400, 'a same-origin Origin reaches the handler');
+  const noHeader = await call({ url: `${PREFIX}/save`, body: {}, headers: { 'x-dsh-side-discussion': undefined } });
+  equal(noHeader.status, 403, 'the custom request header is required');
+  const textType = await call({ url: `${PREFIX}/save`, body: {}, headers: { 'content-type': 'text/plain' } });
+  equal(textType.status, 415, 'a non-JSON content type is 415');
+  equal(textType.value.error.code, 'unsupported-media-type', '415 carries unsupported-media-type');
+
+  ctx.connection = undefined;
+  const localOnly = await call({ url: `${PREFIX}/save`, body: {} });
+  equal(localOnly.status, 400, 'without a Connection service the local fence admits a same-origin JSON call');
+  ctx.connection = savedConnection;
 
   const badJson = await call({ url: `${PREFIX}/save`, raw: '{' });
   equal(badJson.status, 400, 'invalid JSON is a 400');
@@ -192,6 +233,107 @@ async function main() {
   });
   equal(badIntent.status, 400, 'unknown handoff intent is a 400');
   equal(badIntent.value.error.code, 'bad-intent', 'unknown intent carries bad-intent');
+  assert(!JSON.stringify(badIntent.value).includes('bogus'), 'a bad intent is not echoed into the error');
+
+  const confirmedPreview = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      v: 2,
+      dryRun: true,
+      intent: 'inform',
+      payload: { context: 'preview' },
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      confirmed: true,
+    },
+  });
+  equal(confirmedPreview.status, 400, 'a preview carrying confirmation is a 400');
+  equal(confirmedPreview.value.error.code, 'bad-preview', 'a confirmed preview carries bad-preview');
+
+  const unsupported = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      v: 1,
+      intent: 'inform',
+      payload: { context: 'x' },
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      confirmed: true,
+    },
+  });
+  equal(unsupported.status, 400, 'an unsupported protocol version is a 400');
+  equal(unsupported.value.error.code, 'unsupported-version', 'an unsupported version carries unsupported-version');
+
+  const informEmpty = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      v: 2,
+      intent: 'inform',
+      payload: { context: '   ' },
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      confirmed: true,
+    },
+  });
+  equal(informEmpty.status, 400, 'inform without context is a 400');
+  equal(informEmpty.value.error.code, 'inform-needs-context', 'empty inform carries inform-needs-context');
+
+  const askEmpty = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      v: 2,
+      intent: 'ask',
+      payload: { context: 'x', question: ' ' },
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      confirmed: true,
+    },
+  });
+  equal(askEmpty.status, 400, 'ask without a question is a 400');
+  equal(askEmpty.value.error.code, 'ask-needs-question', 'empty ask carries ask-needs-question');
+
+  const delegateEmpty = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      v: 2,
+      intent: 'delegate',
+      payload: { context: 'x', task: ' ', acceptance: [] },
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      confirmed: true,
+    },
+  });
+  equal(delegateEmpty.status, 400, 'delegate without a task is a 400');
+  equal(delegateEmpty.value.error.code, 'delegate-needs-task', 'empty delegate carries delegate-needs-task');
+
+  const oversizedContext = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      v: 2,
+      intent: 'inform',
+      payload: { context: 'x'.repeat(200001) },
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      confirmed: true,
+    },
+  });
+  equal(oversizedContext.status, 400, 'an oversized context is a 400');
+  equal(oversizedContext.value.error.code, 'handoff-too-large', 'oversized context carries handoff-too-large');
+
+  const deliveryRef = await call({
+    url: `${PREFIX}/handoff`,
+    body: {
+      v: 2,
+      intent: 'continue',
+      payload: {},
+      handoffRef: 'handoff-x',
+      childSessionId: 'session-child',
+      parentSessionId: 'session-parent',
+      confirmed: true,
+    },
+  });
+  equal(deliveryRef.status, 400, 'handoffRef on a delivery is a 400');
+  equal(deliveryRef.value.error.code, 'bad-payload', 'handoffRef on a delivery carries bad-payload');
 
   const parentGone = await call({
     url: `${PREFIX}/handoff`,
@@ -240,20 +382,37 @@ async function main() {
     'non-side-chat agents are not guarded',
   );
 
+  // --- 2.6 allowlist (S4) -------------------------------------------------
+  equal(READ_ONLY_TOOLS.size, 20, 'the allowlist has 20 entries');
+  for (const name of ['cordis_inspect_list', 'cordis_inspect_query', 'cordis_inspect_self', 'job_output']) {
+    assert(!READ_ONLY_TOOLS.has(name), `${name} is removed from the allowlist`);
+    assert(typeof allow(name)?.reason === 'string', `${name} is denied by the root guard`);
+  }
+  for (const name of ['read', 'web_fetch', 'read_image', 'session_search', 'render_ui']) {
+    assert(READ_ONLY_TOOLS.has(name), `${name} stays allowed`);
+  }
+
   // --- route ownership (2.5.2 hardening) ----------------------------------
   // The routes must only ever touch this plugin's own side chat of the named
   // parent. A main session id or another child must never be driven, stopped,
   // restricted, cloned, or nested. The gate runs before any Host service is
   // touched, so live fakes are enough to prove it.
   const liveAgents = new Map();
-  services.set('agents', { get: (id) => liveAgents.get(id) });
-  const makeAgent = (id, header) => {
+  services.set('agents', { get: (id) => liveAgents.get(id) });  const makeAgent = (id, header, options = {}) => {
+    const events = options.events ?? [{ type: 'subagent/descriptor', data: { provider: 'side-discussion' } }];
     const agent = {
       id,
       session: {
         id,
         header,
-        snapshotEvents: () => [{ type: 'subagent/descriptor', data: { provider: 'side-discussion' } }],
+        inheritedEventCount: options.inheritedEventCount,
+        snapshotEvents: () => events.slice(),
+        append: (type, data) => {
+          if (options.appendThrows === true) throw new Error('append refused');
+          const nextSeq = Math.max(options.inheritedEventCount ?? 0,
+            events.reduce((max, event) => Math.max(max, event.seq ?? -1), -1) + 1);
+          events.push({ type, data, seq: nextSeq });
+        },
       },
       ctx: { on: () => () => {} },
       followups: [],
@@ -296,6 +455,71 @@ async function main() {
   equal(ownPrompt.status, 200, "prompt for this plugin's own child is accepted");
   equal(ownChild.followups.length, 1, 'the own child receives exactly one prompt');
 
+  const transcriptChild = makeAgent('session-transcript-child', {
+    origin: 'subagent',
+    parentSession: 'session-parent',
+  }, {
+    inheritedEventCount: 2,
+    events: [
+      { seq: 0, type: 'subagent/descriptor', data: { provider: 'side-discussion' } },
+      { seq: 1, type: 'user/message', data: { content: [{ type: 'text', text: 'SEED' }], source: { kind: 'user' } } },
+      { seq: 2, type: 'turn/start', data: { turn: 1 } },
+      { seq: 3, type: 'user/message', data: { content: [{ type: 'text', text: 'Q' }], source: { kind: 'user' } } },
+      { seq: 4, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'A' }] } } },
+      { seq: 5, type: 'turn/end', data: { turn: 1 } },
+    ],
+  });
+  liveAgents.set(transcriptChild.id, transcriptChild);
+
+  const transcriptMain = await call({
+    url: `${PREFIX}/transcript`,
+    body: { childSessionId: mainAgent.id, parentSessionId: 'session-parent' },
+  });
+  equal(transcriptMain.status, 403, 'transcript on a main session is a 403');
+  equal(transcriptMain.value.error.code, 'not-a-side-chat', 'main-session transcript carries not-a-side-chat');
+
+  const transcriptForeign = await call({
+    url: `${PREFIX}/transcript`,
+    body: { childSessionId: foreignChild.id, parentSessionId: 'session-parent' },
+  });
+  equal(transcriptForeign.status, 403, 'transcript for a child of another parent is a 403');
+
+  const transcriptOwn = await call({
+    url: `${PREFIX}/transcript`,
+    body: { childSessionId: transcriptChild.id, parentSessionId: 'session-parent' },
+  });
+  equal(transcriptOwn.status, 200, 'transcript for the own child returns 200');
+  equal(transcriptOwn.value.turns.length, 1, 'transcript returns the own closed turn');
+  equal(transcriptOwn.value.turns[0].user, 'Q', 'transcript returns the own user text');
+  equal(transcriptOwn.value.cut, 2, 'transcript returns the inherited cut');
+
+  const transcriptBadId = await call({
+    url: `${PREFIX}/transcript`,
+    body: { childSessionId: 'bad/id', parentSessionId: 'session-parent' },
+  });
+  equal(transcriptBadId.status, 400, 'transcript with an invalid child id is a 400');
+
+  const transcriptNoHeader = await call({
+    url: `${PREFIX}/transcript`,
+    body: { childSessionId: transcriptChild.id, parentSessionId: 'session-parent' },
+    headers: { 'x-dsh-side-discussion': undefined },
+  });
+  equal(transcriptNoHeader.status, 403, 'transcript requires the custom header');
+
+  const transcriptCrossSite = await call({
+    url: `${PREFIX}/transcript`,
+    body: { childSessionId: transcriptChild.id, parentSessionId: 'session-parent' },
+    headers: { 'sec-fetch-site': 'cross-site' },
+  });
+  equal(transcriptCrossSite.status, 403, 'transcript rejects cross-site metadata');
+
+  const transcriptNonJson = await call({
+    url: `${PREFIX}/transcript`,
+    body: { childSessionId: transcriptChild.id, parentSessionId: 'session-parent' },
+    headers: { 'content-type': 'text/plain' },
+  });
+  equal(transcriptNonJson.status, 415, 'transcript rejects a non-JSON content type');
+
   const mainEditable = await call({
     url: `${PREFIX}/set-editable`,
     body: {
@@ -321,6 +545,201 @@ async function main() {
   });
   equal(nestedCreate.status, 409, 'a side chat cannot open another side chat');
   equal(nestedCreate.value.error.code, 'nested-side-chat', 'nesting carries nested-side-chat');
+
+  // --- identity classification and legacy repair (S2) --------------------
+  const childHeader = { origin: 'subagent', parentSession: 'session-parent' };
+  const descriptor = (seq, provider = 'side-discussion') => ({
+    type: 'subagent/descriptor', seq, data: { provider, label: 'Old' },
+  });
+  equal(classifyChild(childHeader, [descriptor(3)], 3), 'ours-native',
+    'a descriptor at the seed cut is native');
+  equal(classifyChild(childHeader, [descriptor(1)], 5), 'ours-legacy',
+    'a descriptor before the cut is legacy');
+  equal(classifyChild(childHeader, [descriptor(1), { type: 'session/end-seed', seq: 10, data: { inherited: true } }], undefined), 'ours-legacy',
+    'without a cut the last inherited marker is the boundary');
+  equal(classifyChild(childHeader, [descriptor(1), { type: 'session/end-seed', seq: 10, data: {} }], undefined), 'ours-native',
+    'a non-inherited restore tail is ignored');
+  equal(classifyChild(childHeader, [descriptor(1, 'other')], 0), 'not-ours',
+    'another provider descriptor is not ours');
+  equal(classifyChild({ origin: 'main' }, [descriptor(1)], 0), 'not-ours',
+    'a main session is never ours');
+
+  const legacyEvents = [descriptor(1)];
+  const legacyChild = makeAgent('session-legacy-live', childHeader, {
+    events: legacyEvents,
+    inheritedEventCount: 5,
+  });
+  liveAgents.set(legacyChild.id, legacyChild);
+  const legacyPrompt = await call({
+    url: `${PREFIX}/prompt`,
+    body: { childSessionId: legacyChild.id, parentSessionId: 'session-parent', text: 'hi' },
+  });
+  equal(legacyPrompt.status, 200, 'a legacy thread is repaired on first use');
+  equal(legacyEvents.length, 2, 'repair appends exactly one descriptor');
+  equal(legacyEvents[1].type, 'subagent/descriptor', 'repair appends a descriptor event');
+  equal(legacyChild.followups.length, 1, 'the repaired child receives the prompt');
+
+  const brokenChild = makeAgent('session-broken-live', childHeader, {
+    events: [descriptor(1)],
+    inheritedEventCount: 5,
+    appendThrows: true,
+  });
+  liveAgents.set(brokenChild.id, brokenChild);
+  const brokenPrompt = await call({
+    url: `${PREFIX}/prompt`,
+    body: { childSessionId: brokenChild.id, parentSessionId: 'session-parent', text: 'hi' },
+  });
+  equal(brokenPrompt.status, 409, 'a legacy thread that cannot be repaired is a 409');
+  equal(brokenPrompt.value.error.code, 'legacy-thread', 'the failure carries legacy-thread');
+  equal(brokenChild.followups.length, 0, 'an unrepaired child is never prompted');
+
+  // Cold legacy thread: resume from the durable log, then repair in place.
+  const coldEvents = [descriptor(1)];
+  const coldHeader = { origin: 'subagent', parentSession: 'session-parent', cwd: 'C:/work' };
+  let coldDisposed = false;
+  const coldAgent = {
+    id: 'session-legacy-cold',
+    session: {
+      id: 'session-legacy-cold',
+      header: coldHeader,
+      inheritedEventCount: 5,
+      snapshotEvents: () => coldEvents.slice(),
+      append: (type, data) => {
+        coldEvents.push({ type, data, seq: Math.max(5, coldEvents.length) });
+      },
+    },
+    ctx: {
+      tools: {
+        definitions: () => [{ name: 'read' }],
+        restrict: () => () => {},
+        guard: () => () => {},
+      },
+      on: () => () => {},
+    },
+    inbox: { clear: () => {} },
+    followups: [],
+    followup(message) { this.followups.push(message); },
+  };
+  services.get('agents').resume = async () => ({
+    agent: coldAgent,
+    dispose: async () => { coldDisposed = true; },
+  });
+  services.set('sessionPersistence', {
+    open: async (id) => {
+      if (id !== coldAgent.id) throw new Error('no stored log');
+      return {
+        header: coldHeader,
+        inheritedEventCount: 5,
+        read: async () => ({ events: coldEvents.slice() }),
+        close: async () => {},
+      };
+    },
+  });
+  const coldPrompt = await call({
+    url: `${PREFIX}/prompt`,
+    body: { childSessionId: coldAgent.id, parentSessionId: 'session-parent', text: 'hi' },
+  });
+  equal(coldPrompt.status, 200, 'a cold legacy thread is repaired after resume');
+  equal(coldDisposed, false, 'the repaired cold child is not disposed');
+  equal(coldEvents.filter((event) => event.type === 'subagent/descriptor').length, 2,
+    'the cold repair appends one descriptor');
+  equal(coldAgent.followups.length, 1, 'the repaired cold child receives the prompt');
+
+  const stopNoParent = await call({ url: `${PREFIX}/stop`, body: { childSessionId: ownChild.id } });
+  equal(stopNoParent.status, 400, 'stop requires a parent');
+  const modelsNoParent = await call({ url: `${PREFIX}/models`, body: { childSessionId: ownChild.id } });
+  equal(modelsNoParent.status, 400, 'models requires a parent');
+  const permissionsNoParent = await call({ url: `${PREFIX}/permissions`, body: { childSessionId: ownChild.id } });
+  equal(permissionsNoParent.status, 400, 'permissions requires a parent');
+
+  const status = await call({
+    url: `${PREFIX}/status`,
+    body: { childSessionId: ownChild.id, parentSessionId: 'session-parent' },
+  });
+  equal(status.status, 200, 'status is reachable');
+  equal(status.value.lifecycle, 'open', 'status reports the open lifecycle');
+  const statusWrongParent = await call({
+    url: `${PREFIX}/status`,
+    body: { childSessionId: ownChild.id, parentSessionId: 'session-other' },
+  });
+  equal(statusWrongParent.status, 403, 'status rejects a wrong parent');
+  const badPresence = await call({
+    url: `${PREFIX}/presence`,
+    body: { clientId: 'client-1', childSessionIds: 'not-an-array' },
+  });
+  equal(badPresence.status, 400, 'presence rejects a non-array child list');
+  const presence = await call({
+    url: `${PREFIX}/presence`,
+    body: { clientId: 'client-1', childSessionIds: [ownChild.id] },
+  });
+  equal(presence.status, 200, 'presence accepts an open child');
+  equal(presence.value.accepted, true, 'presence reports accepted');
+
+  // --- attachment caps are checked before the child is touched (S6) -------
+  const attachment = (data) => ({ kind: 'image', mediaType: 'image/png', data });
+  const tooMany = await call({
+    url: `${PREFIX}/prompt`,
+    body: {
+      childSessionId: 'session-unknown',
+      parentSessionId: 'session-parent',
+      text: '',
+      attachments: Array.from({ length: 9 }, () => attachment('AAAA')),
+    },
+  });
+  equal(tooMany.status, 400, 'nine attachments are rejected before the child is resolved');
+  equal(tooMany.value.error.code, 'too-many-attachments', 'nine attachments carry too-many-attachments');
+  const tooLargeItem = await call({
+    url: `${PREFIX}/prompt`,
+    body: {
+      childSessionId: 'session-unknown',
+      parentSessionId: 'session-parent',
+      text: '',
+      attachments: [attachment('A'.repeat(11184813))],
+    },
+  });
+  equal(tooLargeItem.status, 400, 'one oversized attachment is rejected');
+  equal(tooLargeItem.value.error.code, 'attachment-too-large', 'the oversized item carries attachment-too-large');
+  const tooLargeTotal = await call({
+    url: `${PREFIX}/prompt`,
+    body: {
+      childSessionId: 'session-unknown',
+      parentSessionId: 'session-parent',
+      text: '',
+      attachments: [attachment('A'.repeat(7500000)), attachment('A'.repeat(7500000))],
+    },
+  });
+  equal(tooLargeTotal.status, 400, 'an oversized total is rejected');
+  equal(tooLargeTotal.value.error.code, 'attachments-too-large', 'the total carries attachments-too-large');
+
+  // --- a real socket must still receive the 413 JSON ----------------------
+  const server = http.createServer((req, res) => { void route(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const oversized = Buffer.alloc(16 * 1024 * 1024 + 4096, 0x20);
+  const realResult = await new Promise((resolve, reject) => {
+    const request = http.request({
+      host: '127.0.0.1',
+      port,
+      method: 'POST',
+      path: `${PREFIX}/save`,
+      headers: {
+        host: `127.0.0.1:${port}`,
+        'content-type': 'application/json',
+        'content-length': String(oversized.length),
+        'x-dsh-side-discussion': '1',
+      },
+    }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => { body += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode, body }));
+    });
+    request.on('error', reject);
+    request.end(oversized);
+  });
+  server.close();
+  equal(realResult.status, 413, 'a real socket receives 413 for an oversized body');
+  equal(JSON.parse(realResult.body).error.code, 'too-large', 'the real 413 carries too-large');
 
   console.log('SMOKE OK (route boundary)');
 }

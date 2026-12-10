@@ -4,8 +4,13 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
 `interrupted`), and can be saved as a normal top-level session.
 
-Version **2.5.2** uses the independent Plan B runtime; see
+Version **2.5.2** is the latest published release; see
 [CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
+
+> This working tree is **2.6.0-dev** (handoff v2 and the S1/S2/S3/S4/S5/S6/S8/S9/S10/S11/S12 changes, unreleased).
+> The npm/GitHub latest tag remains 2.5.2 until the 2.6.0 release; design and test documents
+> use the `2.6.0-dev` label, while `package.json`, README, CHANGELOG, RELEASE and TEST-PLAN
+> keep the published `2.5.2` version until S7 bumps it.
 
 ## Install
 
@@ -117,6 +122,44 @@ turns are shown. The **History** control in the sub-session composer reveals
 them again. The Host computes the child's first own turn from the seed boundary
 and the client applies a per-child, turn-scoped display rule, so opening the
 chat no longer floods the panel with the whole parent transcript.
+
+## Storage maintenance
+
+Side chats are hidden sessions. When one is closed (or saved, which closes the
+source), the plugin archives the side chat's **own events** (not a second copy
+of the parent) under `<DSH_HOME>/side-discussion/archive/<childId>/`, including
+a searchable transcript, metadata, and SHA-256 manifest. Saved top-level
+sessions, parent sessions, attachments, and archives are never deleted by this
+path.
+
+The archived threads are searchable from the right-sidebar archive page
+(**Side chat archive** / **侧聊归档**). The page shows the host-generated title
+when available, otherwise the first real user question; old archives with the
+initial `Side: New thread` metadata are displayed correctly immediately and are
+migrated in the background on startup.
+
+Host logs are reclaimed automatically on the **next normal DSH start**:
+
+1. Close a side chat (or save it; the source closes).
+2. Archive is written and verified; the row is marked `pendingDelete`.
+3. On the next start, the plugin removes the old side-chat host log and its
+   projection cache; the archive remains. If the process crashed earlier, the
+   same startup pass resumes. No terminal command is required.
+
+Old side chats without a plugin state row are archived as **legacy** entries on
+startup but are **not** deleted automatically; use the archive page's explicit
+cleanup button to schedule deletion on the next start.
+
+The offline CLI remains as a manual recovery/escape hatch:
+
+```bash
+dsh-side-chat-prune --dry-run
+dsh-side-chat-prune --apply --yes --force --process-name "DeepSeek Harness"
+```
+
+It skips archive-managed rows and preserves unknown state fields. See
+[`design/2.6/S5-ARCHIVE.md`](design/2.6/S5-ARCHIVE.md) for the archive design,
+and [`design/2.6/S5-STORAGE.md`](design/2.6/S5-STORAGE.md) for the CLI contract.
 
 ## Forward
 

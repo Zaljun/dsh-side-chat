@@ -19,8 +19,11 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
+
+process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-sidechat-client-'));
 
 let definition;
 
@@ -68,6 +71,7 @@ equal(
 const effects = [];
 const slotEntries = [];
 const tabTypes = [];
+let refreshCalls = 0;
 let localeRegistration = null;
 
 const ctx = {
@@ -116,6 +120,10 @@ const ctx = {
   sessions: {
     list: { getSnapshot: () => ({ ids: [], byId: {} }) },
     retain: () => ({ release() {}, ready: Promise.resolve({}) }),
+    refresh() {
+      refreshCalls += 1;
+      return Promise.resolve();
+    },
   },
   uiWorkspace: { openSession() {} },
   sidebarRightTabs: {
@@ -133,7 +141,9 @@ assert(typeof localeRegistration.dict.zh['tab.title'] === 'string', 'zh dictiona
 assert(typeof localeRegistration.dict.en['tab.title'] === 'string', 'en dictionary carries tab.title');
 equal(localeRegistration.dict.zh['tab.chatTitle'], 'Side chat', 'zh host chat tab title is Side chat');
 equal(localeRegistration.dict.en['tab.chatTitle'], 'Side chat', 'en host chat tab title is Side chat');
-equal(effects.length, 13, 'activation registers thirteen effects');
+equal(effects.length, 16, 'activation registers sixteen effects');
+equal(refreshCalls, 1, 'startup refreshes the session list once');
+assert(tabTypes.some((type) => type.id === '@j3s5i3/dsh-side-chat-archive'), 'registers the archive tab type');
 
 // 2.3.4 surfaces that cannot render headlessly: the pane-wide drop target must
 // stay scoped to this side chat, the hint must be localized, and the send
@@ -152,7 +162,12 @@ assert(
   dragEvents.every((type) => source.includes(`addEventListener('${type}'`)),
   'drop target listens for every drag event',
 );
-assert(source.includes('.slice(0, 8)'), 'attachment list keeps the eight-file cap');
+assert(source.includes('MAX_ATTACHMENT_FILES = 8'), 'attachment count cap is declared');
+assert(source.includes('clipboardFiles(event)'), 'paste reads clipboard files');
+assert(source.includes("origin: 'paste'"), 'paste marks its attachments');
+assert(source.includes("'readonly.badge': '不写工作区'"), 'zh badge says no workspace writes');
+assert(source.includes("'readonly.badge': 'No workspace writes'"), 'en badge says no workspace writes');
+assert(source.includes('检索发送给外部服务'), 'zh copy discloses search/fetch egress');
 
 // 2.3.5 drafts: per-child key, bounded store, debounced writes, and a flush on
 // pagehide so a reload right after typing still keeps the text.
@@ -184,6 +199,161 @@ assert(source.includes('quoteChipOf'), 'selection guards keep the caret out of q
 const test = definition.__test;
 assert(test !== undefined && typeof test.serializeComposerSegments === 'function', 'definition exposes its quote helpers');
 equal(test.serializeComposerSegments([{ type: 'text', text: 'hello' }]), 'hello', 'plain text round-trips');
+
+// 2.6 attachments: all-or-nothing planning, clipboard files, and safe names.
+const fileOf = (size, type = 'image/png', name = 'x.png') => ({ size, type, name });
+equal(test.planAttachments([], Array.from({ length: 8 }, () => fileOf(1))).accepted.length, 8, 'eight files are accepted');
+equal(test.planAttachments([], Array.from({ length: 9 }, () => fileOf(1))).accepted.length, 0, 'nine files are rejected as a batch');
+equal(test.planAttachments([], [fileOf(8 * 1024 * 1024)]).accepted.length, 1, 'an 8 MiB file is accepted');
+equal(test.planAttachments([], [fileOf(8 * 1024 * 1024 + 1)]).accepted.length, 0, 'an 8 MiB + 1 file is rejected');
+equal(test.planAttachments([], Array.from({ length: 8 }, () => fileOf(2 * 1024 * 1024))).accepted.length, 0, 'a batch over the encoded total is rejected');
+equal(test.safeAttachmentName('..\\evil\u0000.png'), 'evil.png', 'attachment names keep only a clean basename');
+assert(/^pasted-\d{8}-\d{6}\.png$/.test(test.pastedAttachmentName({ type: 'image/png' })), 'pasted images get a stable name');
+equal(test.clipboardFiles({ clipboardData: { files: [fileOf(1)], items: [] } }).length, 1, 'clipboard files are preferred');
+equal(test.clipboardFiles({ clipboardData: { files: [], items: [{ kind: 'file', getAsFile: () => fileOf(1) }] } }).length, 1, 'clipboard file items are the fallback');
+const previewBody = test.buildPreviewBody({
+  childId: 'session-child',
+  parentId: 'session-parent',
+  intent: 'inform',
+  payload: { context: 'x', question: '', task: '', acceptance: [], constraints: '' },
+});
+equal(Object.keys(previewBody).sort(), ['childSessionId', 'dryRun', 'intent', 'parentSessionId', 'payload', 'v'], 'preview body is a whitelist');
+assert(!('confirmed' in previewBody) && !('content' in previewBody) && !('summary' in previewBody), 'preview body carries no confirmed/content/summary');
+const deliveryBody = test.buildDeliveryBody({
+  childId: 'session-child',
+  parentId: 'session-parent',
+  intent: 'ask',
+  payload: { context: 'x', question: 'q', task: '', acceptance: [], constraints: '' },
+  summary: 's',
+});
+equal(deliveryBody.confirmed, true, 'delivery body is confirmed');
+assert(!('dryRun' in deliveryBody), 'delivery body has no dryRun');
+equal(test.handoffPreviewAllowed({ v: 2, dryRun: true, text: 'x' }), true, 'a v2 preview is usable');
+equal(test.handoffPreviewAllowed({ text: 'x' }), false, 'an old host response is not a preview');
+equal(test.handoffPreviewAllowed({ v: 2, dryRun: true, legacy: true, text: 'x' }), true, 'legacy preview text remains usable');
+equal(test.handoffDraftKey('inform', { context: 'a', question: '', task: '', acceptance: [], constraints: '' }, ''),
+  test.handoffDraftKey('inform', { context: 'a', question: '', task: '', acceptance: [], constraints: '' }, ''),
+  'the draft key is stable');
+assert(test.handoffDraftKey('inform', { context: 'b', question: '', task: '', acceptance: [], constraints: '' }, '')
+  !== test.handoffDraftKey('inform', { context: 'a', question: '', task: '', acceptance: [], constraints: '' }, ''),
+  'the draft key changes with the context');
+equal(test.handoffLocalError('ask', { context: '', question: '', task: '', acceptance: [], constraints: '' }), 'forward.error.askNeedsQuestion', 'ask without a question is rejected locally');
+equal(test.handoffLocalError('delegate', { context: '', question: '', task: 't', acceptance: [], constraints: '' }), 'forward.error.delegateNeedsAcceptance', 'delegate without acceptance is rejected locally');
+equal(test.handoffLocalError('inform', { context: 'x', question: '', task: '', acceptance: [], constraints: '' }), '', 'inform with context passes locally');
+equal(test.informLooksImperative('请执行这个命令'), true, 'imperative Chinese is detected');
+equal(test.informLooksImperative('a summary only'), false, 'plain prose is not imperative');
+equal(test.handoffErrorKey('ask-needs-question'), 'forward.error.askNeedsQuestion', 'ask error maps to its field message');
+equal(test.handoffErrorKey('confirmation-required'), 'forward.hostOutdated', 'a preview confirmation error means the host is old');
+const s8Turns = [
+  { index: 1, turn: 7, user: 'U1', assistant: 'A1', userTruncated: false, assistantTruncated: false },
+  { index: 2, turn: 8, user: 'U2', assistant: 'A2\nsecond line', userTruncated: false, assistantTruncated: false },
+  { index: 3, turn: 9, user: 'U3', assistant: 'A3', userTruncated: false, assistantTruncated: true },
+];
+equal(test.defaultTranscriptSelection(s8Turns, 8), { selected: ['8:user', '8:assistant'], currentTurnMissing: false }, 'default selection uses the exact absolute turn');
+equal(test.defaultTranscriptSelection(s8Turns, 99), { selected: [], currentTurnMissing: true }, 'a missing turn selects nothing');
+equal(test.defaultTranscriptSelection(s8Turns, undefined).selected, ['9:user', '9:assistant'], 'without a turn the last turn is selected');
+const s8Context = test.buildTranscriptContext(s8Turns, ['7:user', '7:assistant', '8:assistant']);
+assert(s8Context.includes('Turn 1') && s8Context.includes('Turn 2'), 'transcript labels use the global own index');
+assert(s8Context.includes('User:\n  U1') && s8Context.includes('Assistant:\n  A1'), 'transcript content is indented under its role');
+assert(!s8Context.includes('User:\n  U2'), 'unselected user cards are omitted');
+assert(test.buildTranscriptContext(s8Turns, ['9:assistant']).includes('[truncated]'), 'a truncated card carries a marker');
+assert(test.buildTranscriptContext([{ index: 1, turn: 1, user: 'a\u2028b', assistant: 'A' }], ['1:user']).includes('a\n  b'), 'line separators are normalized');
+equal(test.insertTranscriptContext(s8Turns, ['7:user'], 'replace', 'old'), { text: 'Turn 1\nUser:\n  U1', allowed: true, reason: '' }, 'replace writes only the selection');
+equal(test.insertTranscriptContext(s8Turns, ['7:user'], 'append', 'old'), { text: 'old\n\nTurn 1\nUser:\n  U1', allowed: true, reason: '' }, 'append keeps the existing body');
+equal(test.insertTranscriptContext(s8Turns, [], 'replace', ''), { text: '', allowed: false, reason: 'empty' }, 'an empty selection cannot be inserted');
+const s8Built = test.buildTranscriptContext(s8Turns, ['7:user']);
+const s8LimitExisting = 'a'.repeat(200000 - s8Built.length - 2);
+equal(test.insertTranscriptContext(s8Turns, ['7:user'], 'append', s8LimitExisting).allowed, true, 'exactly 200k is allowed');
+equal(test.insertTranscriptContext(s8Turns, ['7:user'], 'append', `${s8LimitExisting}a`).allowed, false, 'over 200k is rejected');
+const s8Defaults = test.applyTranscriptDefaults({ question: 'old', questionEdited: false }, s8Turns, ['7:user', '8:user', '7:assistant', '8:assistant']);
+equal(s8Defaults.question, 'U2', 'ask default takes the last selected user text');
+equal(s8Defaults.summary, undefined, 'S9 moved the summary default out of applyTranscriptDefaults');
+equal(test.applyTranscriptDefaults({ question: 'mine', questionEdited: true }, s8Turns, ['7:user', '7:assistant']), { question: 'mine' }, 'an edited question is not overwritten');
+equal(test.transcriptResponseApplies(1, 1), true, 'a matching transcript response applies');
+equal(test.transcriptResponseApplies(1, 2), false, 'a stale transcript response is dropped');
+equal(test.selectorAvailability({ cutKnown: false, loading: false, error: '' }), { enabled: false, reason: 'cut-unknown' }, 'an unknown cut disables the selector');
+equal(test.selectorAvailability({ cutKnown: true, loading: true, error: '' }).enabled, false, 'a loading selector is disabled');
+equal(test.selectorAvailability({ cutKnown: true, loading: false, error: 'x' }).enabled, false, 'an error disables the selector');
+equal(test.selectorAvailability({ cutKnown: true, loading: false, error: '' }).enabled, true, 'a known cut enables the selector');
+equal(test.transcriptErrorKey('not-found'), 'forward.hostOutdated', 'an old Host transcript maps to hostOutdated');
+equal(test.transcriptErrorKey('not-a-side-chat'), 'forward.selector.failed', 'a foreign transcript maps to the selector error');
+equal(test.MAX_TRANSCRIPT_CONTEXT, 200000, 'the client uses the 200k transcript limit');
+assert(typeof localeRegistration.dict.zh['forward.selector.open'] === 'string' && typeof localeRegistration.dict.en['forward.selector.open'] === 'string', 'selector open key is localized');
+assert(typeof localeRegistration.dict.zh['forward.selector.backgroundOnly'] === 'string' && typeof localeRegistration.dict.en['forward.selector.backgroundOnly'] === 'string', 'selector background-only key is localized');
+
+const s9T = (key, vars) => {
+  let value = localeRegistration.dict.zh[key] ?? key;
+  if (vars !== undefined) {
+    for (const [name, replacement] of Object.entries(vars)) value = value.split(`{${name}}`).join(String(replacement));
+  }
+  return value;
+};
+const s9Multi = 'Turn 1\nUser:\n  Q1\nAssistant:\n  A1\n\nTurn 2\nUser:\n  Q2\n  Q2b\nAssistant:\n  A2';
+equal(test.firstSummaryLine('first\nsecond', false), 'first', 'the plain first line is used without transcript mode');
+equal(test.firstSummaryLine(s9Multi, true), 'A2', 'the last assistant block wins in transcript mode');
+equal(test.firstSummaryLine('Turn 1\nUser:\n  ONLY1\n  ONLY2', true), 'ONLY1', 'a user-only transcript uses the last user block first line');
+equal(test.firstSummaryLine('Turn 1\nUser:\n  Q\nAssistant:\n  A\n\nTurn 2\nUser:\n  LAST\n  LAST2\nAssistant:\n', true), 'LAST', 'an empty final assistant falls back to the last user block first line');
+equal(test.firstSummaryLine('first\nAssistant:\n  hidden', false), 'first', 'manual text does not parse an Assistant label');
+equal(test.firstSummaryLine('=== END SIDE-CHAT CONTEXT ===\nreal first', false), 'real first', 'marker lines are skipped');
+equal(test.summarizeHandoff(s9T, { intent: 'inform', context: 'first\nsecond', fromTranscript: false }), '告知 · first', 'inform auto summary has the category and first line');
+equal(test.summarizeHandoff(s9T, { intent: 'ask', question: 'Q1\nQ2', fromTranscript: false }), '提问 · Q1', 'ask auto summary uses the question');
+equal(test.summarizeHandoff(s9T, { intent: 'delegate', task: 'T1', acceptance: ['a', 'b'], fromTranscript: false }), '委托 · T1（2 条验收）', 'delegate auto summary carries the acceptance count');
+equal(test.summarizeHandoff(s9T, { intent: 'continue', mainTask: 'M1', context: 'C', fromTranscript: false }), '继续 · M1', 'continue auto summary uses mainTask');
+equal(test.summarizeHandoff(s9T, { intent: 'continue', mainTask: '', context: 'C', fromTranscript: false }), '继续 · C', 'an empty mainTask falls back to context');
+equal(test.summarizeHandoff(s9T, { intent: 'inform', context: 'x'.repeat(200), fromTranscript: false }).length, 160, 'the client summary is capped at 160');
+equal(test.summarizeHandoff(s9T, { intent: 'delegate', task: 'x'.repeat(200), acceptance: ['a', 'b'], fromTranscript: false }).endsWith('（2 条验收）'), true, 'the acceptance suffix survives the truncation');
+equal(test.summarizeHandoff(s9T, { intent: 'inform', context: '', fromTranscript: false }), '告知', 'an empty content summary is category-only');
+equal(test.effectiveSummary('', 'auto'), 'auto', 'an empty summary means auto');
+equal(test.effectiveSummary('mine', 'auto'), 'mine', 'a user summary is used verbatim');
+equal(test.summaryFieldValue(false, '', 'auto'), { value: 'auto', placeholder: '' }, 'an unedited summary shows the auto value');
+equal(test.summaryFieldValue(true, '', 'auto'), { value: '', placeholder: 'auto' }, 'an edited-empty summary shows the auto value as placeholder');
+equal(test.summaryFieldValue(true, 'mine', 'auto'), { value: 'mine', placeholder: '' }, 'an edited summary shows its own value');
+equal(test.previewToggleAction({ hasPreview: false, previewValid: false }), 'preview', 'an absent preview must be fetched');
+equal(test.previewToggleAction({ hasPreview: true, previewValid: false }), 'preview', 'a stale preview must be fetched');
+equal(test.previewToggleAction({ hasPreview: true, previewValid: true }), 'toggle', 'a valid preview toggles');
+test.publishHandoffNotice({ childId: 'c1', queued: false });
+equal(test.getHandoffNotice('c1').queued, false, 'a delivered notice is stored by child');
+test.publishHandoffNotice({ childId: 'c1', queued: true });
+equal(test.getHandoffNotice('c1').queued, true, 'a new notice replaces the old one');
+test.dismissHandoffNotice('c1');
+equal(test.getHandoffNotice('c1'), null, 'dismissing clears the notice');
+for (let index = 0; index < 21; index += 1) test.publishHandoffNotice({ childId: `cap-${index}`, queued: false });
+equal(test.getHandoffNotice('cap-0'), null, 'the notice map is capped at 20 entries');
+equal(test.getHandoffNotice('cap-20') !== null, true, 'the newest notice survives the cap');
+for (let index = 0; index < 21; index += 1) test.clearHandoffNotice(`cap-${index}`);
+assert(typeof localeRegistration.dict.zh['forward.notice.delivered'] === 'string' && typeof localeRegistration.dict.en['forward.notice.delivered'] === 'string', 'notice delivered key is localized');
+assert(typeof localeRegistration.dict.zh['forward.preview.cardSummary'] === 'string' && typeof localeRegistration.dict.en['forward.preview.cardSummary'] === 'string', 'preview card-summary key is localized');
+assert(typeof localeRegistration.dict.zh['forward.summaryAuto'] === 'string' && typeof localeRegistration.dict.en['forward.summaryAuto'] === 'string', 'summary auto key is localized');
+equal(localeRegistration.dict.zh['forward.field.constraints'], '限制条件', 'the constraints label uses the plain wording');
+assert(typeof localeRegistration.dict.zh['forward.field.constraintsHint'] === 'string' && typeof localeRegistration.dict.en['forward.field.constraintsHint'] === 'string', 'the constraints hint is localized');
+equal(localeRegistration.dict.zh['forward.field.optional'], '可选', 'the optional chip is localized');
+equal(localeRegistration.dict.zh['forward.preview'], '浏览主会话将看到的内容', 'the preview button uses the review wording');
+equal(test.sendGateState({ localError: '', confirmed: true, locked: false, mainTaskBusy: false }), { enabled: true, blockedReason: '' }, 'the send gate ignores preview validity');
+equal(test.sendGateState({ localError: '', confirmed: true, locked: true, mainTaskBusy: false }).blockedReason, 'sending', 'a locked dialog cannot send');
+equal(test.sendGateState({ localError: 'x', confirmed: true, locked: false, mainTaskBusy: false }).blockedReason, 'local-error', 'a local error blocks the send');
+equal(test.sendGateState({ localError: '', confirmed: false, locked: false, mainTaskBusy: false }).blockedReason, 'confirm', 'the confirmation is required');
+equal(test.sendGateState({ localError: '', confirmed: true, locked: false, mainTaskBusy: true }).blockedReason, 'main-task', 'a pending main task blocks continue');
+equal(localeRegistration.dict.zh['forward.summaryHint'], '自动：类别+内容；清空仍自动', 'the summary hint stays visible');
+assert(typeof localeRegistration.dict.zh['forward.previewOptional'] === 'string' && typeof localeRegistration.dict.en['forward.previewOptional'] === 'string', 'the optional preview hint is localized');
+equal(localeRegistration.dict.zh['forward.summaryNote'], '摘要只用于卡片显示，不会作为回传内容发给主会话。', 'the summary note explains it is not sent');
+equal(localeRegistration.dict.en['forward.summaryNote'], 'The summary is only shown on the handoff card; it is not sent as handoff content.', 'the English summary note is present');
+assert(typeof localeRegistration.dict.zh['forward.field.contextOptional'] === 'string' && localeRegistration.dict.zh['forward.field.contextOptional'].includes('上下文'), 'the optional context field uses the standard term');
+equal(localeRegistration.dict.zh['handoff.continue'], '让主会话处理', 'the card primary action says handle, not continue');
+assert(localeRegistration.dict.zh['handoff.informHint'].includes('主会话立即处理这条回传'), 'the inform hint explains both states');
+assert(localeRegistration.dict.zh['handoff.intentDesc.inform'].includes('不触发主会话回复'), 'the inform mode description is present');
+assert(localeRegistration.dict.zh['forward.field.acceptance'].includes('必填'), 'the acceptance label states it is required');
+equal(localeRegistration.dict.zh['forward.field.acceptance'], '验收标准（必填）', 'the acceptance label is exact');
+assert(localeRegistration.dict.zh['forward.field.acceptanceHint'].includes('至少填一条'), 'the acceptance hint explains the requirement');
+assert(localeRegistration.dict.zh['forward.field.acceptancePlaceholder'].includes('例如'), 'the acceptance placeholder gives an example');
+assert(source.includes('.sd-tabs') && source.includes('repeat(4, minmax(0, 1fr))') && source.includes('height: 38px'), 'the mode tabs are a prominent four-column grid');
+assert(source.includes('.sd-acceptance-row .sd-input') && source.includes('height: 30px') && source.includes('.sd-acceptance-row .sd-small-button'), 'the acceptance input and delete button share a height');
+assert(typeof localeRegistration.dict.zh['forward.envelope.ask'] === 'string' && typeof localeRegistration.dict.en['forward.envelope.delegate'] === 'string', 'the ask/delegate envelopes are localized');
+assert(typeof localeRegistration.dict.zh['forward.blocked.mainTask'] === 'string' && typeof localeRegistration.dict.en['forward.mainTaskLoading'] === 'string', 'the send gate reasons are localized');
+assert(source.includes('.sd-acceptance-row .sd-small-button') && source.includes('white-space: nowrap') && source.includes('flex: 0 0 auto'), 'the acceptance delete button cannot wrap');
+assert(source.includes('.sd-advanced summary::-webkit-details-marker') && source.includes('list-style: none'), 'the advanced summary hides the native marker');
+assert(source.includes('.sd-optional-chip') && source.includes('.sd-summary-hint') && source.includes("className: 'sd-envelope'"), 'the advanced/summary/envelope styles are present');
+assert(!source.includes('data-sd-preview-required') && !source.includes("'forward.previewRequired'") && !source.includes("'forward.previewReady'"), 'the required-preview UI is gone');
+assert(source.includes('sendingRef.current') && source.includes('sendGateState') && source.includes('envelopeText'), 'the send gate, re-entry guard and envelope are wired');
 equal(
   test.serializeComposerSegments([
     { type: 'text', text: 'a' },
@@ -263,10 +433,13 @@ assert(
   chatTitle !== undefined && chatTitle.options.key === '@deepseek-ai/dsh-client-ui-subagent',
   'host subagent chat title slot is overridden',
 );
-equal(slotEntries.length, 11, 'activation registers eleven slots');
+equal(slotEntries.length, 12, 'activation registers twelve slots');
 
-equal(tabTypes.length, 1, 'registers exactly one sidebar tab type');
-const tab = tabTypes[0];
+equal(tabTypes.length, 2, 'registers exactly two sidebar tab types');
+const tab = tabTypes.find((candidate) => candidate.id === '@j3s5i3/dsh-side-chat');
+const archiveTab = tabTypes.find((candidate) => candidate.id === '@j3s5i3/dsh-side-chat-archive');
+assert(tab !== undefined && archiveTab !== undefined, 'launcher and archive tab types are registered');
+equal(archiveTab.kind, 'side-discussion-archive', 'archive tab kind is owned');
 equal(tab.id, '@j3s5i3/dsh-side-chat', 'tab type id is namespaced');
 equal(tab.kind, 'side-discussion', 'tab kind is owned (not better-sidebar sidechat)');
 equal(tab.keepMounted, false, 'tab type stays unmounted when hidden');

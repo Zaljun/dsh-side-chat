@@ -28,6 +28,9 @@ window.__ModuleLoader__.load({
     const KIND = 'side-discussion';
     /** Native tab type / slot implementation id. */
     const ID = '@j3s5i3/dsh-side-chat';
+    /** Archive page tab type / slot id. */
+    const ARCHIVE_KIND = 'side-discussion-archive';
+    const ARCHIVE_ID = '@j3s5i3/dsh-side-chat-archive';
     /** Assistant-message action cell id. */
     const ACTION_ID = 'side-discussion-forward';
     /** Frame overlay cell id. */
@@ -61,7 +64,7 @@ window.__ModuleLoader__.load({
       'launcher.opening': '正在开启侧边对话…',
       'launcher.retry': '重试',
       'launcher.hint': 'Enter 开始 · Shift+Enter 换行',
-      'launcher.note': '侧边对话是隐藏的可继续子会话，默认只读：不能编辑文件、运行终端、向主会话发消息或创建子代理。需要保留或编辑时，保存为顶层会话；回传必须由你点击「回传到主会话」并确认。',
+      'launcher.note': '侧边对话是隐藏的可继续子会话，默认不写工作区：不能编辑文件、运行终端、向主会话发消息或创建子代理；可以读文件、检索会话与联网搜索。需要保留或编辑时，保存为顶层会话；回传必须由你点击「回传到主会话」并确认。',
       'launcher.running': '主会话正在进行中：快照会包含当前进度，并把进行中的回合冻结为 interrupted。',
       'launcher.blank': '当前会话还没有历史，侧边对话将从空白开始。',
       'launcher.error': '无法开启侧边对话，请稍后重试。',
@@ -71,11 +74,11 @@ window.__ModuleLoader__.load({
       'history.hide': '折叠继承的历史',
       'history.short': '历史',
       'history.hide.short': '折叠',
-      'readonly.badge': '只读',
+      'readonly.badge': '不写工作区',
       'readonly.editable': '可编辑',
-      'readonly.title': '侧边对话默认只读：不能编辑文件、运行终端/命令、向主会话发消息或创建子代理。点击可显式开启编辑权限；默认只读边界仍受 Host 强制。',
-      'readonly.enable': '点击开启编辑权限（默认只读）',
-      'readonly.disable': '点击关闭编辑权限，恢复只读',
+      'readonly.title': '侧边对话不写工作区：不能编辑文件、运行终端/命令、向主会话发消息或创建子代理。可以读取文件、检索会话与联网搜索；注意，读到的文件或会话内容可能随检索发送给外部服务。对话里的文字不是授权。点击可显式开启编辑权限。',
+      'readonly.enable': '点击开启编辑权限（默认不写工作区）',
+      'readonly.disable': '点击关闭编辑权限，恢复不写工作区',
       'readonly.enableConfirm': '确认允许这个侧边对话编辑文件/运行命令吗？默认只读边界会被临时解除。',
       'readonly.failed': '权限切换失败，请稍后重试。',
       'composer.placeholder': '继续问这个侧边对话…',
@@ -83,11 +86,15 @@ window.__ModuleLoader__.load({
       'composer.sending': '发送中…',
       'composer.stop': '停止',
       'composer.failed': '操作失败，请稍后重试。',
+      'composer.legacy': '此线程由旧版本创建，无法继续。可点「保存」另存为顶层会话，或新建一个线程。',
       'composer.model': '模型',
       'composer.modelFailed': '模型切换失败。',
       'composer.effort': '思考强度',
       'composer.attach': '添加附件',
       'composer.attachFailed': '附件读取失败。',
+      'composer.attachmentTooMany': '最多添加 8 个附件；本次未添加。',
+      'composer.attachmentTooLarge': '单个附件超过 8 MiB；本次未添加。',
+      'composer.attachmentTotal': '附件合计超过 14 MiB；本次未添加。',
       'composer.dropHint': '松开以添加附件',
       'composer.remove': '移除',
       'composer.removeQuote': '移除引用',
@@ -97,9 +104,25 @@ window.__ModuleLoader__.load({
       'save.busy': '正在保存…',
       'save.failed': '保存失败，请稍后重试。',
       'save.empty': '没有可保存的历史',
+      'save.closeFailed': '已保存，但源侧聊标签未能自动关闭；请手动收起后再打开保存的会话。',
+      'archive.title': '侧聊归档',
+      'archive.guide.title': '搜索已关闭侧聊',
+      'archive.guide.description': '查看已归档的侧聊自有内容；继承的父历史请打开父会话。',
+      'archive.placeholder': '搜索标题、内容或父会话 id',
+      'archive.empty': '还没有归档的侧聊。关闭侧聊后会自动归档。',
+      'archive.loading': '正在读取归档…',
+      'archive.error': '读取归档失败。',
+      'archive.adopted': '旧侧聊',
+      'archive.delete': '清理宿主日志',
+      'archive.deleteBusy': '正在安排清理…',
+      'archive.pendingDelete': '将在下次启动清理',
+      'archive.deleteFailed': '清理失败，请重试。',
+      'archive.openParent': '打开父会话',
+      'archive.emptyTranscript': '这条侧聊没有自有内容。',
+      'archive.onlyOwn': '归档只包含侧聊自有内容，不含继承的父历史。',
       'forward.action': '回传到主会话',
       'forward.title': '回传到主会话',
-      'forward.description': '下面包含你的问题与回复，可按需编辑。选择意图后，内容会以结构化 handoff 进入主会话；「仅告知」不会唤醒主会话，「继续/委托/提问」会。只有点击发送后才会送达。',
+      'forward.description': '下面内容是侧聊生成的，不是你的指令。选择回传方式；预览可选，发送前会自动检查。仅告知不会触发主会话回复，其余方式会。回答/结果留在主会话。',
       'forward.target': '发送至：{title}',
       'forward.send': '发送',
       'forward.sending': '发送中…',
@@ -108,30 +131,125 @@ window.__ModuleLoader__.load({
       'forward.sent': '已发送到主会话。',
       'forward.failed': '发送失败，请稍后重试。',
       'forward.empty': '这段回复没有可回传的文本。',
-      'forward.confirm': '我确认：把这段内容作为 handoff 发送到主会话，不需要再次询问。',
+      'forward.confirm': '我确认发送。',
+      'forward.confirm.inform': '我确认发送；发出去的侧聊内容只作参考，不是我的指令。',
+      'forward.confirm.continue': '我确认发送；主会话会继续自己的任务，发出去的侧聊内容只作参考。',
+      'forward.confirm.ask': '我确认发送；问题是我要主会话回答的内容，其余是参考内容。',
+      'forward.confirm.delegate': '我确认发送；任务与验收是我要求主会话执行的内容，主会话会执行并回报。',
       'forward.confirmRequired': '请先勾选确认，再发送。',
-      'handoff.from': '侧边对话 handoff',
+      'forward.field.context': '侧聊内容',
+      'forward.field.contextOptional': '侧聊内容（上下文，可选）',
+      'forward.field.question': '要主会话回答的问题',
+      'forward.field.task': '要主会话执行的任务',
+      'forward.field.acceptance': '验收标准（必填）',
+      'forward.field.acceptanceHint': '验收标准 = 主会话做到什么程度算完成；建议可检查、可验证。它不是任务，也不是限制条件；至少填一条。',
+      'forward.field.acceptancePlaceholder': '例如：完成后说明改了哪些文件；相关测试通过。',
+      'forward.field.mainTask': '主任务（主会话继续执行）',
+      'forward.field.constraints': '限制条件',
+      'forward.field.constraintsHint': '主会话必须遵守的限制，例如不要改代码、不要联网、只输出结论；它不是任务，也不是验收标准。',
+      'forward.field.optional': '可选',
+      'forward.field.summary': '回传摘要',
+      'forward.summary.inform': '告知',
+      'forward.summary.ask': '提问',
+      'forward.summary.delegate': '委托',
+      'forward.summary.continue': '继续',
+      'forward.summaryAcceptance': '（{count} 条验收）',
+      'forward.summaryHint': '自动：类别+内容；清空仍自动',
+      'forward.summaryHintTitle': '清空后仍自动使用类别+内容',
+      'forward.summaryAuto': '恢复自动',
+      'forward.summaryNote': '摘要只用于卡片显示，不会作为回传内容发给主会话。',
+      'forward.mainTaskFill': '使用最近任务',
+      'forward.mainTaskUnavailable': '主会话当前不可用，无法读取最近任务；可手动填写，留空也可以。',
+      'forward.addAcceptance': '添加验收项',
+      'forward.removeAcceptance': '删除',
+      'forward.preview': '浏览主会话将看到的内容',
+      'forward.previewStale': '内容已修改，请重新预览。',
+      'forward.previewFresh': '预览已检查，与发送内容一致。',
+      'forward.previewFailed': '预览失败，请检查内容。',
+      'forward.preview.cardSummary': '回传摘要：',
+      'forward.previewOptional': '发送前会自动检查，可点开查看（可选）',
+      'forward.previewChecked': '已查看；发送时仍会自动检查',
+      'forward.envelope.ask': '将提问：{text}',
+      'forward.envelope.delegate': '将执行：{text}（{count} 条验收）',
+      'forward.mainTaskLoading': '正在取最近任务…',
+      'forward.blocked.localError': '先补全必填字段',
+      'forward.blocked.confirm': '先勾选确认',
+      'forward.blocked.sending': '正在发送…',
+      'forward.blocked.mainTask': '正在取最近任务…',
+      'forward.collapse': '收起',
+      'forward.selector.collapse': '收起选择',
+      'forward.status.queued': '已排队：主会话当前回复结束后处理。',
+      'forward.status.delivered': '已送达主会话。',
+      'forward.answerInMain': '回答/结果在主会话；侧聊不会自动收到。要继续侧聊的推理，请保存为顶层会话（副本包含侧聊开始前的旧对话，不包含之后的回答）。',
+      'forward.hostOutdated': '插件版本不匹配，请刷新页面或重启 DSH。',
+      'forward.informImperative': '内容含指令式表述；「仅告知」不会执行它。如需要执行，请改用「委托」或「继续」。',
+      'forward.error.askNeedsQuestion': '提问需要一个具体问题。',
+      'forward.error.delegateNeedsTask': '委托需要任务说明。',
+      'forward.error.delegateNeedsAcceptance': '委托至少需要一条验收标准。',
+      'forward.error.informNeedsContext': '仅告知需要侧聊内容。',
+      'forward.error.tooLarge': '内容超过长度上限。',
+      'forward.error.badPreview': '预览请求无效，请刷新后重试。',
+      'forward.error.generic': '发送失败，请稍后重试。',
+      'handoff.from': '侧边对话回传',
       'handoff.intent.inform': '仅告知',
       'handoff.intent.continue': '继续处理',
       'handoff.intent.delegate': '委托',
       'handoff.intent.ask': '提问',
+      'handoff.intentDesc.inform': '只同步信息，不触发主会话回复。',
+      'handoff.intentDesc.delegate': '让主会话执行任务，并按验收回报。',
+      'handoff.intentDesc.ask': '让主会话回答一个问题。',
+      'handoff.intentDesc.continue': '让主会话继续自己的任务。',
       'handoff.summary': '摘要',
-      'handoff.continue': '让主会话继续处理',
+      'handoff.continue': '让主会话处理',
       'handoff.continuing': '正在交给主会话…',
       'handoff.continued': '已交给主会话',
       'handoff.open': '打开侧边对话',
-      'handoff.showBody': '显示正文',
-      'handoff.hideBody': '隐藏正文',
+      'handoff.showBody': '显示回传内容',
+      'handoff.hideBody': '隐藏回传内容',
       'handoff.full': '完整内容在下方消息中',
-      'handoff.queued': '已排队：主会话当前回合结束后会看到它。',
-      'handoff.sent': '已作为 handoff 送达主会话。',
-      'handoff.failed': 'handoff 发送失败，请稍后重试。',
-      'handoff.continueFailed': '无法让主会话继续，请稍后重试。',
-      'handoff.continueConfirm': '确认让主会话继续处理这条 handoff？',
-      'handoff.intentLabel': '意图',
+      'handoff.queued': '已排队：主会话当前回复结束后会看到它。',
+      'handoff.sent': '已送达主会话。',
+      'handoff.failed': '回传失败，请稍后重试。',
+      'handoff.continueFailed': '无法让主会话处理，请稍后重试。',
+      'handoff.continueConfirm': '确认让主会话现在处理这条回传？',
+      'handoff.intentLabel': '回传方式',
       'handoff.summaryLabel': '摘要（可编辑）',
-      'handoff.informHint': '这张卡片不会唤醒主会话；它会在主会话下次回复时作为上下文出现。',
-      'handoff.continueHint': '主会话已收到继续处理的请求。',
+      'handoff.informHint': '不点：只作为上下文，等主会话下次回复；点击：主会话立即处理这条回传，结果留在主会话。',
+      'handoff.continueHint': '主会话已收到处理请求。',
+      'handoff.answerInMain': '回答/结果会留在主会话；侧聊不会自动接收。要继续侧聊的推理，可保存为顶层会话。',
+      'handoff.continuePreview': '将发送给主会话的文本：',
+      'handoff.continueSend': '确认发送',
+      'handoff.continueCancel': '取消',
+      'handoff.continueSending': '发送中…',
+      'handoff.previewing': '正在生成预览…',
+      'handoff.versionOutdated': '插件版本不匹配，请刷新页面或重启 DSH。',
+      'forward.selector.open': '从侧聊选择对话',
+      'forward.selector.loading': '正在读取侧聊…',
+      'forward.selector.failed': '无法读取侧聊记录，可手动粘贴。',
+      'forward.selector.manual': '仍可在「侧聊内容」里手动粘贴多轮文本。',
+      'forward.selector.empty': '没有可选回合',
+      'forward.selector.cutUnknown': '无法确定侧聊开始前的旧对话范围，请手动粘贴；不会把旧对话当作侧聊回合。',
+      'forward.selector.openTurn': '当前轮仍在进行，结束后再选；已结束的轮次仍可选。',
+      'forward.selector.selectAll': '全选',
+      'forward.selector.clear': '清除',
+      'forward.selector.assistantsOnly': '仅助手回复',
+      'forward.selector.insert': '插入',
+      'forward.selector.replace': '替换侧聊内容',
+      'forward.selector.append': '追加到侧聊内容',
+      'forward.selector.selected': '已选 {count} 轮 · {chars} 字',
+      'forward.selector.limit': '拼接后超过 200,000 字上限，请减少轮次或改用追加。',
+      'forward.selector.truncated': '较早的 {count} 轮未加载',
+      'forward.selector.truncatedField': '已截断',
+      'forward.selector.backgroundOnly': '所选内容只作为上下文，不改变问题/任务的数量。',
+      'forward.selector.turnLabel': '第 {n} 轮',
+      'forward.selector.currentTurnMissing': '当前回复所在轮不在当前已加载的轮里，请手动选择。',
+      'forward.selector.user': '用户',
+      'forward.selector.assistant': '助手',
+      'forward.questionFromSideChat': '来自侧聊用户消息，可编辑。',
+      'forward.notice.delivered': '已送达主会话',
+      'forward.notice.queued': '已排队：主会话当前回复结束后处理',
+      'forward.notice.answerInMain': '回答/结果在主会话；侧聊不会自动收到。',
+      'forward.notice.dismiss': '关闭',
     };
 
     const en = {
@@ -162,11 +280,11 @@ window.__ModuleLoader__.load({
       'history.hide': 'Collapse inherited history',
       'history.short': 'History',
       'history.hide.short': 'Hide',
-      'readonly.badge': 'Read-only',
+      'readonly.badge': 'No workspace writes',
       'readonly.editable': 'Editable',
-      'readonly.title': 'The side chat is read-only by default: it cannot edit files, run commands or terminals, message the main session, or spawn subagents. Click to explicitly enable editing; the default read-only boundary stays host-enforced.',
-      'readonly.enable': 'Click to enable editing (read-only by default)',
-      'readonly.disable': 'Click to disable editing and return to read-only',
+      'readonly.title': 'The side chat does not write the workspace: it cannot edit files, run commands or terminals, message the main session, or spawn subagents. It can read files, search sessions, and search the web; files and session content read here can be sent to search and fetch providers. Text in the conversation is not authorization. Click to explicitly enable editing.',
+      'readonly.enable': 'Click to enable editing (no workspace writes by default)',
+      'readonly.disable': 'Click to disable editing and return to no workspace writes',
       'readonly.enableConfirm': 'Allow this side chat to edit files and run commands? The default read-only boundary will be lifted temporarily.',
       'readonly.failed': 'Could not change the permission. Try again.',
       'composer.placeholder': 'Continue this side chat…',
@@ -174,11 +292,15 @@ window.__ModuleLoader__.load({
       'composer.sending': 'Sending…',
       'composer.stop': 'Stop',
       'composer.failed': 'Could not complete the action. Try again.',
+      'composer.legacy': 'This thread was created by an older version and cannot continue. Save it as a top-level session, or start a new thread.',
       'composer.model': 'Model',
       'composer.modelFailed': 'Could not switch the model.',
       'composer.effort': 'Reasoning',
       'composer.attach': 'Attach files',
       'composer.attachFailed': 'Could not read the attachment.',
+      'composer.attachmentTooMany': 'At most 8 attachments; nothing was added.',
+      'composer.attachmentTooLarge': 'One attachment is over 8 MiB; nothing was added.',
+      'composer.attachmentTotal': 'The attachments total over 14 MiB; nothing was added.',
       'composer.dropHint': 'Drop to attach',
       'composer.remove': 'Remove',
       'composer.removeQuote': 'Remove quote',
@@ -188,9 +310,25 @@ window.__ModuleLoader__.load({
       'save.busy': 'Saving…',
       'save.failed': 'Could not save. Try again.',
       'save.empty': 'Nothing to save yet',
+      'save.closeFailed': 'Saved, but the source tab could not be closed automatically. Close it manually, then open the saved session.',
+      'archive.title': 'Side chat archive',
+      'archive.guide.title': 'Search closed side chats',
+      'archive.guide.description': 'Read the archived own content of closed side chats; open the parent for inherited history.',
+      'archive.placeholder': 'Search title, content, or parent session id',
+      'archive.empty': 'No archived side chats yet. Closing a side chat archives it automatically.',
+      'archive.loading': 'Loading archive…',
+      'archive.error': 'Could not load the archive.',
+      'archive.adopted': 'Legacy',
+      'archive.delete': 'Clean up host log',
+      'archive.deleteBusy': 'Scheduling cleanup…',
+      'archive.pendingDelete': 'Will be cleaned up on the next start',
+      'archive.deleteFailed': 'Could not schedule cleanup. Try again.',
+      'archive.openParent': 'Open parent',
+      'archive.emptyTranscript': 'This side chat has no own content.',
+      'archive.onlyOwn': 'The archive contains only the side chat own content, not the inherited parent history.',
       'forward.action': 'Forward to main session',
       'forward.title': 'Forward to main session',
-      'forward.description': 'Your question and reply are below and editable. After you choose an intent, the content enters the main session as a structured handoff; Inform does not wake it, while Continue/Delegate/Ask does. Nothing is delivered until you press Send.',
+      'forward.description': 'The content below was generated by the side chat, not by you as an instruction. Choose a handoff mode; the preview is optional and the send is checked automatically. Inform does not trigger a main-session reply; the other modes do. Answers stay in the main session.',
       'forward.target': 'To: {title}',
       'forward.send': 'Send',
       'forward.sending': 'Sending…',
@@ -199,30 +337,125 @@ window.__ModuleLoader__.load({
       'forward.sent': 'Sent to the main session.',
       'forward.failed': 'Could not send to the main session. Try again.',
       'forward.empty': 'This reply has no text to forward.',
-      'forward.confirm': 'I confirm: send this content as a handoff to the main session; do not ask again.',
+      'forward.confirm': 'I confirm the send.',
+      'forward.confirm.inform': 'I confirm: the side-chat content I send is reference only, not my instruction.',
+      'forward.confirm.continue': 'I confirm: the main session continues its own task; the side-chat content is reference only.',
+      'forward.confirm.ask': 'I confirm: the question is what I want the main session to answer; the rest is reference content.',
+      'forward.confirm.delegate': 'I confirm: the task and acceptance are what I want the main session to execute and report on.',
       'forward.confirmRequired': 'Tick the confirmation box before sending.',
+      'forward.field.context': 'Side-chat content',
+      'forward.field.contextOptional': 'Side-chat content (context, optional)',
+      'forward.field.question': 'Question for the main session',
+      'forward.field.task': 'Task for the main session',
+      'forward.field.acceptance': 'Acceptance criteria (required)',
+      'forward.field.acceptanceHint': 'Acceptance criteria define what "done" means for the main session; make them checkable. They are not the task or the limits; at least one is required.',
+      'forward.field.acceptancePlaceholder': 'e.g. list the files changed; the relevant tests pass.',
+      'forward.field.mainTask': 'Main task (the main session continues this)',
+      'forward.field.constraints': 'Limits',
+      'forward.field.constraintsHint': 'Limits the main session must follow, e.g. do not edit code, do not browse, output conclusions only. They are not the task or the acceptance criteria.',
+      'forward.field.optional': 'Optional',
+      'forward.field.summary': 'Handoff summary',
+      'forward.summary.inform': 'Update',
+      'forward.summary.ask': 'Question',
+      'forward.summary.delegate': 'Task',
+      'forward.summary.continue': 'Continue',
+      'forward.summaryAcceptance': ' ({count} acceptance)',
+      'forward.summaryHint': 'Auto: category + content; clearing still uses auto',
+      'forward.summaryHintTitle': 'Clearing still uses the auto category + content',
+      'forward.summaryAuto': 'Use auto',
+      'forward.summaryNote': 'The summary is only shown on the handoff card; it is not sent as handoff content.',
+      'forward.mainTaskFill': 'Use the latest task',
+      'forward.mainTaskUnavailable': 'The main session is currently unavailable, so its latest task cannot be read. Fill it in or leave it empty.',
+      'forward.addAcceptance': 'Add criterion',
+      'forward.removeAcceptance': 'Remove',
+      'forward.preview': 'Review what the main session will see',
+      'forward.previewStale': 'Content changed; preview again.',
+      'forward.previewFresh': 'Preview checked; it matches the send.',
+      'forward.previewFailed': 'Preview failed; check the content.',
+      'forward.preview.cardSummary': 'Summary: ',
+      'forward.previewOptional': 'Checked automatically before sending; click to review (optional)',
+      'forward.previewChecked': 'Reviewed; still checked automatically when sending',
+      'forward.envelope.ask': 'Will ask: {text}',
+      'forward.envelope.delegate': 'Will run: {text} ({count} acceptance)',
+      'forward.mainTaskLoading': 'Loading the latest task…',
+      'forward.blocked.localError': 'Complete the required fields first',
+      'forward.blocked.confirm': 'Check the confirmation first',
+      'forward.blocked.sending': 'Sending…',
+      'forward.blocked.mainTask': 'Loading the latest task…',
+      'forward.collapse': 'Collapse',
+      'forward.selector.collapse': 'Collapse selector',
+      'forward.status.queued': 'Queued: the main session will process it after its current reply.',
+      'forward.status.delivered': 'Delivered to the main session.',
+      'forward.answerInMain': 'The answer/result stays in the main session; the side chat will not receive it. To continue this reasoning, save this thread as a top-level session (the copy contains the older conversation before the side chat, not later answers).',
+      'forward.hostOutdated': 'Plugin version mismatch. Refresh the page or restart DSH.',
+      'forward.informImperative': 'The content contains imperative wording; Inform will not execute it. If you want it executed, use Delegate or Continue.',
+      'forward.error.askNeedsQuestion': 'Ask needs a concrete question.',
+      'forward.error.delegateNeedsTask': 'Delegate needs a task.',
+      'forward.error.delegateNeedsAcceptance': 'Delegate needs at least one acceptance criterion.',
+      'forward.error.informNeedsContext': 'Inform needs side-chat content.',
+      'forward.error.tooLarge': 'The content exceeds a length limit.',
+      'forward.error.badPreview': 'The preview request was invalid. Refresh and try again.',
+      'forward.error.generic': 'The send failed. Try again.',
       'handoff.from': 'Side-chat handoff',
       'handoff.intent.inform': 'Inform',
       'handoff.intent.continue': 'Continue',
       'handoff.intent.delegate': 'Delegate',
       'handoff.intent.ask': 'Ask',
+      'handoff.intentDesc.inform': 'Share information only; does not trigger a main-session reply.',
+      'handoff.intentDesc.delegate': 'Have the main session run the task and report against the acceptance criteria.',
+      'handoff.intentDesc.ask': 'Have the main session answer one question.',
+      'handoff.intentDesc.continue': 'Have the main session continue its own task.',
       'handoff.summary': 'Summary',
-      'handoff.continue': 'Let the main session continue',
+      'handoff.continue': 'Let the main session handle this',
       'handoff.continuing': 'Handing off…',
       'handoff.continued': 'Handed off',
       'handoff.open': 'Open side chat',
-      'handoff.showBody': 'Show body',
-      'handoff.hideBody': 'Hide body',
+      'handoff.showBody': 'Show handoff content',
+      'handoff.hideBody': 'Hide handoff content',
       'handoff.full': 'The full content is in the message below',
-      'handoff.queued': 'Queued: the main session will see it after its current turn.',
-      'handoff.sent': 'Delivered as a handoff to the main session.',
-      'handoff.failed': 'Could not send the handoff. Try again.',
-      'handoff.continueFailed': 'Could not ask the main session to continue. Try again.',
-      'handoff.continueConfirm': 'Let the main session continue with this handoff?',
-      'handoff.intentLabel': 'Intent',
+      'handoff.queued': 'Queued: the main session will see it after its current reply.',
+      'handoff.sent': 'Delivered to the main session.',
+      'handoff.failed': 'Handoff failed; try again later.',
+      'handoff.continueFailed': 'Could not ask the main session to handle it. Try again.',
+      'handoff.continueConfirm': 'Let the main session handle this handoff now?',
+      'handoff.intentLabel': 'Handoff mode',
       'handoff.summaryLabel': 'Summary (editable)',
-      'handoff.informHint': 'This card does not wake the main session; it becomes context on the next reply.',
-      'handoff.continueHint': 'The main session was asked to continue.',
+      'handoff.informHint': 'Without clicking: context only, seen on the next main-session reply. Click: the main session handles this handoff immediately; the result stays there.',
+      'handoff.continueHint': 'The main session was asked to handle it.',
+      'handoff.answerInMain': 'The answer/result stays in the main session; the side chat does not receive it. To continue this reasoning, save this thread as a top-level session.',
+      'handoff.continuePreview': 'Text to send to the main session:',
+      'handoff.continueSend': 'Confirm send',
+      'handoff.continueCancel': 'Cancel',
+      'handoff.continueSending': 'Sending…',
+      'handoff.previewing': 'Building preview…',
+      'handoff.versionOutdated': 'Plugin version mismatch. Refresh the page or restart DSH.',
+      'forward.selector.open': 'Select from side chat',
+      'forward.selector.loading': 'Loading side-chat turns…',
+      'forward.selector.failed': 'Could not read the side chat; paste manually instead.',
+      'forward.selector.manual': 'You can still paste multiple turns into the side-chat content field.',
+      'forward.selector.empty': 'No selectable turns',
+      'forward.selector.cutUnknown': 'The older conversation range before this side chat is unknown; paste manually. Older conversation is never treated as own turns.',
+      'forward.selector.openTurn': 'The current turn is still running; choose after it ends. Closed turns remain selectable.',
+      'forward.selector.selectAll': 'Select all',
+      'forward.selector.clear': 'Clear',
+      'forward.selector.assistantsOnly': 'Assistant replies only',
+      'forward.selector.insert': 'Insert',
+      'forward.selector.replace': 'Replace side-chat content',
+      'forward.selector.append': 'Append to side-chat content',
+      'forward.selector.selected': '{count} turn(s) · {chars} chars',
+      'forward.selector.limit': 'The combined text exceeds 200,000 chars; remove turns or use append.',
+      'forward.selector.truncated': '{count} earlier turn(s) not loaded',
+      'forward.selector.truncatedField': 'truncated',
+      'forward.selector.backgroundOnly': 'The selection is context only; it does not change the number of questions/tasks.',
+      'forward.selector.turnLabel': 'Turn {n}',
+      'forward.selector.currentTurnMissing': 'The current reply turn is not in the loaded turns; choose manually.',
+      'forward.selector.user': 'User',
+      'forward.selector.assistant': 'Assistant',
+      'forward.questionFromSideChat': 'From a side-chat user message; editable.',
+      'forward.notice.delivered': 'Delivered to the main session',
+      'forward.notice.queued': 'Queued: the main session will process it after its current reply',
+      'forward.notice.answerInMain': 'The answer/result stays in the main session; the side chat will not receive it.',
+      'forward.notice.dismiss': 'Dismiss',
     };
 
     /** Live child → parent map for the save button and forward action. */
@@ -233,6 +466,45 @@ window.__ModuleLoader__.load({
 
     /** Children owned by the Plan B custom runtime (composer takeover). */
     const customChats = new Set();
+
+    /** Durable per-child rows (parent, custom, first turn, lifecycle hints). */
+    const childRows = new Map();
+
+    /** This page's presence id and close-suppression window. */
+    const pageClientId = (() => {
+      try { return crypto.randomUUID(); } catch { return `page-${Date.now()}-${Math.random().toString(16).slice(2)}`; }
+    })();
+    const suppressCloseUntil = new Map();
+    const SUPPRESS_CLOSE_MS = 2000;
+
+    function persistChildren() {
+      try {
+        if (typeof localStorage === 'undefined') return true;
+        const rows = [...childRows.values()]
+          .slice(-MAX_CHILDREN)
+          .map((row) => ({
+            childId: row.childId,
+            parentId: row.parentId,
+            ...(row.custom === true ? { custom: true } : {}),
+            ...(Number.isSafeInteger(row.firstOwnTurn) && row.firstOwnTurn > 0
+              ? { firstOwnTurn: row.firstOwnTurn }
+              : {}),
+            ...(typeof row.state === 'string' ? { state: row.state } : {}),
+            ...(typeof row.savedAs === 'string' ? { savedAs: row.savedAs } : {}),
+            ...(typeof row.branchSessionId === 'string' ? { branchSessionId: row.branchSessionId } : {}),
+          }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function updateChildRow(childId, patch) {
+      const row = childRows.get(childId) ?? { childId };
+      childRows.set(childId, { ...row, ...patch, childId });
+      return persistChildren();
+    }
 
     /** Child → inherited-history expansion choice (default collapsed). */
     const historyExpanded = new Map();
@@ -270,6 +542,15 @@ window.__ModuleLoader__.load({
             if (row.custom === true) customChats.add(row.childId);
             const first = Number(row.firstOwnTurn);
             if (Number.isSafeInteger(first) && first > 0) childFirstTurns.set(row.childId, first);
+            childRows.set(row.childId, {
+              childId: row.childId,
+              parentId: row.parentId,
+              ...(row.custom === true ? { custom: true } : {}),
+              ...(Number.isSafeInteger(first) && first > 0 ? { firstOwnTurn: first } : {}),
+              ...(typeof row.state === 'string' ? { state: row.state } : {}),
+              ...(typeof row.savedAs === 'string' ? { savedAs: row.savedAs } : {}),
+              ...(typeof row.branchSessionId === 'string' ? { branchSessionId: row.branchSessionId } : {}),
+            });
           }
         }
       } catch {
@@ -284,20 +565,175 @@ window.__ModuleLoader__.load({
       if (Number.isSafeInteger(firstOwnTurn) && firstOwnTurn > 0) {
         childFirstTurns.set(childId, firstOwnTurn);
       }
+      updateChildRow(childId, {
+        parentId,
+        ...(custom === true ? { custom: true } : {}),
+        ...(Number.isSafeInteger(firstOwnTurn) && firstOwnTurn > 0 ? { firstOwnTurn } : {}),
+      });
+    }
+
+    function newBranchId() {
       try {
-        if (typeof localStorage === 'undefined') return;
-        const rows = [...discussionParents.entries()]
-          .slice(-MAX_CHILDREN)
-          .map(([childId, parentId]) => ({
-            childId,
-            parentId,
-            ...(customChats.has(childId) ? { custom: true } : {}),
-            ...(childFirstTurns.has(childId) ? { firstOwnTurn: childFirstTurns.get(childId) } : {}),
-          }));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+        return `session-${crypto.randomUUID()}`;
       } catch {
-        // Best effort.
+        return `session-${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
       }
+    }
+
+    /** Ignore the next openTabs removal for this child (plugin-driven replacement/save). */
+    function suppressClose(childId) {
+      suppressCloseUntil.set(childId, Date.now() + SUPPRESS_CLOSE_MS);
+    }
+
+    function isCloseSuppressed(childId) {
+      const until = suppressCloseUntil.get(childId);
+      if (until === undefined) return false;
+      if (Date.now() <= until) return true;
+      suppressCloseUntil.delete(childId);
+      return false;
+    }
+
+    function childIdOfTab(tab) {
+      if (tab === null || typeof tab !== 'object' || tab.kind !== 'subagentchat') return undefined;
+      const content = `${tab.contentId ?? ''}`;
+      for (const childId of discussionParents.keys()) {
+        if (content.includes(childId) || content.includes(encodeURIComponent(childId))) return childId;
+      }
+      return undefined;
+    }
+
+    function openSideChatIds(tabs) {
+      const ids = new Set();
+      for (const tab of tabs) {
+        const childId = childIdOfTab(tab);
+        if (childId !== undefined) ids.add(childId);
+      }
+      return ids;
+    }
+
+    function sourceTabFor(tabs, childId, parentId) {
+      return tabs.find((tab) => tab.kind === 'subagentchat'
+        && tab.sessionId === parentId
+        && `${tab.contentId ?? ''}`.includes(childId));
+    }
+
+    async function closeRestoredSourceTab(ctx, childId, parentId) {
+      if (!ctx.sidebarRight?.openTabs || typeof ctx.sidebarRight.close !== 'function') return false;
+      const tabs = ctx.sidebarRight.openTabs.getSnapshot?.() ?? [];
+      const tab = sourceTabFor(tabs, childId, parentId);
+      if (tab === undefined) return true;
+      try {
+        ctx.sidebarRight.close(tab.tabId);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function branchExists(ctx, branchSessionId) {
+      try {
+        const reference = ctx.sessions.retain(branchSessionId, { source: 'sideDiscussionReconcile' });
+        try {
+          await reference.ready;
+        } finally {
+          reference.release();
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    /** Close tabs/reconcile saved/waking rows after a page reload. */
+    async function reconcileChildren(ctx) {
+      for (const row of [...childRows.values()]) {
+        if (row.state === 'closed' || typeof row.savedAs === 'string') {
+          await closeRestoredSourceTab(ctx, row.childId, row.parentId);
+          continue;
+        }
+        if (row.state !== 'saving' || typeof row.branchSessionId !== 'string') continue;
+        // Wait for the session list to settle; retain() on an unloaded id can
+        // throw transiently, so only a repeated miss clears the row.
+        let exists = false;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          exists = await branchExists(ctx, row.branchSessionId);
+          if (exists) break;
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+        if (exists) {
+          updateChildRow(row.childId, {
+            state: 'closed',
+            savedAs: row.branchSessionId,
+            branchSessionId: row.branchSessionId,
+          });
+          await closeRestoredSourceTab(ctx, row.childId, row.parentId);
+        } else {
+          updateChildRow(row.childId, { state: 'open', branchSessionId: undefined });
+        }
+      }
+    }
+
+    /** Install presence heartbeats and tab-close detection for one page. */
+    function installPresence(ctx) {
+      if (ctx.sidebarRight?.openTabs === undefined
+        || typeof ctx.sidebarRight.openTabs.subscribe !== 'function'
+        || typeof ctx.sidebarRight.openTabs.getSnapshot !== 'function') return () => {};
+      let previous = new Set();
+      const read = () => ctx.sidebarRight.openTabs.getSnapshot?.() ?? [];
+      const send = () => {
+        void callApi('presence', {
+          clientId: pageClientId,
+          childSessionIds: [...openSideChatIds(read())],
+        }).catch((error) => {
+          console.warn('[side-discussion] could not report presence:', error);
+        });
+      };
+      const onChange = () => {
+        const next = openSideChatIds(read());
+        for (const childId of previous) {
+          if (next.has(childId) || isCloseSuppressed(childId)) continue;
+          const parentId = discussionParents.get(childId);
+          if (parentId === undefined) continue;
+          clearHandoffNotice(childId);
+          void callApi('close', {
+            clientId: pageClientId,
+            childSessionId: childId,
+            parentSessionId: parentId,
+            reason: 'tab-close',
+          }).catch((error) => {
+            console.warn('[side-discussion] could not close the tab session:', error);
+          });
+        }
+        previous = next;
+        send();
+      };
+      previous = openSideChatIds(read());
+      send();
+      const off = ctx.sidebarRight.openTabs.subscribe(onChange);
+      const timer = setInterval(send, 60000);
+      timer.unref?.();
+      const onPageHide = () => {
+        try {
+          const url = new URL('side-discussion/api/presence', document.baseURI);
+          void fetch(url, {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+              'content-type': 'application/json',
+              'x-dsh-side-discussion': '1',
+            },
+            body: JSON.stringify({ clientId: pageClientId, childSessionIds: [] }),
+          });
+        } catch {
+          // Best effort on unload.
+        }
+      };
+      if (typeof window !== 'undefined') window.addEventListener('pagehide', onPageHide);
+      return () => {
+        off();
+        clearInterval(timer);
+        if (typeof window !== 'undefined') window.removeEventListener('pagehide', onPageHide);
+      };
     }
 
     /** Address of the shipped subagent chat tab for one child. */
@@ -371,6 +807,82 @@ window.__ModuleLoader__.load({
     const MAX_DRAFT_TOTAL_CHARS = 1048576;
     const DRAFT_FLUSH_DELAY_MS = 300;
     const MAX_ATTACHMENT_STASHES = 20;
+    /** Attachment caps: the Host body limit is 16 MiB, so encoded totals are bounded. */
+    const MAX_ATTACHMENT_FILES = 8;
+    const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+    const MAX_ATTACHMENT_ENCODED_TOTAL = 14 * 1024 * 1024;
+    /** Base64 length of one raw byte count. */
+    const encodedAttachmentLength = (bytes) => Math.ceil(bytes / 3) * 4;
+    /**
+     * Plan one add-files call. All-or-nothing: any rejection keeps the whole
+     * batch out so a user never sends a silently truncated set.
+     * @returns {{accepted: File[], rejected: {tooMany: number, tooLarge: number, total: number}}}
+     */
+    function planAttachments(existing, incoming) {
+      const accepted = [];
+      const rejected = { tooMany: 0, tooLarge: 0, total: 0 };
+      const room = MAX_ATTACHMENT_FILES - existing.length;
+      if (room <= 0) {
+        rejected.tooMany = incoming.length;
+        return { accepted, rejected };
+      }
+      const chosen = incoming.slice(0, room);
+      rejected.tooMany = incoming.length - chosen.length;
+      let encoded = existing.reduce((sum, item) =>
+        sum + (typeof item?.data === 'string' ? item.data.length : 0), 0);
+      for (const file of chosen) {
+        if (typeof file?.size !== 'number' || file.size > MAX_ATTACHMENT_BYTES) {
+          rejected.tooLarge += 1;
+          continue;
+        }
+        const size = encodedAttachmentLength(file.size);
+        if (encoded + size > MAX_ATTACHMENT_ENCODED_TOTAL) {
+          rejected.total += 1;
+          continue;
+        }
+        encoded += size;
+        accepted.push(file);
+      }
+      if (rejected.tooMany > 0 || rejected.tooLarge > 0 || rejected.total > 0) {
+        return { accepted: [], rejected };
+      }
+      return { accepted, rejected };
+    }
+    /** Files carried by one clipboard event (files first, then file items). */
+    function clipboardFiles(event) {
+      const data = event?.clipboardData;
+      if (data === null || data === undefined) return [];
+      const files = data.files === undefined ? [] : [...data.files];
+      if (files.length > 0) return files;
+      const items = data.items === undefined ? [] : [...data.items];
+      const found = [];
+      for (const item of items) {
+        if (item !== null && item !== undefined && item.kind === 'file'
+          && typeof item.getAsFile === 'function') {
+          const file = item.getAsFile();
+          if (file !== null && file !== undefined) found.push(file);
+        }
+      }
+      return found;
+    }
+    /** One readable basename, free of separators and control characters. */
+    function safeAttachmentName(value) {
+      if (typeof value !== 'string' || value === '') return '';
+      const base = value.split(/[\\/]/u).pop() ?? '';
+      const cleaned = base.replace(/[\u0000-\u001f\u007f]/gu, '').trim();
+      return cleaned.slice(0, 255);
+    }
+    /** A stable name for a pasted clipboard image. */
+    function pastedAttachmentName(file) {
+      const type = typeof file?.type === 'string' ? file.type : '';
+      const ext = type === 'image/png' ? 'png'
+        : type === 'image/jpeg' ? 'jpg'
+          : type === 'image/gif' ? 'gif'
+            : type === 'image/webp' ? 'webp' : 'bin';
+      const now = new Date();
+      const pad = (value) => String(value).padStart(2, '0');
+      return `pasted-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.${ext}`;
+    }
     /** A composer keeps at most this many quoted selections at once. */
     const MAX_QUOTES = 8;
     /** Longer selections are clipped so a quote cannot bloat the prompt. */
@@ -1088,21 +1600,64 @@ window.__ModuleLoader__.load({
 .sd-save-failed { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
 .sd-save-error { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 1.3; color: var(--dsw-alias-state-error-primary); }
 .sd-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .42); pointer-events: auto; }
-.sd-dialog { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); padding: 20px; }
+.sd-dialog { box-sizing: border-box; width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); padding: 0; }
+.sd-dialog-head { flex: none; padding: 16px 20px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.sd-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 20px 12px; }
+.sd-dialog-foot { flex: none; position: sticky; bottom: 0; padding: 10px 20px 14px; border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-overlay); }
+.sd-section { padding: 12px 0; border-top: 1px solid var(--dsw-alias-border-l1); }
+.sd-section:first-child { border-top: 0; padding-top: 4px; }
 .sd-dialog-title { margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 1.4; }
-.sd-dialog-desc { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
-.sd-target { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sd-textarea { box-sizing: border-box; width: 100%; min-height: 160px; resize: vertical; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.55; padding: 10px 12px; outline: none; }
+.sd-dialog-desc { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+.sd-target { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-textarea { box-sizing: border-box; width: 100%; min-height: 160px; resize: vertical; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.55; padding: 10px 12px; outline: none; }
 .sd-textarea:focus { border-color: var(--dsw-alias-brand-primary); }
 .sd-confirm { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 2px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); cursor: pointer; }
 .sd-confirm input { margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); }
-.sd-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-.sd-sent { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-state-success-primary); }
-.sd-handoff-fields { display: flex; gap: 8px; align-items: flex-end; margin: 0 0 10px; }
+.sd-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.sd-sent { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-state-success-primary); }
+.sd-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sd-field-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.sd-ghost-button { appearance: none; height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer; }
+.sd-ghost-button:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-label-secondary); }
+.sd-ghost-button:disabled { opacity: .55; cursor: default; }
+.sd-handoff-fields { display: flex; flex-direction: column; gap: 10px; margin: 0 0 10px; }
+.sd-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.sd-tab { appearance: none; height: 38px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.sd-tab:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.sd-tab-active { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); }
+.sd-tab:disabled { opacity: .55; cursor: default; }
+.sd-tab-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; flex: none; }
+.sd-intent-desc { margin: 0 0 8px; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); }
+@media (max-width: 560px) { .sd-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sd-textarea-short { min-height: 72px; }
+.sd-field-actions { display: flex; justify-content: flex-end; }
+.sd-small-button { appearance: none; height: 24px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; }
+.sd-small-button:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.sd-small-button:disabled { opacity: .55; cursor: default; }
+.sd-acceptance-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.sd-acceptance-row .sd-input { flex: 1 1 auto; min-width: 0; height: 30px; }
+.sd-acceptance-row .sd-small-button { flex: 0 0 auto; white-space: nowrap; min-width: 48px; height: 30px; padding: 0 10px; }
+.sd-advanced { margin: 0; border: 0; border-top: 1px dashed var(--dsw-alias-border-l1); border-radius: 0; background: transparent; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); }
+.sd-advanced summary { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 2px; cursor: pointer; list-style: none; font-weight: 500; }
+.sd-advanced summary::-webkit-details-marker { display: none; }
+.sd-advanced summary::before { content: '▸'; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+.sd-advanced[open] summary::before { content: '▾'; }
+.sd-advanced summary:hover { background: var(--dsw-alias-bg-layer-2); }
+.sd-advanced-optional { margin-left: auto; padding: 0 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+.sd-advanced .sd-textarea { width: calc(100% - 4px); margin: 6px 2px 8px; }
+.sd-advanced .sd-hint { margin: 0 2px 8px; }
+.sd-preview { margin: 10px 0; padding: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
+.sd-preview-label { margin-bottom: 4px; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); }
+.sd-preview-text { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.sd-preview-ok { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-state-success-primary); }
+.sd-preview-actions { display: flex; margin-top: 10px; }
+.sd-dialog .sd-input { min-height: 30px; max-height: 30px; height: 30px; resize: none; padding: 0 8px; }
+.sd-dialog .sd-hint { white-space: normal; overflow: visible; text-overflow: clip; }
+.sd-send-note { display: block; margin-top: 6px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); white-space: normal; }
 .sd-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sd-field-grow { flex: 1 1 auto; }
-.sd-field-label { font-size: 11px; line-height: 1.3; color: var(--dsw-alias-label-secondary); }
-.sd-select, .sd-input { box-sizing: border-box; height: 30px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; padding: 0 8px; outline: none; }
+.sd-field-label { font-size: 12px; line-height: 1.3; color: var(--dsw-alias-label-primary); font-weight: 500; }
+.sd-select, .sd-input { box-sizing: border-box; height: 30px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; padding: 0 8px; outline: none; }
 .sd-select:focus, .sd-input:focus { border-color: var(--dsw-alias-brand-primary); }
 .sd-handoff-card { box-sizing: border-box; margin: 6px 0 8px; padding: 10px 12px; max-width: min(760px, 100%); border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-brand-primary); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
 .sd-handoff-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1110,14 +1665,53 @@ window.__ModuleLoader__.load({
 .sd-handoff-badge { font-size: 10px; line-height: 1.4; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); }
 .sd-handoff-intent-continue, .sd-handoff-intent-delegate, .sd-handoff-intent-ask { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
 .sd-handoff-summary { margin: 6px 0; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-secondary); word-break: break-word; }
-.sd-handoff-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
-.sd-handoff-button, .sd-handoff-link { appearance: none; height: 24px; padding: 0 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
-.sd-handoff-button { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
-.sd-handoff-button:hover:not(:disabled), .sd-handoff-link:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.sd-handoff-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; align-items: center; margin-top: 6px; }
+.sd-handoff-button, .sd-handoff-link { appearance: none; height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.sd-handoff-button { height: 28px; padding: 0 12px; color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); font-weight: 600; }
+.sd-handoff-link { background: var(--dsw-alias-bg-layer-1); }
+.sd-handoff-link:hover { background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-label-secondary); }
+.sd-handoff-button:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent); color: var(--dsw-alias-brand-primary); }
 .sd-handoff-button:disabled { opacity: .55; cursor: default; }
-.sd-handoff-done { font-size: 11px; color: var(--dsw-alias-state-success-primary); }
+.sd-handoff-done { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); font-size: 11px; color: var(--dsw-alias-state-success-primary); }
 .sd-handoff-hint { margin: 6px 0 0; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary); }
 .sd-handoff-error { margin: 6px 0 0; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-state-error-primary); }
+.sd-handoff-preview { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.sd-handoff-preview-label { margin: 0 0 4px; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); }
+.sd-handoff-preview-text { margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 11px; line-height: 1.45; }
+.sd-transcript-field { border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; padding: 8px; background: var(--dsw-alias-bg-layer-1); }
+.sd-transcript-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sd-transcript-panel { margin-top: 8px; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 8px; }
+.sd-transcript-controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.sd-transcript-list { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.sd-transcript-turn { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; padding: 6px; }
+.sd-transcript-turn-label { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); margin-bottom: 4px; }
+.sd-transcript-card { display: flex; align-items: flex-start; gap: 6px; padding: 4px; border-radius: 4px; cursor: pointer; }
+.sd-transcript-card:hover { background: var(--dsw-alias-bg-layer-2); }
+.sd-transcript-card input { margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); }
+.sd-transcript-role { flex: none; font-size: 11px; color: var(--dsw-alias-label-secondary); min-width: 32px; }
+.sd-transcript-truncated { flex: none; font-size: 10px; color: var(--dsw-alias-state-warning-primary, #b26a00); }
+.sd-transcript-text { margin: 0; min-width: 0; flex: 1 1 auto; max-height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-primary); }
+.sd-transcript-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.sd-transcript-mode { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.sd-tool-button { appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--dsw-alias-brand-primary); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.sd-tool-button:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent); }
+.sd-tool-button:disabled { opacity: .55; cursor: default; }
+.sd-optional-chip { padding: 0 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; font-size: 10px; color: var(--dsw-alias-label-secondary); font-weight: 400; }
+.sd-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sd-preview-secondary { appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; font-weight: 400; cursor: pointer; }
+.sd-preview-secondary:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-label-secondary); }
+.sd-preview-secondary:disabled { opacity: .55; cursor: default; }
+.sd-preview-hint { margin: 4px 0 0; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.sd-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sd-summary-head { display: flex; align-items: baseline; justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
+.sd-summary-hint { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.sd-summary-note { margin: 2px 0 0; font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-secondary); }
+.sd-summary-head .sd-small-button { margin-left: auto; }
+.sd-envelope { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); }
+.sd-handoff-notice { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border: 1px solid var(--dsw-alias-brand-primary); border-radius: 8px; background: var(--dsw-alias-bg-layer-2); }
+.sd-handoff-notice-text { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-primary); }
+.sd-handoff-notice-text strong { font-size: 11px; color: var(--dsw-alias-brand-primary); }
+.sd-handoff-notice .sd-small-button { flex: none; }
 [data-sd-handoff-row] [class*="userStack"] { display: none !important; }
 [data-sd-handoff-row] [data-message-bubble] { display: none !important; }
 [data-sd-handoff-row] > [class*="actions"] { display: none !important; }
@@ -1125,10 +1719,176 @@ window.__ModuleLoader__.load({
 [data-sd-handoff-row][data-sd-handoff-expanded] [data-message-bubble] { display: block !important; }
 [data-sd-handoff-row][data-sd-handoff-expanded] > [class*="actions"] { display: flex !important; }
 [data-sd-handoff-row][data-sd-handoff-foreign] { display: none !important; }
+.sd-archive { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; padding: 10px; box-sizing: border-box; }
+.sd-archive-search { display: flex; gap: 6px; }
+.sd-archive-input { flex: 1 1 auto; min-width: 0; height: 30px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); padding: 0 8px; font: inherit; font-size: 12px; outline: none; }
+.sd-archive-input:focus { border-color: var(--dsw-alias-brand-primary); }
+.sd-archive-button { appearance: none; border: 1px solid var(--dsw-alias-border-l1); background: transparent; color: var(--dsw-alias-label-secondary); height: 28px; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.sd-archive-button:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.sd-archive-button:disabled { opacity: .55; cursor: default; }
+.sd-archive-note { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); }
+.sd-archive-list { display: flex; flex-direction: column; gap: 4px; overflow: auto; flex: 0 1 45%; min-height: 80px; }
+.sd-archive-item { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.sd-archive-item:hover, .sd-archive-item[data-sd-archive-selected] { background: var(--dsw-alias-bg-layer-2); }
+.sd-archive-item-title { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-archive-item-meta { font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-archive-badge { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 4px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 10px; }
+.sd-archive-detail { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.sd-archive-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sd-archive-transcript { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0; padding: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.sd-archive-empty { font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); padding: 8px 0; }
+.sd-archive-error { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-state-error-primary); }
 `;
 
     /** Scoped style block; every selector is unique to this plugin. */
     function Styles() { return h('style', null, CSS); }
+
+    /** Read-only search over the plugin's own side-chat archive. */
+    function createArchivePage(ctx, t) {
+      return function SideDiscussionArchivePage() {
+        const [entries, setEntries] = useState([]);
+        const [matches, setMatches] = useState(undefined);
+        const [query, setQuery] = useState('');
+        const [selected, setSelected] = useState(undefined);
+        const [transcript, setTranscript] = useState('');
+        const [loading, setLoading] = useState(true);
+        const [busyId, setBusyId] = useState(undefined);
+        const [error, setError] = useState('');
+
+        const load = async () => {
+          try {
+            const result = await callApi('archive-list', {});
+            setEntries(Array.isArray(result.entries) ? result.entries : []);
+            setError('');
+          } catch (caught) {
+            setError(String(caught?.message ?? caught));
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        useEffect(() => { void load(); }, []);
+
+        const search = async (event) => {
+          event?.preventDefault?.();
+          const text = query.trim();
+          if (text === '') {
+            setMatches(undefined);
+            return;
+          }
+          try {
+            const result = await callApi('archive-search', { q: text, limit: 50 });
+            setMatches(Array.isArray(result.matches) ? result.matches : []);
+            setError('');
+          } catch (caught) {
+            setError(String(caught?.message ?? caught));
+          }
+        };
+
+        const open = async (childId) => {
+          try {
+            const result = await callApi('archive-read', { childId });
+            setSelected(result.meta ?? { childId });
+            setTranscript(typeof result.transcript === 'string' ? result.transcript : '');
+            setError('');
+          } catch (caught) {
+            setError(String(caught?.message ?? caught));
+          }
+        };
+
+        const scheduleDelete = async (childId) => {
+          if (typeof window !== 'undefined' && typeof window.confirm === 'function'
+            && !window.confirm(t('archive.delete') + '?')) return;
+          setBusyId(childId);
+          try {
+            await callApi('archive-delete', { childId, confirm: true });
+            await load();
+            setError('');
+          } catch (caught) {
+            setError(String(caught?.message ?? caught));
+          } finally {
+            setBusyId(undefined);
+          }
+        };
+
+        const effectiveEntries = matches !== undefined
+          ? matches.map((match) => {
+            const known = entries.find((entry) => entry.childId === match.childId);
+            return { ...known, ...match };
+          })
+          : entries;
+        const shown = effectiveEntries;
+
+        return h(React.Fragment, null,
+          h(Styles),
+          h('div', { className: 'sd-archive' },
+            h('div', { className: 'sd-archive-search' },
+              h('input', {
+                className: 'sd-archive-input',
+                type: 'search',
+                value: query,
+                placeholder: t('archive.placeholder'),
+                onChange: (event) => setQuery(event.target.value),
+                onKeyDown: (event) => { if (event.key === 'Enter') void search(event); },
+              }),
+              h('button', {
+                type: 'button',
+                className: 'sd-archive-button',
+                onClick: (event) => { void search(event); },
+              }, t('archive.guide.title')),
+            ),
+            h('div', { className: 'sd-archive-note' }, t('archive.onlyOwn')),
+            loading ? h('div', { className: 'sd-archive-empty' }, t('archive.loading')) : null,
+            error !== '' ? h('div', { className: 'sd-archive-error' }, t('archive.error') + ' ' + error) : null,
+            shown.length === 0 && !loading
+              ? h('div', { className: 'sd-archive-empty' }, t('archive.empty'))
+              : h('div', { className: 'sd-archive-list' }, shown.map((entry) => h('button', {
+                key: entry.childId,
+                type: 'button',
+                className: 'sd-archive-item',
+                'data-sd-archive-selected': selected?.childId === entry.childId ? '' : undefined,
+                onClick: () => { void open(entry.childId); },
+              },
+              h('span', { className: 'sd-archive-item-title' },
+                entry.title ?? entry.childId,
+                entry.adopted ? h('span', { className: 'sd-archive-badge' }, t('archive.adopted')) : null,
+                entry.pendingDelete || entry.deleteRequested
+                  ? h('span', { className: 'sd-archive-badge' }, t('archive.pendingDelete'))
+                  : null),
+              h('span', { className: 'sd-archive-item-meta' },
+                (entry.archivedAt === undefined ? '' : new Date(entry.archivedAt).toLocaleString())
+                + ' · ' + (entry.ownEventCount ?? 0) + ' events'
+                + (entry.snippet === undefined ? '' : ' · ' + entry.snippet)),
+              ))),
+            selected !== undefined
+              ? h('div', { className: 'sd-archive-detail' },
+                h('div', { className: 'sd-archive-detail-head' },
+                  selected.adopted === true
+                    ? h('button', {
+                      type: 'button',
+                      className: 'sd-archive-button',
+                      disabled: busyId !== undefined || selected.pendingDelete === true || selected.deleteRequested === true,
+                      onClick: () => { void scheduleDelete(selected.childId); },
+                    }, busyId === selected.childId ? t('archive.deleteBusy') : t('archive.delete'))
+                    : null,
+                  selected.parentSessionId !== undefined
+                    ? h('button', {
+                      type: 'button',
+                      className: 'sd-archive-button',
+                      onClick: () => {
+                        try { ctx.uiWorkspace?.openSession?.(selected.parentSessionId); } catch { /* parent may be gone */ }
+                      },
+                    }, t('archive.openParent'))
+                    : null,
+                ),
+                h('pre', { className: 'sd-archive-transcript' },
+                  transcript === '' ? t('archive.emptyTranscript') : transcript),
+              )
+              : null,
+          ),
+        );
+      };
+    }
 
     /** Guide-opened page: create an empty thread and replace itself with it. */
     function createLauncher(ctx, t) {
@@ -1170,6 +1930,7 @@ window.__ModuleLoader__.load({
               childChatAddress(result.childSessionId, sessionId),
               { replaceTab: true },
             );
+            suppressClose(result.childSessionId);
             suppressAutoTaskTabs(ctx, sessionId, before, result.childSessionId);
           } catch (cause) {
             console.warn('[side-discussion] could not open the new side chat:', cause);
@@ -1240,6 +2001,7 @@ window.__ModuleLoader__.load({
               childChatAddress(result.childSessionId, sessionId),
               { preferNewPane: true },
             );
+            suppressClose(result.childSessionId);
             suppressAutoTaskTabs(ctx, sessionId, before, result.childSessionId);
           } catch (cause) {
             console.warn('[side-discussion] could not create the side chat:', cause);
@@ -1271,8 +2033,9 @@ window.__ModuleLoader__.load({
         const [busy, setBusy] = useState(false);
         const [error, setError] = useState('');
         useEffect(() => {
+          if (parentId === undefined) return undefined;
           let cancelled = false;
-          callApi('permissions', { childSessionId: sessionId })
+          callApi('permissions', { childSessionId: sessionId, parentSessionId: parentId })
             .then((data) => {
               if (cancelled) return;
               if (data.editable === true) editableThreads.add(sessionId);
@@ -1282,7 +2045,7 @@ window.__ModuleLoader__.load({
               console.warn('[side-discussion] could not read the side chat permission:', cause);
             });
           return () => { cancelled = true; };
-        }, [sessionId]);
+        }, [sessionId, parentId]);
         if (parentId === undefined) return null;
         const toggle = async () => {
           if (busy) return;
@@ -1330,8 +2093,44 @@ window.__ModuleLoader__.load({
           setBusy(true);
           setFailed(false);
           setFailure('');
+          const branchSessionId = newBranchId();
+          if (!updateChildRow(sessionId, { state: 'saving', branchSessionId })) {
+            setFailed(true);
+            setFailure(tt('save.failed'));
+            return;
+          }
           try {
-            const result = await callApi('save', { childSessionId: sessionId, parentSessionId: parentId });
+            const result = await callApi('save', {
+              childSessionId: sessionId,
+              parentSessionId: parentId,
+              branchSessionId,
+            });
+            clearHandoffNotice(sessionId);
+            const tabs = ctx.sidebarRight?.openTabs?.getSnapshot?.() ?? [];
+            const sourceTab = tabs.find((tab) => tab.kind === 'subagentchat'
+              && tab.sessionId === parentId
+              && `${tab.contentId ?? ''}`.includes(sessionId));
+            if (sourceTab !== undefined) {
+              if (typeof ctx.sidebarRight?.close !== 'function') {
+                setFailed(true);
+                setFailure(tt('save.closeFailed'));
+                return;
+              }
+              try {
+                suppressClose(sessionId);
+                ctx.sidebarRight.close(sourceTab.tabId);
+              } catch (error) {
+                console.warn('[side-discussion] could not close the source tab:', error);
+                setFailed(true);
+                setFailure(tt('save.closeFailed'));
+                return;
+              }
+            }
+            updateChildRow(sessionId, {
+              state: 'closed',
+              savedAs: result.sessionId,
+              branchSessionId: result.sessionId,
+            });
             try {
               const reference = ctx.sessions.retain(result.sessionId, { source: 'sideDiscussion' });
               try {
@@ -1340,14 +2139,13 @@ window.__ModuleLoader__.load({
                 reference.release();
               }
             } catch (error) {
-              // The saved session is durable even if this local retain cannot
-              // open it yet; the open below is the user-facing step.
               console.warn('[side-discussion] could not retain the saved session:', error);
             }
             if (ctx.uiWorkspace && typeof ctx.uiWorkspace.openSession === 'function') {
               ctx.uiWorkspace.openSession(result.sessionId);
             }
           } catch (error) {
+            updateChildRow(sessionId, { state: 'open', branchSessionId: undefined });
             console.warn('[side-discussion] could not save the side chat:', error);
             setFailed(true);
             setFailure(error && error.code === 'child-empty'
@@ -1461,11 +2259,17 @@ window.__ModuleLoader__.load({
         const loadedDraftKeyRef = useRef(draftKey);
         const dragStateRef = useRef({ busy: false, fileBusy: false, enabled: true });
         const running = useSession((state) => state.running);
+        const notice = useSyncExternalStore(
+          subscribeHandoffNotice,
+          () => getHandoffNotice(sessionId),
+          () => getHandoffNotice(sessionId),
+        );
         ttRef.current = tt;
         draftKeyRef.current = draftKey;
         useEffect(() => {
+          if (parentId === undefined) return undefined;
           let cancelled = false;
-          callApi('models', { childSessionId: sessionId })
+          callApi('models', { childSessionId: sessionId, parentSessionId: parentId })
             .then((data) => {
               if (cancelled) return;
               setCatalog(data.catalog ?? null);
@@ -1475,7 +2279,7 @@ window.__ModuleLoader__.load({
               console.warn('[side-discussion] could not read the side chat model catalog:', cause);
             });
           return () => { cancelled = true; };
-        }, [sessionId]);
+        }, [sessionId, parentId]);
         useEffect(() => {
           // The slot may reuse one component instance for another child.
           // A remount goes through the useState initializers instead.
@@ -1565,6 +2369,12 @@ window.__ModuleLoader__.load({
             removeQuoteChipRef.current?.(target);
           };
           const onPaste = (event) => {
+            const files = clipboardFiles(event);
+            if (files.length > 0) {
+              event.preventDefault();
+              void addFilesRef.current?.(files, { origin: 'paste' });
+              return;
+            }
             const text = event.clipboardData?.getData('text/plain');
             if (typeof text !== 'string' || text === '') return;
             event.preventDefault();
@@ -1794,9 +2604,18 @@ window.__ModuleLoader__.load({
           }
           setAttachments(next);
         };
-        const addFiles = async (fileList) => {
+        const addFiles = async (fileList, options = {}) => {
           const files = [...(fileList || [])];
-          if (files.length === 0) return;
+          if (files.length === 0) return false;
+          if (fileBusy) return false;
+          const plan = planAttachments(attachmentsRef.current, files);
+          if (plan.accepted.length === 0) {
+            const key = plan.rejected.tooMany > 0
+              ? 'composer.attachmentTooMany'
+              : plan.rejected.tooLarge > 0 ? 'composer.attachmentTooLarge' : 'composer.attachmentTotal';
+            setError(tt(key));
+            return false;
+          }
           setFileBusy(true);
           setError('');
           try {
@@ -1807,19 +2626,25 @@ window.__ModuleLoader__.load({
               for (let index = 0; index < bytes.length; index += step) {
                 binary += String.fromCharCode(...bytes.subarray(index, index + step));
               }
+              const type = typeof file.type === 'string' ? file.type : '';
+              const pasted = options.origin === 'paste' && (type.startsWith('image/') || !file.name);
+              const name = pasted ? pastedAttachmentName(file)
+                : (safeAttachmentName(file.name) || pastedAttachmentName(file));
               return {
-                kind: file.type.startsWith('image/') ? 'image' : 'file',
-                name: file.name,
-                mediaType: file.type || 'application/octet-stream',
+                kind: type.startsWith('image/') ? 'image' : 'file',
+                name,
+                mediaType: type || 'application/octet-stream',
                 data: btoa(binary),
               };
             };
             const next = [];
-            for (const file of files) next.push(await read(file));
-            setAttachmentList([...attachmentsRef.current, ...next].slice(0, 8));
+            for (const file of plan.accepted) next.push(await read(file));
+            setAttachmentList([...attachmentsRef.current, ...next]);
+            return true;
           } catch (cause) {
             console.warn('[side-discussion] could not read the attachment:', cause);
             setError(tt('composer.attachFailed'));
+            return false;
           } finally {
             setFileBusy(false);
           }
@@ -1848,7 +2673,7 @@ window.__ModuleLoader__.load({
             setAttachmentList([]);
           } catch (cause) {
             console.warn('[side-discussion] could not send the side chat prompt:', cause);
-            setError(tt('composer.failed'));
+            setError(tt(cause && cause.code === 'legacy-thread' ? 'composer.legacy' : 'composer.failed'));
           } finally {
             setBusy(false);
           }
@@ -1953,6 +2778,21 @@ window.__ModuleLoader__.load({
           'data-sd-dragging': dragging ? '' : undefined,
         },
           h(Styles),
+          notice === null ? null : h('div', {
+            className: 'sd-handoff-notice',
+            'data-sd-handoff-notice': '',
+            role: 'status',
+          },
+          h('div', { className: 'sd-handoff-notice-text' },
+            h('strong', null, notice.queued === true
+              ? tt('forward.notice.queued')
+              : tt('forward.notice.delivered')),
+            h('span', null, tt('forward.notice.answerInMain'))),
+          h('button', {
+            type: 'button',
+            className: 'sd-small-button',
+            onClick: () => dismissHandoffNotice(sessionId),
+          }, tt('forward.notice.dismiss'))),
           h('div', { className: 'sd-sidechat-input-row' },
             h('input', {
               ref: fileInputRef,
@@ -2068,6 +2908,9 @@ window.__ModuleLoader__.load({
         const [done, setDone] = useState(false);
         const [error, setError] = useState('');
         const [showRaw, setShowRaw] = useState(false);
+        const [continueStep, setContinueStep] = useState('idle');
+        const [continueText, setContinueText] = useState('');
+        const [continueMainTask, setContinueMainTask] = useState('');
         const cardRef = useRef(null);
         const foreign = handoffId !== undefined && handoffParent !== sessionId;
         useEffect(() => {
@@ -2112,23 +2955,64 @@ window.__ModuleLoader__.load({
             }));
         }
         const canContinue = intent === 'inform' && !done;
-        const continueHandoff = async () => {
-          if (busy || done) return;
-          if (typeof window !== 'undefined' && typeof window.confirm === 'function'
-            && !window.confirm(tt('handoff.continueConfirm'))) return;
+        const startContinuePreview = async () => {
+          if (busy || done || childId === '') return;
           setBusy(true);
           setError('');
+          setContinueStep('previewing');
           try {
-            await callApi('handoff-continue', { handoffId, parentSessionId: sessionId, confirmed: true });
+            // Preview through the same v2 renderer. An old Host fails here (it
+            // does not know dryRun), so the card never sends the old
+            // "act on it now" text.
+            const result = await callApi('handoff', buildPreviewBody({
+              childId,
+              parentId: sessionId,
+              intent: 'continue',
+              payload: emptyHandoffPayload(),
+              handoffRef: handoffId,
+            }));
+            if (!handoffPreviewAllowed(result)) {
+              setContinueStep('idle');
+              setError(tt('handoff.versionOutdated'));
+              return;
+            }
+            setContinueText(result.text);
+            setContinueMainTask(typeof result.mainTask === 'string' ? result.mainTask : '');
+            setContinueStep('preview');
+          } catch (cause) {
+            console.warn('[side-discussion] could not preview the continue handoff:', cause);
+            setContinueStep('idle');
+            setError(cause && cause.code === 'confirmation-required'
+              ? tt('handoff.versionOutdated')
+              : tt('handoff.continueFailed'));
+          } finally {
+            setBusy(false);
+          }
+        };
+        const sendContinue = async () => {
+          if (busy || continueStep !== 'preview') return;
+          setBusy(true);
+          setError('');
+          setContinueStep('sending');
+          try {
+            await callApi('handoff-continue', {
+              handoffId,
+              parentSessionId: sessionId,
+              mainTask: continueMainTask,
+              confirmed: true,
+            });
             setDone(true);
+            setContinueStep('idle');
           } catch (cause) {
             if (cause && cause.code === 'already-active') {
               // Another press already continued this handoff; the card is done
               // rather than failed, so no error banner and no second wake.
               setDone(true);
+              setContinueStep('idle');
               return;
             }
             console.warn('[side-discussion] could not continue the handoff:', cause);
+            setContinueStep('preview');
             setError(tt('handoff.continueFailed'));
           } finally {
             setBusy(false);
@@ -2168,9 +3052,11 @@ window.__ModuleLoader__.load({
                 onClick: (event) => {
                   event.preventDefault();
                   event.stopPropagation();
-                  void continueHandoff();
+                  void startContinuePreview();
                 },
-              }, busy ? tt('handoff.continuing') : tt('handoff.continue'))
+              }, continueStep === 'previewing'
+                ? tt('handoff.previewing')
+                : (busy ? tt('handoff.continuing') : tt('handoff.continue')))
               : null,
             done ? h('span', { className: 'sd-handoff-done' }, tt('handoff.continued')) : null,
             childId === ''
@@ -2183,7 +3069,7 @@ window.__ModuleLoader__.load({
                   event.stopPropagation();
                   openSideChat();
                 },
-              }, tt('handoff.open')),
+              }, h('span', { 'aria-hidden': 'true' }, '↗'), tt('handoff.open')),
             h('button', {
               type: 'button',
               className: 'sd-handoff-link',
@@ -2192,28 +3078,71 @@ window.__ModuleLoader__.load({
                 event.stopPropagation();
                 setShowRaw((value) => !value);
               },
-            }, showRaw ? tt('handoff.hideBody') : tt('handoff.showBody'))),
+            }, h('span', { 'aria-hidden': 'true' }, showRaw ? '▴' : '▾'),
+            showRaw ? tt('handoff.hideBody') : tt('handoff.showBody'))),
           h('p', { className: 'sd-handoff-hint' },
-            intent === 'inform' ? tt('handoff.informHint') : tt('handoff.continueHint')),
+            intent === 'inform'
+              ? tt('handoff.informHint')
+              : (intent === 'continue' ? tt('handoff.continueHint') : tt('handoff.answerInMain'))),
+          (continueStep === 'preview' || continueStep === 'sending')
+            ? h('div', { className: 'sd-handoff-preview' },
+              h('p', { className: 'sd-handoff-preview-label' }, tt('handoff.continuePreview')),
+              h('pre', { className: 'sd-handoff-preview-text' }, continueText),
+              h('div', { className: 'sd-handoff-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'sd-handoff-button',
+                  disabled: continueStep === 'sending',
+                  onClick: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    void sendContinue();
+                  },
+                }, continueStep === 'sending' ? tt('handoff.continueSending') : tt('handoff.continueSend')),
+                h('button', {
+                  type: 'button',
+                  className: 'sd-handoff-link',
+                  disabled: continueStep === 'sending',
+                  onClick: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setContinueStep('idle');
+                    setError('');
+                  },
+                }, tt('handoff.continueCancel'))))
+            : null,
           error === '' ? null : h('p', { className: 'sd-handoff-error', role: 'alert' }, error)));
       };
     }
 
     function SideDiscussionForwardAction({ sessionId, messageId, useChat, useSessions, t }) {
       const parentId = discussionParents.get(sessionId);
+      const [turnNumber, setTurnNumber] = useState(undefined);
+      const actionRef = useRef(null);
       const maxSeq = useChat((snapshot) => highestSeq(snapshot));
       useEffect(() => {
         if (!discussionParents.has(sessionId) || maxSeq <= 0) return;
         if (!snapshotBaselines.has(sessionId)) rememberBaseline(sessionId, maxSeq);
       }, [sessionId, maxSeq]);
+      useEffect(() => {
+        // The durable turn is on the surrounding chat row. It is the reliable
+        // own/inherited boundary: the mount-time baseline can land after the
+        // first own reply and would otherwise hide its forward action.
+        const node = actionRef.current;
+        const row = node === null ? null : node.closest('[data-chat-turn]');
+        const turn = row === null ? NaN : Number(row.getAttribute('data-chat-turn'));
+        if (Number.isFinite(turn)) setTurnNumber(turn);
+      }, [sessionId, messageId]);
       const text = useChat((snapshot) => {
         if (parentId === undefined) return '';
-        const baseline = snapshotBaselines.get(sessionId);
-        if (baseline === undefined) return '';
         const node = findAssistantNode(snapshot, messageId);
         if (node === undefined) return '';
         const seq = Number(node.seq);
-        if (!Number.isFinite(seq) || seq <= baseline) return '';
+        const firstOwn = childFirstTurns.get(sessionId);
+        const own = Number.isFinite(turnNumber) && Number.isFinite(firstOwn)
+          ? turnNumber >= firstOwn
+          : (Number.isFinite(seq) && seq > (snapshotBaselines.get(sessionId) ?? Infinity));
+        if (!own) return '';
         return assistantTextOf(node);
       });
       const parentTitle = useSessions((state) => {
@@ -2225,18 +3154,28 @@ window.__ModuleLoader__.load({
         if (parentId === undefined) return '';
         return questionBefore(snapshot, findAssistantNode(snapshot, messageId));
       });
-      if (parentId === undefined || text === '') return null;
+      if (parentId === undefined) return null;
+      if (text === '') {
+        // A hidden marker lets the effect read the surrounding turn before the
+        // forward button itself can be rendered (the turn decides own/inherited).
+        return h('span', {
+          ref: actionRef,
+          hidden: true,
+          'data-side-discussion-forward-pending': '',
+        });
+      }
       return h(React.Fragment, null,
         h(Styles),
         h('button', {
           type: 'button',
+          ref: actionRef,
           className: 'sd-action',
           title: t('forward.action'),
           'aria-label': t('forward.action'),
           onClick: (event) => {
             event.preventDefault();
             event.stopPropagation();
-            openForward({ childId: sessionId, parentId, parentTitle: parentTitle || parentId, text, question });
+            openForward({ childId: sessionId, parentId, parentTitle: parentTitle || parentId, text, question, turn: turnNumber });
           },
           'data-side-discussion-forward': '',
         }, h(ForwardIcon, { size: 16 })));
@@ -2274,37 +3213,407 @@ window.__ModuleLoader__.load({
 
     function getForwardSnapshot() { return forwardSnapshot; }
 
+    /** Empty v2 payload; keeps every field present so the draft key is stable. */
+    function emptyHandoffPayload() {
+      return { context: '', question: '', task: '', acceptance: [], constraints: '' };
+    }
+
+    /** Stable key of the fields that affect the model-facing text. */
+    function handoffDraftKey(intent, payload, mainTask) {
+      return JSON.stringify({
+        intent,
+        payload: {
+          context: payload.context,
+          question: payload.question,
+          task: payload.task,
+          acceptance: payload.acceptance,
+          constraints: payload.constraints,
+        },
+        mainTask: intent === 'continue' ? mainTask : undefined,
+      });
+    }
+
+    /**
+     * Preview body whitelist. It must not carry `confirmed` or `content`: an
+     * old Host would treat those as a real delivery instead of a preview.
+     */
+    function buildPreviewBody({ childId, parentId, intent, payload, mainTask, handoffRef }) {
+      const body = {
+        v: 2,
+        dryRun: true,
+        intent,
+        payload,
+        childSessionId: childId,
+        parentSessionId: parentId,
+      };
+      if (intent === 'continue' && typeof mainTask === 'string') body.mainTask = mainTask;
+      if (typeof handoffRef === 'string' && handoffRef !== '') body.handoffRef = handoffRef;
+      return body;
+    }
+
+    /** Delivery body; no dryRun and no preview-only handoffRef. */
+    function buildDeliveryBody({ childId, parentId, intent, payload, summary, mainTask }) {
+      const body = {
+        v: 2,
+        intent,
+        payload,
+        childSessionId: childId,
+        parentSessionId: parentId,
+        confirmed: true,
+      };
+      if (intent === 'continue' && typeof mainTask === 'string') body.mainTask = mainTask;
+      if (typeof summary === 'string' && summary.trim() !== '') body.summary = summary.trim();
+      return body;
+    }
+
+    /** A preview response is usable only from a v2 Host that echoed dryRun. */
+    function handoffPreviewAllowed(result) {
+      return result !== null && typeof result === 'object'
+        && result.v === 2 && result.dryRun === true && typeof result.text === 'string';
+    }
+
+    /** Local validation before one preview call. */
+    function handoffLocalError(intent, payload) {
+      if (intent === 'inform' && payload.context.trim() === '') return 'forward.error.informNeedsContext';
+      if (intent === 'ask' && payload.question.trim() === '') return 'forward.error.askNeedsQuestion';
+      if (intent === 'delegate' && payload.task.trim() === '') return 'forward.error.delegateNeedsTask';
+      if (intent === 'delegate' && payload.acceptance.length === 0) return 'forward.error.delegateNeedsAcceptance';
+      return '';
+    }
+
+    /** Send gate: local fields + confirmation; preview is never a gate. */
+    function sendGateState({ localError, confirmed, locked, mainTaskBusy }) {
+      if (locked === true) return { enabled: false, blockedReason: 'sending' };
+      if (mainTaskBusy === true) return { enabled: false, blockedReason: 'main-task' };
+      if (typeof localError === 'string' && localError !== '') return { enabled: false, blockedReason: 'local-error' };
+      if (confirmed !== true) return { enabled: false, blockedReason: 'confirm' };
+      return { enabled: true, blockedReason: '' };
+    }
+
+    const INFORM_IMPERATIVE_RE = /请|帮我|执行|运行|修改|删除|创建|安装|部署|提交|发送|修复|实现|加上|去掉|(?:^|\s)(?:run|execute|install|deploy|fix|delete|remove|create|modify|edit|send|commit|push|write)\b/iu;
+
+    /** Non-blocking hint for an imperative body sent as Inform. */
+    function informLooksImperative(text) {
+      return typeof text === 'string' && INFORM_IMPERATIVE_RE.test(text);
+    }
+
+    /** Map one Host error code to a user-facing i18n key. */
+    function handoffErrorKey(code) {
+      if (code === 'ask-needs-question') return 'forward.error.askNeedsQuestion';
+      if (code === 'delegate-needs-task') return 'forward.error.delegateNeedsTask';
+      if (code === 'delegate-needs-acceptance') return 'forward.error.delegateNeedsAcceptance';
+      if (code === 'inform-needs-context') return 'forward.error.informNeedsContext';
+      if (code === 'handoff-too-large') return 'forward.error.tooLarge';
+      if (code === 'bad-preview') return 'forward.error.badPreview';
+      if (code === 'confirmation-required' || code === 'bad-request' || code === 'unsupported-version') return 'forward.hostOutdated';
+      return 'forward.error.generic';
+    }
+
+    const MAX_TRANSCRIPT_CONTEXT = 200000
+
+    /** Stable key for one transcript card. */
+    function transcriptKey(turn, role) {
+      return `${turn}:${role}`
+    }
+
+    /** Normalize every line terminator before the S3 line-start neutralizer runs. */
+    function normalizeTranscriptText(text) {
+      return String(text).replace(/\r\n?/g, '\n').replace(/[\u2028\u2029]/g, '\n')
+    }
+
+    /** Indent every content line so synthetic Turn/User/Assistant labels stay column 0. */
+    function indentTranscriptText(text) {
+      return normalizeTranscriptText(text).split('\n').map((line) => `  ${line}`).join('\n')
+    }
+
+    /**
+     * Assemble selected transcript cards into the handoff payload context.
+     * Labels use the global own index, never the absolute turn, and content is
+     * indented; a truncated card appends an explicit marker.
+     */
+    function buildTranscriptContext(turns, selectedKeys) {
+      const selected = selectedKeys instanceof Set ? selectedKeys : new Set(selectedKeys ?? []);
+      const blocks = [];
+      const sorted = [...(Array.isArray(turns) ? turns : [])]
+        .sort((left, right) => Number(left.index) - Number(right.index));
+      for (const turn of sorted) {
+        const pieces = [];
+        for (const role of ['user', 'assistant']) {
+          if (!selected.has(transcriptKey(turn.turn, role))) continue;
+          const text = typeof turn[role] === 'string' ? turn[role].trim() : '';
+          if (text === '') continue;
+          const label = role === 'user' ? 'User:' : 'Assistant:';
+          const truncated = turn[`${role}Truncated`] === true;
+          pieces.push(`${label}\n${indentTranscriptText(text)}${truncated ? '\n  [truncated]' : ''}`);
+        }
+        if (pieces.length === 0) continue;
+        blocks.push(`Turn ${turn.index}\n${pieces.join('\n\n')}`);
+      }
+      return blocks.join('\n\n');
+    }
+
+    /** Default selection: exact absolute turn; missing turn selects nothing. */
+    function defaultTranscriptSelection(turns, requestedTurn) {
+      const list = Array.isArray(turns) ? turns : [];
+      if (Number.isFinite(requestedTurn)) {
+        const match = list.find((turn) => Number(turn.turn) === Number(requestedTurn));
+        if (match === undefined) return { selected: [], currentTurnMissing: true };
+        return {
+          selected: [transcriptKey(match.turn, 'user'), transcriptKey(match.turn, 'assistant')],
+          currentTurnMissing: false,
+        };
+      }
+      const last = list[list.length - 1];
+      return {
+        selected: last === undefined
+          ? []
+          : [transcriptKey(last.turn, 'user'), transcriptKey(last.turn, 'assistant')],
+        currentTurnMissing: false,
+      };
+    }
+
+    /** Replace/append one assembled transcript block with a bounded total. */
+    function insertTranscriptContext(turns, selectedKeys, mode, existing) {
+      const built = buildTranscriptContext(turns, selectedKeys);
+      if (built === '') return { text: '', allowed: false, reason: 'empty' };
+      const base = typeof existing === 'string' ? existing : '';
+      const text = mode === 'append' && base.trim() !== '' ? `${base}\n\n${built}` : built;
+      if (text.length > MAX_TRANSCRIPT_CONTEXT) return { text, allowed: false, reason: 'too-large' };
+      return { text, allowed: true, reason: '' };
+    }
+
+    /** Fill the ask question only when the user has not edited it. */
+    function applyTranscriptDefaults({ question, questionEdited }, turns, selectedKeys) {
+      const selected = selectedKeys instanceof Set ? selectedKeys : new Set(selectedKeys ?? []);
+      const sorted = [...(Array.isArray(turns) ? turns : [])]
+        .sort((left, right) => Number(left.index) - Number(right.index));
+      let lastUser = '';
+      for (const turn of sorted) {
+        if (selected.has(transcriptKey(turn.turn, 'user')) && typeof turn.user === 'string' && turn.user.trim() !== '') {
+          lastUser = turn.user.trim();
+        }
+      }
+      const nextQuestion = questionEdited === true || lastUser === '' ? question : lastUser;
+      return { question: nextQuestion };
+    }
+
+    /** Whether an in-flight transcript response still belongs to the current dialog. */
+    function transcriptResponseApplies(requestKey, currentKey) {
+      return requestKey === currentKey;
+    }
+
+    /** Selector availability; an open turn does not disable closed cards. */
+    function selectorAvailability({ cutKnown, loading, error }) {
+      if (loading === true) return { enabled: false, reason: 'loading' };
+      if (typeof error === 'string' && error !== '') return { enabled: false, reason: 'error' };
+      if (cutKnown === false) return { enabled: false, reason: 'cut-unknown' };
+      return { enabled: true, reason: '' };
+    }
+
+    /** Map transcript failures to a user-facing message key. */
+    function transcriptErrorKey(code) {
+      if (code === 'not-found') return 'forward.hostOutdated';
+      if (code === 'not-a-side-chat') return 'forward.selector.failed';
+      return 'forward.selector.failed';
+    }
+
+    /** First meaningful summary line; transcript mode reads the last named block. */
+    function firstSummaryLine(text, fromTranscript) {
+      const lines = normalizeTranscriptText(typeof text === 'string' ? text : '').split('\n')
+      const isTurn = (line) => /^Turn \d+$/.test(line.trim()) && line === line.trim()
+      const isUser = (line) => line === 'User:'
+      const isAssistant = (line) => line === 'Assistant:'
+      const isLabel = (line) => isTurn(line) || isUser(line) || isAssistant(line)
+      const contentAfter = (start) => {
+        for (let at = start; at < lines.length; at += 1) {
+          if (isLabel(lines[at])) return ''
+          const candidate = lines[at].trim()
+          if (candidate !== '') return candidate
+        }
+        return ''
+      }
+      if (fromTranscript === true) {
+        let assistant = -1
+        let user = -1
+        for (let at = 0; at < lines.length; at += 1) {
+          if (isAssistant(lines[at])) assistant = at
+          if (isUser(lines[at])) user = at
+        }
+        if (assistant >= 0) {
+          const block = contentAfter(assistant + 1)
+          if (block !== '') return block
+        }
+        if (user >= 0) {
+          const block = contentAfter(user + 1)
+          if (block !== '') return block
+        }
+        for (let at = lines.length - 1; at >= 0; at -= 1) {
+          const candidate = lines[at].trim()
+          if (candidate !== '' && !isLabel(lines[at])) return candidate
+        }
+        return ''
+      }
+      for (const line of lines) {
+        const candidate = line.trim()
+        if (candidate === '' || line.startsWith('>') || isLabel(line)) continue
+        if (candidate.startsWith('===') || candidate.startsWith('[Side-chat handoff')) continue
+        return candidate
+      }
+      return ''
+    }
+
+    /** Category + first content line, with the delegate acceptance suffix preserved. */
+    function summarizeHandoff(t, { intent, context, question, task, acceptance, mainTask, fromTranscript }) {
+      const category = t(`forward.summary.${intent}`)
+      const primary = intent === 'ask'
+        ? question
+        : intent === 'delegate'
+          ? task
+          : intent === 'continue'
+            ? (typeof mainTask === 'string' && mainTask.trim() !== '' ? mainTask : context)
+            : context
+      const content = firstSummaryLine(primary, fromTranscript === true)
+      const count = Array.isArray(acceptance)
+        ? acceptance.filter((item) => typeof item === 'string' && item.trim() !== '').length
+        : 0
+      const suffix = intent === 'delegate' && count > 0
+        ? t('forward.summaryAcceptance', { count })
+        : ''
+      if (content === '') return suffix === '' ? category : `${category}${suffix}`
+      const prefix = `${category} · `
+      const budget = Math.max(1, 160 - prefix.length - suffix.length)
+      const clipped = content.length <= budget
+        ? content
+        : `${content.slice(0, Math.max(1, budget - 1))}…`
+      const out = `${prefix}${clipped}${suffix}`
+      return out.length <= 160 ? out : out.slice(0, 160)
+    }
+
+    /** Empty/whitespace summaries mean "use the auto summary". */
+    function effectiveSummary(summary, autoSummary) {
+      return typeof summary === 'string' && summary.trim() !== '' ? summary.trim() : autoSummary
+    }
+
+    /** What the summary input shows; an edited-empty field shows the auto value as placeholder. */
+    function summaryFieldValue(summaryEdited, summary, autoSummary) {
+      return {
+        value: summaryEdited ? summary : autoSummary,
+        placeholder: summaryEdited && summary.trim() === '' ? autoSummary : '',
+      }
+    }
+
+    /** A stale/absent preview must be fetched, not merely toggled. */
+    function previewToggleAction({ hasPreview, previewValid }) {
+      return hasPreview === true && previewValid === true ? 'toggle' : 'preview'
+    }
+
+    const handoffNotices = new Map()
+    const handoffNoticeListeners = new Set()
+    function notifyHandoffNotices() {
+      for (const listener of handoffNoticeListeners) listener()
+    }
+    function subscribeHandoffNotice(listener) {
+      handoffNoticeListeners.add(listener)
+      return () => { handoffNoticeListeners.delete(listener) }
+    }
+    function getHandoffNotice(childId) {
+      return handoffNotices.get(childId) ?? null
+    }
+    function publishHandoffNotice(notice) {
+      if (notice === null || typeof notice !== 'object' || typeof notice.childId !== 'string') return
+      handoffNotices.delete(notice.childId)
+      handoffNotices.set(notice.childId, { ...notice, at: Date.now() })
+      while (handoffNotices.size > 20) {
+        const oldest = handoffNotices.keys().next().value
+        handoffNotices.delete(oldest)
+      }
+      notifyHandoffNotices()
+    }
+    function dismissHandoffNotice(childId) {
+      if (!handoffNotices.delete(childId)) return
+      notifyHandoffNotices()
+    }
+    function clearHandoffNotice(childId) {
+      dismissHandoffNotice(childId)
+    }
+
     /** Editable confirmation dialog for the explicitly requested forward. */
     function createForwardDialog(ctx, t) {
       function SideDiscussionForwardDialog() {
         const snapshot = useSyncExternalStore(subscribeForward, getForwardSnapshot, getForwardSnapshot);
         const request = snapshot.request;
-        const [draft, setDraft] = useState('');
+        const requestKey = request === null ? 0 : request.key;
         const [intent, setIntent] = useState('inform');
+        const [context, setContext] = useState('');
+        const [question, setQuestion] = useState('');
+        const [task, setTask] = useState('');
+        const [acceptance, setAcceptance] = useState(['']);
+        const [constraints, setConstraints] = useState('');
+        const [mainTask, setMainTask] = useState('');
+        const [mainTaskNote, setMainTaskNote] = useState('');
         const [summary, setSummary] = useState('');
+        const [preview, setPreview] = useState(null);
         const [confirmed, setConfirmed] = useState(false);
-        const [status, setStatus] = useState('idle');
+        const [status, setStatus] = useState('editing');
         const [error, setError] = useState('');
         const [sentNote, setSentNote] = useState('');
+        const [transcript, setTranscript] = useState(null);
+        const [transcriptMeta, setTranscriptMeta] = useState({ cutKnown: true, openTurn: false, truncated: false, omittedTurns: 0, truncatedFields: [] });
+        const [transcriptLoading, setTranscriptLoading] = useState(false);
+        const [transcriptError, setTranscriptError] = useState('');
+        const [selectorOpen, setSelectorOpen] = useState(false);
+        const [selectorError, setSelectorError] = useState('');
+        const [selectedKeys, setSelectedKeys] = useState([]);
+        const [insertMode, setInsertMode] = useState('replace');
+        const [currentTurnMissing, setCurrentTurnMissing] = useState(false);
+        const [questionEdited, setQuestionEdited] = useState(false);
+        const [summaryEdited, setSummaryEdited] = useState(false);
+        const [contextFromTranscript, setContextFromTranscript] = useState(false);
+        const [previewOpen, setPreviewOpen] = useState(false);
+        const [mainTaskBusy, setMainTaskBusy] = useState(false);
         const textareaRef = useRef(null);
         const cardRef = useRef(null);
         const previousFocus = useRef(null);
         const closeTimer = useRef(null);
-        const requestKey = request === null ? 0 : request.key;
+        const mainTaskFetched = useRef(false);
+        const sendingRef = useRef(false);
+        const requestKeyRef = useRef(requestKey);
+        requestKeyRef.current = requestKey;
 
         useEffect(() => {
           if (request === null) return undefined;
-          const question = typeof request.question === 'string' ? request.question.trim() : '';
-          setDraft(question === ''
-            ? request.text
-            : `> ${question.replace(/\n/g, '\n> ')}\n\n${request.text}`);
-          const firstLine = request.text.split('\n').map((line) => line.trim()).find((line) => line !== '') || '';
-          setIntent('inform');
-          setSummary(firstLine.length <= 120 ? firstLine : `${firstLine.slice(0, 119)}…`);
+          const q = typeof request.question === 'string' ? request.question.trim() : '';
+          const text = typeof request.text === 'string' ? request.text : '';
+          setIntent(request.intent === 'continue' ? 'continue' : 'inform');
+          setContext(q === '' ? text : `> ${q.replace(/\n/g, '\n> ')}\n\n${text}`);
+          setQuestion(q);
+          setTask('');
+          setAcceptance(['']);
+          setConstraints('');
+          setMainTask('');
+          setMainTaskNote('');
+          setSummary('');
+          setPreview(null);
           setConfirmed(false);
-          setStatus('idle');
+          setStatus('editing');
           setError('');
           setSentNote('');
+          setTranscript(null);
+          setTranscriptMeta({ cutKnown: true, openTurn: false, truncated: false, omittedTurns: 0, truncatedFields: [] });
+          setTranscriptLoading(false);
+          setTranscriptError('');
+          setSelectorOpen(false);
+          setSelectorError('');
+          setSelectedKeys([]);
+          setInsertMode('replace');
+          setCurrentTurnMissing(false);
+          setQuestionEdited(false);
+          setSummaryEdited(false);
+          setContextFromTranscript(false);
+          setPreviewOpen(false);
+          setMainTaskBusy(false);
+          sendingRef.current = false;
+          mainTaskFetched.current = false;
           previousFocus.current = document.activeElement;
           const timer = setTimeout(() => {
             if (textareaRef.current !== null) textareaRef.current.focus();
@@ -2320,7 +3629,7 @@ window.__ModuleLoader__.load({
               try { previous.focus(); } catch { /* the old element may be gone */ }
             }
           };
-          // A new request key is the only reason to reseed the draft.
+          // A new request key is the only reason to reseed the fields.
           // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [requestKey]);
 
@@ -2336,43 +3645,311 @@ window.__ModuleLoader__.load({
           return () => window.removeEventListener('keydown', onKeyDown, true);
         }, [requestKey, status]);
 
+        useEffect(() => {
+          if (request === null || intent !== 'continue' || mainTaskFetched.current) return undefined;
+          mainTaskFetched.current = true;
+          let cancelled = false;
+          setMainTaskBusy(true);
+          void (async () => {
+            try {
+              const result = await callApi('handoff', buildPreviewBody({
+                childId: request.childId,
+                parentId: request.parentId,
+                intent: 'continue',
+                payload: emptyHandoffPayload(),
+              }));
+              if (cancelled) return;
+              if (!handoffPreviewAllowed(result)) {
+                setMainTaskNote(t('forward.hostOutdated'));
+                return;
+              }
+              if (typeof result.mainTask === 'string' && result.mainTask !== '') {
+                setMainTask(result.mainTask);
+                setMainTaskNote('');
+              } else {
+                setMainTask('');
+                setMainTaskNote(t('forward.mainTaskUnavailable'));
+              }
+            } catch (cause) {
+              if (cancelled) return;
+              setMainTaskNote(cause && cause.code === 'parent-unavailable'
+                ? t('forward.mainTaskUnavailable')
+                : t('forward.hostOutdated'));
+            } finally {
+              if (!cancelled) setMainTaskBusy(false);
+            }
+          })();
+          return () => {
+            cancelled = true;
+            setMainTaskBusy(false);
+          };
+          // Fetch the default once per dialog request; the button can refresh it.
+          // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [intent, requestKey]);
+
         if (request === null) return null;
 
-        const dismiss = () => { if (status !== 'sending') closeForward(); };
+        const tt = t;
+        const payload = {
+          context,
+          question,
+          task,
+          acceptance: acceptance.map((item) => item.trim()).filter((item) => item !== ''),
+          constraints,
+        };
+        const draftKey = handoffDraftKey(intent, payload, mainTask);
+        const previewValid = preview !== null && preview.key === draftKey;
+        const sending = status === 'sending';
+        const settled = status === 'queued' || status === 'delivered';
+        const locked = sending || settled;
+        const canSend = (() => {
+          const localErrorKey = handoffLocalError(intent, payload);
+          return sendGateState({ localError: localErrorKey, confirmed, locked, mainTaskBusy });
+        })();
+        const envelopeText = (() => {
+          if (intent === 'ask') {
+            const text = firstSummaryLine(question, false);
+            return text === '' ? '' : tt('forward.envelope.ask', { text });
+          }
+          if (intent === 'delegate') {
+            const text = firstSummaryLine(task, false);
+            const count = acceptance.filter((item) => typeof item === 'string' && item.trim() !== '').length;
+            return text === '' ? '' : tt('forward.envelope.delegate', { text, count });
+          }
+          return '';
+        })();
+        const sendBlockedKey = canSend.blockedReason === '' ? '' : `forward.blocked.${canSend.blockedReason === 'main-task' ? 'mainTask' : canSend.blockedReason}`;
+        const autoSummary = summarizeHandoff(tt, {
+          intent,
+          context,
+          question,
+          task,
+          acceptance,
+          mainTask,
+          fromTranscript: contextFromTranscript,
+        });
+        const summaryView = summaryFieldValue(summaryEdited, summary, autoSummary);
+        const effectiveSummaryValue = effectiveSummary(summary, autoSummary);
+        const previewAction = previewToggleAction({ hasPreview: preview !== null, previewValid });
+        const selectedSet = new Set(selectedKeys);
+        const availability = selectorAvailability({
+          cutKnown: transcriptMeta.cutKnown,
+          loading: transcriptLoading,
+          error: transcriptError,
+        });
+        const insertCandidate = insertTranscriptContext(transcript ?? [], selectedSet, insertMode, context);
+        const selectedChars = buildTranscriptContext(transcript ?? [], selectedSet).length;
+        const selectedTurnCount = new Set([...selectedSet].map((key) => key.split(':')[0])).size;
+
+        const fetchMainTask = async () => {
+          if (sendingRef.current) return;
+          setMainTaskBusy(true);
+          try {
+            const result = await callApi('handoff', buildPreviewBody({
+              childId: request.childId,
+              parentId: request.parentId,
+              intent: 'continue',
+              payload: emptyHandoffPayload(),
+            }));
+            if (sendingRef.current) return;
+            if (!handoffPreviewAllowed(result)) {
+              setMainTaskNote(tt('forward.hostOutdated'));
+              return;
+            }
+            if (typeof result.mainTask === 'string' && result.mainTask !== '') {
+              setMainTask(result.mainTask);
+              setMainTaskNote('');
+            } else {
+              setMainTask('');
+              setMainTaskNote(tt('forward.mainTaskUnavailable'));
+            }
+          } catch (cause) {
+            if (sendingRef.current) return;
+            setMainTaskNote(cause && cause.code === 'parent-unavailable'
+              ? tt('forward.mainTaskUnavailable')
+              : tt('forward.hostOutdated'));
+          } finally {
+            setMainTaskBusy(false);
+          }
+        };
+
+        const dismiss = () => { if (!sending) closeForward(); };
+
+        const toggleSelector = () => {
+          if (locked) return;
+          if (selectorOpen) {
+            setSelectorOpen(false);
+            return;
+          }
+          void openSelector();
+        };
+
+        const togglePreview = () => {
+          if (locked) return;
+          if (previewAction === 'preview') {
+            void previewNow();
+            return;
+          }
+          setPreviewOpen((open) => !open);
+        };
+
+        const previewNow = async () => {
+          if (locked || sendingRef.current) return;
+          const local = handoffLocalError(intent, payload);
+          if (local !== '') {
+            setError(tt(local));
+            return;
+          }
+          setStatus('editing');
+          setError('');
+          try {
+            const result = await callApi('handoff', buildPreviewBody({
+              childId: request.childId,
+              parentId: request.parentId,
+              intent,
+              payload,
+              mainTask: intent === 'continue' ? mainTask : undefined,
+            }));
+            if (sendingRef.current) return;
+            if (!handoffPreviewAllowed(result)) {
+              setError(tt('forward.hostOutdated'));
+              return;
+            }
+            setPreview({ key: draftKey, text: result.text });
+            setPreviewOpen(true);
+            setStatus('validated');
+          } catch (cause) {
+            if (sendingRef.current) return;
+            console.warn('[side-discussion] could not preview the handoff:', cause);
+            const code = cause && typeof cause.code === 'string' ? cause.code : '';
+            setError(tt(code === '' ? 'forward.previewFailed' : handoffErrorKey(code)));
+          }
+        };
 
         const send = async () => {
-          if (status === 'sending' || status === 'sent') return;
-          if (!confirmed) {
-            setError(t('forward.confirmRequired'));
+          if (sendingRef.current) return;
+          if (!canSend.enabled) {
+            const localKey = handoffLocalError(intent, payload);
+            if (localKey !== '') setError(tt(localKey));
+            else if (!confirmed) setError(tt('forward.confirmRequired'));
+            else if (mainTaskBusy) setError(tt('forward.mainTaskLoading'));
             return;
           }
-          const text = draft.trim();
-          if (text === '') {
-            setError(t('forward.empty'));
-            return;
-          }
+          sendingRef.current = true;
           setStatus('sending');
           setError('');
           try {
-            const result = await callApi('handoff', {
-              childSessionId: request.childId,
-              parentSessionId: request.parentId,
+            const result = await callApi('handoff', buildDeliveryBody({
+              childId: request.childId,
+              parentId: request.parentId,
               intent,
-              summary,
-              content: text,
-              question: request.question,
-              confirmed: true,
+              payload,
+              summary: effectiveSummaryValue,
+              mainTask: intent === 'continue' ? mainTask : undefined,
+            }));
+            setStatus(result.queued === true ? 'queued' : 'delivered');
+            setSentNote(tt(result.queued === true ? 'forward.status.queued' : 'forward.status.delivered'));
+            publishHandoffNotice({
+              childId: request.childId,
+              parentId: request.parentId,
+              intent,
+              queued: result.queued === true,
             });
-            setStatus('sent');
-            setSentNote(result.queued === true
-              ? t('handoff.queued')
-              : (result.woke === true ? t('forward.sent') : t('handoff.sent')));
             closeTimer.current = setTimeout(() => { closeForward(); }, 1200);
           } catch (cause) {
             console.warn('[side-discussion] could not deliver the handoff:', cause);
-            setStatus('idle');
-            setError(t('handoff.failed'));
+            const code = cause && typeof cause.code === 'string' ? cause.code : '';
+            setStatus('editing');
+            setError(tt(code === '' ? 'forward.error.generic' : handoffErrorKey(code)));
+          } finally {
+            sendingRef.current = false;
           }
+        };
+
+        const openSelector = async () => {
+          if (transcriptLoading) return;
+          setSelectorOpen(true);
+          if (transcript !== null) return;
+          const key = requestKeyRef.current;
+          setTranscriptLoading(true);
+          setTranscriptError('');
+          try {
+            const result = await callApi('transcript', {
+              childSessionId: request.childId,
+              parentSessionId: request.parentId,
+            });
+            if (!transcriptResponseApplies(key, requestKeyRef.current)) return;
+            const turns = Array.isArray(result.turns) ? result.turns : [];
+            setTranscript(turns);
+            setTranscriptMeta({
+              cutKnown: result.cutKnown !== false,
+              openTurn: result.openTurn === true,
+              truncated: result.truncated === true,
+              omittedTurns: Number.isSafeInteger(result.omittedTurns) ? result.omittedTurns : 0,
+              truncatedFields: Array.isArray(result.truncatedFields) ? result.truncatedFields : [],
+            });
+            const picked = defaultTranscriptSelection(turns, request.turn);
+            setSelectedKeys(picked.selected);
+            setCurrentTurnMissing(picked.currentTurnMissing);
+          } catch (cause) {
+            if (!transcriptResponseApplies(key, requestKeyRef.current)) return;
+            const code = cause && typeof cause.code === 'string' ? cause.code : '';
+            setTranscriptError(tt(transcriptErrorKey(code)));
+          } finally {
+            if (transcriptResponseApplies(key, requestKeyRef.current)) setTranscriptLoading(false);
+          }
+        };
+
+        const toggleSelection = (key) => {
+          setSelectedKeys((list) => (list.includes(key)
+            ? list.filter((item) => item !== key)
+            : [...list, key]));
+          setSelectorError('');
+        };
+
+        const allKeys = () => {
+          const keys = [];
+          for (const turn of transcript ?? []) {
+            for (const role of ['user', 'assistant']) {
+              if (typeof turn[role] === 'string' && turn[role].trim() !== '') keys.push(transcriptKey(turn.turn, role));
+            }
+          }
+          return keys;
+        };
+
+        const selectAll = () => { setSelectedKeys(allKeys()); setSelectorError(''); };
+        const clearSelection = () => { setSelectedKeys([]); setSelectorError(''); };
+        const assistantsOnly = () => {
+          const keys = [];
+          for (const turn of transcript ?? []) {
+            if (typeof turn.assistant === 'string' && turn.assistant.trim() !== '') keys.push(transcriptKey(turn.turn, 'assistant'));
+          }
+          setSelectedKeys(keys);
+          setSelectorError('');
+        };
+
+        const insertSelection = () => {
+          const candidate = insertTranscriptContext(transcript ?? [], selectedKeys, insertMode, context);
+          if (!candidate.allowed) {
+            setSelectorError(candidate.reason === 'empty'
+              ? tt('forward.selector.empty')
+              : tt('forward.selector.limit'));
+            return;
+          }
+          setContext(candidate.text);
+          setContextFromTranscript(true);
+          setPreview(null);
+          setPreviewOpen(false);
+          setStatus('editing');
+          const defaults = applyTranscriptDefaults(
+            { question, questionEdited },
+            transcript ?? [],
+            selectedKeys,
+          );
+          setQuestion(defaults.question);
+          setSelectorOpen(false);
+          setSelectorError('');
+          setError('');
         };
 
         const keepFocusInside = (event) => {
@@ -2392,6 +3969,324 @@ window.__ModuleLoader__.load({
           }
         };
 
+        const updateAcceptance = (index, value) => {
+          setAcceptance((list) => list.map((item, at) => (at === index ? value : item)));
+        };
+
+        const tabs = h(React.Fragment, null,
+          h('div', { className: 'sd-tabs', role: 'tablist' },
+            ['inform', 'delegate', 'ask', 'continue'].map((id) => h('button', {
+              key: id,
+              type: 'button',
+              role: 'tab',
+              'aria-selected': intent === id,
+              className: `sd-tab${intent === id ? ' sd-tab-active' : ''}`,
+              disabled: locked,
+              onClick: () => {
+                setIntent(id);
+                setPreview(null);
+                setError('');
+              },
+            },
+            h('span', { className: 'sd-tab-dot', 'aria-hidden': 'true' }),
+            t(`handoff.intent.${id}`)))),
+          h('p', { className: 'sd-intent-desc' }, t(`handoff.intentDesc.${intent}`)));
+
+        const contextLabel = intent === 'inform' ? t('forward.field.context') : t('forward.field.contextOptional');
+        const contextField = h('div', { className: 'sd-field' },
+          h('div', { className: 'sd-field-head' },
+            h('span', { className: 'sd-field-label' }, contextLabel),
+            h('div', { className: 'sd-field-head-actions' },
+              h('span', { className: 'sd-hint' }, selectedTurnCount === 0
+                ? ''
+                : tt('forward.selector.selected', { count: selectedTurnCount, chars: selectedChars })),
+              h('button', {
+                type: 'button',
+                className: 'sd-ghost-button',
+                'data-sd-selector-toggle': '',
+                disabled: locked,
+                onClick: toggleSelector,
+              }, transcriptLoading ? tt('forward.selector.loading') : tt('forward.selector.open')))),
+          h('textarea', {
+            className: 'sd-textarea sd-textarea-short',
+            ref: textareaRef,
+            value: context,
+            disabled: locked,
+            'data-sd-context': '',
+            onChange: (event) => { setContext(event.target.value); setContextFromTranscript(false); if (error !== '') setError(''); },
+          }));
+
+        const transcriptCards = (transcript ?? []).map((turn) => h('div', {
+          key: `turn-${turn.turn}`,
+          className: 'sd-transcript-turn',
+          'data-sd-transcript-turn': String(turn.turn),
+        },
+        h('div', { className: 'sd-transcript-turn-label' },
+          tt('forward.selector.turnLabel', { n: turn.index })),
+        ['user', 'assistant'].map((role) => {
+          const text = typeof turn[role] === 'string' ? turn[role].trim() : '';
+          if (text === '') return null;
+          const key = transcriptKey(turn.turn, role);
+          const selected = selectedSet.has(key);
+          const truncated = turn[`${role}Truncated`] === true;
+          return h('label', {
+            key,
+            className: 'sd-transcript-card',
+            'data-sd-transcript-card': '',
+            'data-sd-transcript-turn': String(turn.turn),
+            'data-sd-transcript-role': role,
+            'data-sd-transcript-selected': selected ? 'true' : 'false',
+          },
+          h('input', {
+            type: 'checkbox',
+            checked: selected,
+            onChange: () => toggleSelection(key),
+          }),
+          h('span', { className: 'sd-transcript-role' },
+            role === 'user' ? tt('forward.selector.user') : tt('forward.selector.assistant')),
+          truncated ? h('span', { className: 'sd-transcript-truncated' }, tt('forward.selector.truncatedField')) : null,
+          h('pre', { className: 'sd-transcript-text' }, text));
+        })));
+
+        const transcriptBody = h(React.Fragment, null,
+          currentTurnMissing ? h('p', { className: 'sd-hint' }, tt('forward.selector.currentTurnMissing')) : null,
+          transcriptMeta.openTurn ? h('p', { className: 'sd-hint' }, tt('forward.selector.openTurn')) : null,
+          transcriptMeta.truncated
+            ? h('p', { className: 'sd-hint' }, tt('forward.selector.truncated', { count: transcriptMeta.omittedTurns }))
+            : null,
+          h('div', { className: 'sd-transcript-controls' },
+            h('button', { type: 'button', className: 'sd-small-button', disabled: locked, onClick: selectAll }, tt('forward.selector.selectAll')),
+            h('button', { type: 'button', className: 'sd-small-button', disabled: locked, onClick: clearSelection }, tt('forward.selector.clear')),
+            h('button', { type: 'button', className: 'sd-small-button', disabled: locked, onClick: assistantsOnly }, tt('forward.selector.assistantsOnly'))),
+          (transcript ?? []).length === 0
+            ? h('p', { className: 'sd-hint' }, tt('forward.selector.empty'))
+            : h('div', { className: 'sd-transcript-list' }, transcriptCards),
+          h('p', { className: 'sd-hint' }, tt('forward.selector.backgroundOnly')),
+          h('div', { className: 'sd-transcript-actions' },
+            h('label', { className: 'sd-transcript-mode' },
+              h('input', {
+                type: 'radio',
+                name: 'sd-transcript-mode',
+                checked: insertMode === 'replace',
+                onChange: () => setInsertMode('replace'),
+              }),
+              tt('forward.selector.replace')),
+            h('label', { className: 'sd-transcript-mode' },
+              h('input', {
+                type: 'radio',
+                name: 'sd-transcript-mode',
+                checked: insertMode === 'append',
+                onChange: () => setInsertMode('append'),
+              }),
+              tt('forward.selector.append')),
+            h('button', {
+              type: 'button',
+              className: 'sd-button sd-button-primary',
+              disabled: locked || !insertCandidate.allowed,
+              onClick: insertSelection,
+            }, tt('forward.selector.insert'))),
+          selectorError === '' ? null : h('p', { className: 'sd-error' }, selectorError));
+
+        const transcriptPanel = selectorOpen ? h('div', {
+          className: 'sd-transcript-panel',
+          'data-sd-transcript-panel': '',
+        },
+          h('div', { className: 'sd-preview-head' },
+            h('span', { className: 'sd-field-label' }, tt('forward.selector.open')),
+            h('button', {
+              type: 'button',
+              className: 'sd-small-button',
+              'data-sd-selector-collapse': '',
+              onClick: () => setSelectorOpen(false),
+            }, tt('forward.selector.collapse'))),
+          transcriptLoading ? h('p', { className: 'sd-hint' }, tt('forward.selector.loading')) : null,
+          transcriptError !== '' ? h(React.Fragment, null,
+            h('p', { className: 'sd-error' }, transcriptError),
+            h('p', { className: 'sd-hint' }, tt('forward.selector.manual'))) : null,
+          availability.reason === 'cut-unknown'
+            ? h('p', { className: 'sd-hint' }, tt('forward.selector.cutUnknown'))
+            : null,
+          transcriptError === '' && availability.reason !== 'cut-unknown' && !transcriptLoading
+            ? transcriptBody
+            : null) : null;
+
+        const mainTaskField = intent === 'continue' ? h('div', null,
+          h('label', { className: 'sd-field' },
+            h('span', { className: 'sd-field-label' }, t('forward.field.mainTask')),
+            h('textarea', {
+              className: 'sd-textarea sd-textarea-short',
+              value: mainTask,
+              disabled: locked,
+              'data-sd-main-task': '',
+              onChange: (event) => { setMainTask(event.target.value); if (error !== '') setError(''); },
+            })),
+          h('div', { className: 'sd-field-actions' },
+            h('button', {
+              type: 'button',
+              className: 'sd-small-button',
+              disabled: locked,
+              onClick: () => { void fetchMainTask(); },
+            }, t('forward.mainTaskFill'))),
+          mainTaskNote === '' ? null : h('p', { className: 'sd-hint' }, mainTaskNote)) : null;
+
+        const questionField = intent === 'ask' ? h('label', { className: 'sd-field' },
+          h('span', { className: 'sd-field-label' }, t('forward.field.question')),
+          h('textarea', {
+            className: 'sd-textarea sd-textarea-short',
+            value: question,
+            disabled: locked,
+            'data-sd-question': '',
+            onChange: (event) => { setQuestion(event.target.value); setQuestionEdited(true); if (error !== '') setError(''); },
+          })) : null;
+
+        const delegateField = intent === 'delegate' ? h('div', null,
+          h('label', { className: 'sd-field' },
+            h('span', { className: 'sd-field-label' }, t('forward.field.task')),
+            h('textarea', {
+              className: 'sd-textarea sd-textarea-short',
+              value: task,
+              disabled: locked,
+              'data-sd-task': '',
+              onChange: (event) => { setTask(event.target.value); if (error !== '') setError(''); },
+            })),
+          h('div', { className: 'sd-field' },
+            h('span', { className: 'sd-field-label' }, t('forward.field.acceptance')),
+            acceptance.map((item, index) => h('div', { className: 'sd-acceptance-row', key: `acceptance-${index}` },
+              h('input', {
+                className: 'sd-input',
+                type: 'text',
+                value: item,
+                placeholder: t('forward.field.acceptancePlaceholder'),
+                disabled: locked,
+                'data-sd-acceptance': '',
+                onChange: (event) => { updateAcceptance(index, event.target.value); if (error !== '') setError(''); },
+              }),
+              h('button', {
+                type: 'button',
+                className: 'sd-small-button',
+                disabled: locked || acceptance.length <= 1,
+                onClick: () => setAcceptance((list) => list.filter((_value, at) => at !== index)),
+              }, t('forward.removeAcceptance')))),
+            h('button', {
+              type: 'button',
+              className: 'sd-small-button',
+              disabled: locked,
+              onClick: () => setAcceptance((list) => [...list, '']),
+            }, t('forward.addAcceptance')),
+            h('p', { className: 'sd-hint' }, t('forward.field.acceptanceHint')))) : null;
+
+        const constraintsField = h('details', { className: 'sd-advanced' },
+          h('summary', null,
+            h('span', null, t('forward.field.constraints')),
+            h('span', { className: 'sd-advanced-optional sd-optional-chip' }, t('forward.field.optional'))),
+          h('textarea', {
+            className: 'sd-textarea sd-textarea-short',
+            value: constraints,
+            disabled: locked,
+            onChange: (event) => { setConstraints(event.target.value); if (error !== '') setError(''); },
+          }),
+          h('p', { className: 'sd-hint' }, t('forward.field.constraintsHint')));
+
+        const summaryField = h('div', { className: 'sd-field' },
+          h('div', { className: 'sd-summary-head' },
+            h('span', { className: 'sd-field-label' }, t('forward.field.summary')),
+            h('span', { className: 'sd-summary-hint', title: t('forward.summaryHintTitle') }, t('forward.summaryHint')),
+            summaryEdited
+              ? h('button', {
+                type: 'button',
+                className: 'sd-small-button',
+                disabled: locked,
+                onClick: () => { setSummary(''); setSummaryEdited(false); },
+              }, t('forward.summaryAuto'))
+              : null),
+          h('input', {
+            className: 'sd-input',
+            type: 'text',
+            value: summaryView.value,
+            placeholder: summaryView.placeholder,
+            maxLength: 160,
+            disabled: locked,
+            'data-sd-summary': '',
+            onChange: (event) => { setSummary(event.target.value); setSummaryEdited(true); if (error !== '') setError(''); },
+          }),
+          h('p', { className: 'sd-summary-note' }, t('forward.summaryNote')));
+
+        const imperativeHint = intent === 'inform' && informLooksImperative(context)
+          ? h('p', { className: 'sd-hint' }, t('forward.informImperative'))
+          : null;
+
+        const previewPanel = preview === null || !previewOpen ? null : h('div', {
+          className: 'sd-preview',
+          'data-sd-preview-panel': '',
+        },
+        h('div', { className: 'sd-preview-head' },
+          h('div', { className: 'sd-preview-label' }, t('forward.preview')),
+          h('button', {
+            type: 'button',
+            className: 'sd-small-button',
+            'data-sd-preview-collapse': '',
+            onClick: () => setPreviewOpen(false),
+          }, t('forward.collapse'))),
+        h('pre', { className: 'sd-preview-text' }, preview.text),
+        h('p', { className: 'sd-hint' }, t('forward.preview.cardSummary'), effectiveSummaryValue),
+        h('p', { className: previewValid ? 'sd-preview-ok' : 'sd-hint' },
+          previewValid ? t('forward.previewFresh') : t('forward.previewStale')));
+
+        const previewSection = h('div', { className: 'sd-section' },
+          h('div', { className: 'sd-preview-actions' },
+            h('button', {
+              type: 'button',
+              className: 'sd-preview-secondary',
+              'data-sd-preview-toggle': '',
+              'aria-label': t('forward.preview'),
+              disabled: locked,
+              onClick: togglePreview,
+            },
+            h('span', null, t('forward.preview'))),
+            h('p', { className: 'sd-hint sd-preview-hint' },
+              previewValid ? t('forward.previewChecked') : t('forward.previewOptional'))),
+          previewPanel);
+        const dialogHead = h('div', { className: 'sd-dialog-head' },
+          h('h2', { className: 'sd-dialog-title', id: 'sd-forward-dialog-title' }, t('forward.title')),
+          h('p', { className: 'sd-dialog-desc' }, t('forward.description')),
+          h('p', { className: 'sd-target', title: request.parentTitle }, t('forward.target', { title: request.parentTitle })));
+        const dialogBody = h('div', { className: 'sd-dialog-body' },
+          h('div', { className: 'sd-section' }, tabs),
+          h('div', { className: 'sd-section' }, contextField, transcriptPanel),
+          h('div', { className: 'sd-section' },
+            h('div', { className: 'sd-handoff-fields' }, mainTaskField, questionField, delegateField)),
+          h('div', { className: 'sd-section' }, constraintsField, summaryField),
+          imperativeHint,
+          previewSection,
+          envelopeText === '' ? null : h('p', { className: 'sd-envelope' }, envelopeText),
+          h('label', { className: 'sd-confirm' },
+            h('input', {
+              type: 'checkbox',
+              checked: confirmed,
+              disabled: locked,
+              onChange: (event) => { setConfirmed(event.target.checked); if (error !== '') setError(''); },
+            }),
+            h('span', null, t(`forward.confirm.${intent}`))));
+        const dialogFoot = h('div', { className: 'sd-dialog-foot' },
+          error === '' ? null : h('p', { className: 'sd-error', role: 'alert' }, error),
+          settled ? h('p', { className: 'sd-sent', role: 'status' },
+            sentNote || t('forward.status.delivered'),
+            intent === 'ask' || intent === 'delegate' ? h('span', { className: 'sd-send-note' }, t('forward.answerInMain')) : null) : null,
+          h('div', { className: 'sd-dialog-actions' },
+            h('button', {
+              type: 'button',
+              className: 'sd-button sd-button-ghost',
+              disabled: sending,
+              onClick: () => { if (settled) closeForward(); else dismiss(); },
+            }, settled ? t('forward.close') : t('forward.cancel')),
+            h('button', {
+              type: 'button',
+              className: 'sd-button sd-button-primary',
+              'data-sd-send': '',
+              disabled: !canSend.enabled,
+              title: sendBlockedKey === '' ? undefined : tt(sendBlockedKey),
+              onClick: () => { void send(); },
+            }, sending ? t('forward.sending') : t('forward.send'))));
         return h('div', {
           className: 'sd-backdrop',
           onMouseDown: (event) => { if (event.target === event.currentTarget) dismiss(); },
@@ -2405,62 +4300,9 @@ window.__ModuleLoader__.load({
           ref: cardRef,
           onKeyDown: keepFocusInside,
         },
-        h('h2', { className: 'sd-dialog-title', id: 'sd-forward-dialog-title' }, t('forward.title')),
-        h('p', { className: 'sd-dialog-desc' }, t('forward.description')),
-        h('p', { className: 'sd-target', title: request.parentTitle }, t('forward.target', { title: request.parentTitle })),
-        h('div', { className: 'sd-handoff-fields' },
-          h('label', { className: 'sd-field' },
-            h('span', { className: 'sd-field-label' }, t('handoff.intentLabel')),
-            h('select', {
-              className: 'sd-select',
-              value: intent,
-              disabled: status === 'sending' || status === 'sent',
-              onChange: (event) => setIntent(event.target.value),
-            },
-            h('option', { value: 'inform' }, t('handoff.intent.inform')),
-            h('option', { value: 'continue' }, t('handoff.intent.continue')),
-            h('option', { value: 'delegate' }, t('handoff.intent.delegate')),
-            h('option', { value: 'ask' }, t('handoff.intent.ask')))),
-          h('label', { className: 'sd-field sd-field-grow' },
-            h('span', { className: 'sd-field-label' }, t('handoff.summaryLabel')),
-            h('input', {
-              className: 'sd-input',
-              type: 'text',
-              value: summary,
-              maxLength: 240,
-              disabled: status === 'sending' || status === 'sent',
-              onChange: (event) => { setSummary(event.target.value); if (error !== '') setError(''); },
-            }))),
-        h('textarea', {
-          className: 'sd-textarea',
-          ref: textareaRef,
-          value: draft,
-          disabled: status === 'sending' || status === 'sent',
-          onChange: (event) => { setDraft(event.target.value); if (error !== '') setError(''); },
-        }),
-        h('label', { className: 'sd-confirm' },
-          h('input', {
-            type: 'checkbox',
-            checked: confirmed,
-            disabled: status === 'sending' || status === 'sent',
-            onChange: (event) => { setConfirmed(event.target.checked); if (error !== '') setError(''); },
-          }),
-          h('span', null, t('forward.confirm'))),
-        error === '' ? null : h('p', { className: 'sd-error', role: 'alert' }, error),
-        status === 'sent' ? h('p', { className: 'sd-sent', role: 'status' }, sentNote || t('forward.sent')) : null,
-        h('div', { className: 'sd-dialog-actions' },
-          h('button', {
-            type: 'button',
-            className: 'sd-button sd-button-ghost',
-            disabled: status === 'sending',
-            onClick: () => { if (status === 'sent') closeForward(); else dismiss(); },
-          }, status === 'sent' ? t('forward.close') : t('forward.cancel')),
-          h('button', {
-            type: 'button',
-            className: 'sd-button sd-button-primary',
-            disabled: status === 'sending' || status === 'sent' || !confirmed,
-            onClick: () => { void send(); },
-          }, status === 'sending' ? t('forward.sending') : t('forward.send')))));
+        dialogHead,
+        dialogBody,
+        dialogFoot));
       }
       return SideDiscussionForwardDialog;
     }
@@ -2472,6 +4314,15 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'side-discussion: dictionaries');
         const t = ctx.locale.bind(NS);
+        void reconcileChildren(ctx);
+        if (typeof ctx.sessions?.refresh === 'function') {
+          // Startup storage maintenance may have removed closed side-chat logs
+          // before this page connected; refresh once so the list has no ghost.
+          void ctx.sessions.refresh().catch((error) => {
+            console.warn('[side-discussion] could not refresh the session list:', error);
+          });
+        }
+        ctx.effect(() => installPresence(ctx), 'side-discussion: presence');
 
         // Main-session entry on the composer's ambient row (usage/time pills).
         ctx.effect(() => ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
@@ -2574,6 +4425,28 @@ window.__ModuleLoader__.load({
             key: ID,
             locale: NS,
           }, createLauncher(ctx, t))), 'side-discussion: launcher body');
+
+          // Read-only archive search. It is a separate page tab so it does not
+          // interfere with an open side chat or the host subagent chat.
+          ctx.effect(() => scope.sidebarRightTabs.register({
+            id: ARCHIVE_ID,
+            kind: ARCHIVE_KIND,
+            keepMounted: false,
+            title: () => t('archive.title'),
+            guide: [{
+              id: 'archive',
+              order: 61,
+              title: () => t('archive.guide.title'),
+              description: () => t('archive.guide.description'),
+              icon: SideDiscussionIcon,
+            }],
+          }), 'side-discussion: archive tab type');
+
+          ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+            name: 'sidebar.right.pane.tab',
+            key: ARCHIVE_ID,
+            locale: NS,
+          }, createArchivePage(ctx, t))), 'side-discussion: archive body');
         });
 
         // Retitle the shipped subagent-chat tab from the live session title.
@@ -2588,6 +4461,44 @@ window.__ModuleLoader__.load({
         segmentsHaveContent,
         serializeComposerSegments,
         formatQuoteBlock,
+        planAttachments,
+        clipboardFiles,
+        safeAttachmentName,
+        pastedAttachmentName,
+        MAX_ATTACHMENT_FILES,
+        MAX_ATTACHMENT_BYTES,
+        emptyHandoffPayload,
+        handoffDraftKey,
+        buildPreviewBody,
+        buildDeliveryBody,
+        handoffPreviewAllowed,
+        handoffLocalError,
+        informLooksImperative,
+        handoffErrorKey,
+        buildTranscriptContext,
+        defaultTranscriptSelection,
+        insertTranscriptContext,
+        applyTranscriptDefaults,
+        transcriptResponseApplies,
+        selectorAvailability,
+        transcriptErrorKey,
+        MAX_TRANSCRIPT_CONTEXT,
+        firstSummaryLine,
+        summarizeHandoff,
+        effectiveSummary,
+        summaryFieldValue,
+        previewToggleAction,
+        sendGateState,
+        publishHandoffNotice,
+        dismissHandoffNotice,
+        clearHandoffNotice,
+        getHandoffNotice,
+        reconcileChildren,
+        childIdOfTab,
+        openSideChatIds,
+        sourceTabFor,
+        newBranchId,
+        childRows,
       },
     };
   },

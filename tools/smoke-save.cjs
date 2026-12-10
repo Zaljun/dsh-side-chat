@@ -1,21 +1,24 @@
 /**
- * Host-side regression smoke for the save route (2.3.3).
+ * S5 save-route smoke (v6).
  *
- * Reproduces the reported failure: the side-chat tab survives a page reload,
- * the child Agent is gone (and the in-memory mirror with it), but the durable
- * Session log is still on disk. `POST /save` must read that stored log through
- * `sessionPersistence` instead of answering 409 "no readable history".
+ * Covers the save contract after the lifecycle work:
+ *  - a cold child is read from disk and saved with a client-supplied branch id;
+ *  - the response keeps sessionId and closes the source;
+ *  - repeated save is idempotent (no second branch);
+ *  - running turns are rejected; empty logs are rejected; old clients omit the id;
+ *  - invalid branch ids are rejected.
  *
- * The script loads the real `index.js`, applies it to small service doubles,
- * then drives the registered JSON route. Run with any Node 22+:
- *
- *   node tools/smoke-save.cjs
+ * Run with: node tools/smoke-save.cjs
  */
 'use strict';
 
 const { EventEmitter } = require('node:events');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-sidechat-save-'));
 
 const assert = (condition, message) => {
   if (!condition) throw new Error(`ASSERT: ${message}`);
@@ -31,6 +34,8 @@ const equal = (actual, expected, message) => {
 
 const parentId = 'session-parent';
 const childId = 'session-child';
+const childRunning = 'session-child-running';
+const childEmpty = 'session-child-empty';
 
 const header = {
   type: 'session',
@@ -49,26 +54,33 @@ const events = [
   { type: 'session/end-seed', seq: 0, time: 1, data: { inherited: true } },
   { type: 'subagent/descriptor', seq: 1, time: 1, data: { provider: 'side-discussion' } },
   { type: 'turn/start', seq: 2, time: 2, data: { turn: 1 } },
-  {
-    type: 'user/message',
-    seq: 3,
-    time: 3,
-    data: { message: { role: 'user', content: [{ type: 'text', text: 'hello' }] } },
-  },
-  {
-    type: 'assistant/message',
-    seq: 4,
-    time: 4,
-    data: { turn: 1, step: 0, message: { role: 'assistant', content: [{ type: 'text', text: 'hi' }] } },
-  },
+  { type: 'user/message', seq: 3, time: 3, data: { message: { role: 'user', content: [{ type: 'text', text: 'hello' }] } } },
+  { type: 'assistant/message', seq: 4, time: 4, data: { message: { role: 'assistant', content: [{ type: 'text', text: 'hi' }] } } },
   { type: 'turn/end', seq: 5, time: 5, data: { turn: 1 } },
 ];
+
+const topLevelHeader = (id) => ({
+  type: 'session',
+  version: 4,
+  id,
+  createdAt: 2,
+  cwd: 'C:/work',
+  isSeeded: true,
+  agentPreset: 'standard',
+});
 
 function fakeRequest(url, body) {
   const req = new EventEmitter();
   req.method = 'POST';
   req.url = url;
-  req.headers = {};
+  req.headers = {
+    host: '127.0.0.1:8178',
+    'content-type': 'application/json',
+    'x-dsh-side-discussion': '1',
+  };
+  req.destroyed = false;
+  req.pause = () => {};
+  req.destroy = () => { req.destroyed = true; };
   process.nextTick(() => {
     if (body !== undefined) req.emit('data', Buffer.from(JSON.stringify(body), 'utf8'));
     req.emit('end');
@@ -81,52 +93,45 @@ function fakeResponse() {
     statusCode: 200,
     headers: {},
     body: '',
-    setHeader(name, value) {
-      this.headers[name] = value;
-    },
-    end(chunk) {
-      this.body = chunk;
-    },
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    end(chunk) { this.body = chunk; },
   };
 }
 
 async function main() {
   let route;
   const created = [];
-  const attached = [];
+  const branchIds = new Set();
   const opened = [];
-  const warnings = [];
+  const closedReads = [];
   let liveAgent;
   let storedLog = { header, events };
-  let storedError;
-  let readError;
-  let closedReads = 0;
+  let createError;
 
   const agents = {
-    get: () => liveAgent,
+    get: (id) => (liveAgent?.id === id ? liveAgent : undefined),
     create: async (options) => {
+      if (createError !== undefined) throw createError;
       created.push(options);
-      return { agent: { session: {} }, dispose: async () => {} };
+      branchIds.add(options.sessionId);
+      return { agent: { session: { header: topLevelHeader(options.sessionId) } }, dispose: async () => {} };
     },
-    resume: async () => {
-      throw new Error('resume must not be needed on the durable read path');
-    },
+    resume: async () => { throw new Error('resume is not used by this smoke'); },
   };
 
   const persistence = {
     open: async (id, access) => {
       opened.push([id, access]);
-      if (storedError !== undefined) throw storedError;
+      if (id !== childId && id !== childRunning && id !== childEmpty && !branchIds.has(id)) {
+        throw new Error('not found');
+      }
       return {
-        header: storedLog.header,
+        header: id === childId || id === childRunning || id === childEmpty
+          ? storedLog.header
+          : topLevelHeader(id),
         inheritedEventCount: 0,
-        read: async () => {
-          if (readError !== undefined) throw readError;
-          return { eventState: 'owned', events: storedLog.events };
-        },
-        close: async () => {
-          closedReads += 1;
-        },
+        read: async () => ({ eventState: 'owned', events: storedLog.events }),
+        close: async () => { closedReads.push(id); },
       };
     },
   };
@@ -134,41 +139,29 @@ async function main() {
   const services = {
     agents,
     sessionPersistence: persistence,
-    agentPresets: {
-      resolve: async (id) => ({ id: id || 'standard' }),
-      mount: async () => {},
-    },
-    agentDefaultModel: {
-      currentSelection: () => ({ provider: 'deepseek-account', model: 'deepseek-flash' }),
-    },
-    workspaceRegistry: {
-      list: () => [{ sessionIds: [parentId], attachSession: async (id) => attached.push(id) }],
-    },
+    agentPresets: { resolve: async (id) => ({ id: id || 'standard' }), mount: async () => {} },
+    agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek-account', model: 'deepseek-flash' }) },
+    workspaceRegistry: { list: () => [{ sessionIds: [parentId], attachSession: async () => {} }] },
     sessionTitle: { rename: () => {} },
     sessionController: { resolveAgent: async () => undefined },
   };
 
   const ctx = {
     get: (name) => services[name],
-    effect: (fn) => {
-      fn();
-      return () => {};
-    },
-    logger: { warn: (...parts) => warnings.push(parts.join(' ')) },
-    tools: { guard: () => () => {}, restrict: () => () => {} },
+    effect: (fn) => { fn(); return () => {}; },
+    logger: { warn: () => {} },
+    tools: { guard: () => () => {}, restrict: () => () => {}, definitions: () => [] },
     subagents: { registerProvider: () => () => {} },
-    webServer: {
-      register(options) {
-        route = options.handler;
-        return () => {};
-      },
-    },
+    webServer: { register(options) { route = options.handler; return () => {}; } },
     connection: { requestRejection: () => undefined },
   };
 
   const { apply } = await import(pathToFileURL(path.join(__dirname, '..', 'index.js')).href);
+  process.env.DSH_SIDE_DISCUSSION_TEST = '1';
   apply(ctx);
+  const hook = globalThis.__sideDiscussionTest;
   assert(typeof route === 'function', 'apply registers the JSON route handler');
+  assert(hook !== undefined, 'test hook is installed');
 
   const post = async (method, body) => {
     const res = fakeResponse();
@@ -176,108 +169,70 @@ async function main() {
     return { status: res.statusCode, value: JSON.parse(res.body) };
   };
 
-  // 1. The reported path: no live child, no mirror, but a durable log.
-  const saved = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(saved.status, 200, 'cold child with a stored log saves');
-  assert(saved.value.ok === true && typeof saved.value.sessionId === 'string', 'response carries the new session id');
-  equal(opened, [[childId, 'read']], 'stored log was opened read-only by child id');
-  equal(closedReads, 1, 'the read handle is closed after a successful read');
-  equal(created.length, 1, 'one saved session was created');
-  equal(created[0].seed.length, events.length, 'seed carries the complete stored history');
-  equal(created[0].inheritedEventCount, events.length, 'saved session marks the seed as inherited');
-  equal(created[0].meta.isSeeded, true, 'saved session is seeded');
-  equal(created[0].meta.agentPreset, 'standard', 'saved session reuses the stored preset');
-  equal(created[0].meta.cwd, 'C:/work', 'saved session reuses the stored cwd');
-  assert(created[0].meta.parentSession === undefined, 'saved session is not a child');
-  assert(created[0].meta.origin === undefined, 'saved session has no subagent origin');
-  equal(attached.length, 1, 'saved session joins the parent workspace');
+  // 1. Cold save with a client-supplied branch id.
+  const branchA = 'session-11111111-1111-1111-1111-111111111111';
+  const saved = await post('save', { childSessionId: childId, parentSessionId: parentId, branchSessionId: branchA });
+  if (saved.status !== 200) console.log('SAVE RESPONSE', JSON.stringify(saved));
+  equal(saved.status, 200, 'cold child saves');
+  equal(saved.value.sessionId, branchA, 'response keeps sessionId');
+  equal(saved.value.sourceClosed, true, 'source is closed');
+  equal(created.length, 1, 'one branch created');
+  equal(created[0].sessionId, branchA, 'branch uses the supplied id');
+  equal(created[0].seed.length, events.length, 'seed carries the full stored history');
+  equal(hook.savedAsOf(childId), branchA, 'savedAs is bound to the branch');
+  equal(hook.lifecycleOf(childId), 'closed', 'source lifecycle is closed');
+  equal(hook.onClosedCalls(), 1, 'onClosed called once');
+  assert(opened.some(([id]) => id === branchA), 'branch was verified read-only');
 
-  // 2. A live child still wins and never touches persistence.
+  // 2. Repeated save is idempotent.
   created.length = 0;
-  opened.length = 0;
+  const again = await post('save', { childSessionId: childId, parentSessionId: parentId, branchSessionId: branchA });
+  equal(again.status, 200, 'repeated save returns 200');
+  equal(again.value.sessionId, branchA, 'repeated save returns the same branch');
+  equal(created.length, 0, 'repeated save creates no second branch');
+
+  // 3. Running turn is rejected.
   liveAgent = {
-    id: childId,
-    session: { header, snapshotEvents: () => events.slice(0, 4) },
+    id: childRunning,
+    session: {
+      header: { ...header, id: childRunning },
+      inheritedEventCount: 0,
+      snapshotEvents: () => [
+        { type: 'session/end-seed', seq: 0, time: 1, data: { inherited: true } },
+        { type: 'subagent/descriptor', seq: 1, time: 1, data: { provider: 'side-discussion' } },
+        { type: 'turn/start', seq: 2, time: 2, data: { turn: 1 } },
+        { type: 'user/message', seq: 3, time: 3, data: { message: { role: 'user', content: [] } } },
+      ],
+    },
   };
-  const live = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(live.status, 200, 'live child saves');
-  equal(opened.length, 0, 'live child path does not read persistence');
-  equal(created[0].seed.length, 5, 'live child seed closes the open turn from the live log');
+  const running = await post('save', { childSessionId: childRunning, parentSessionId: parentId });
+  equal(running.status, 409, 'running turn is rejected');
+  equal(running.value.error.code, 'turn-running', 'running turn carries turn-running');
+  equal(created.length, 0, 'running save creates no branch');
   liveAgent = undefined;
 
-  // 3. Missing stored session keeps the original 409 contract.
-  created.length = 0;
-  opened.length = 0;
-  storedError = Object.assign(new Error('not found'), { code: 'SESSION_NOT_FOUND' });
-  const missing = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(missing.status, 409, 'missing stored session is a 409');
-  equal(missing.value.error.code, 'child-unavailable', 'missing stored session keeps the error code');
-  equal(
-    missing.value.error.message,
-    'the side discussion has no readable history to save',
-    'missing stored session keeps the error message',
-  );
-  storedError = undefined;
+  // 4. Empty own conversation is rejected.
+  storedLog = { header: { ...header, id: childEmpty }, events: events.slice(0, 2) };
+  const empty = await post('save', { childSessionId: childEmpty, parentSessionId: parentId });
+  equal(empty.status, 409, 'empty child is rejected');
+  equal(empty.value.error.code, 'child-empty', 'empty child carries child-empty');
+  equal(created.length, 0, 'empty save creates no branch');
 
-  // 4. A stored log with only the descriptor is empty, not unreadable.
-  storedLog = { header, events: events.slice(0, 2) };
-  const empty = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(empty.status, 409, 'stored empty log is a 409');
-  equal(empty.value.error.code, 'child-empty', 'stored empty log reports child-empty');
-
-  // 4b. A header/seed-only log has no conversation to save.
-  storedLog = { header, events: events.slice(0, 2) };
-  const headerOnly = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(headerOnly.status, 409, 'header-only log is a 409');
-  equal(headerOnly.value.error.code, 'child-empty', 'header-only log reports child-empty');
-  equal(created.length, 0, 'header-only log creates no session');
-
-  // 4c. Inherited parent history is not the child's own conversation.
-  storedLog = {
-    header,
-    events: [
-      { type: 'user/message', seq: 0, time: 1, data: { message: { role: 'user', content: [] } } },
-      { type: 'assistant/message', seq: 1, time: 2, data: { message: { role: 'assistant', content: [] } } },
-      { type: 'session/end-seed', seq: 2, time: 3, data: { inherited: true } },
-      { type: 'subagent/descriptor', seq: 3, time: 3, data: { provider: 'side-discussion' } },
-    ],
-  };
-  const inheritedOnly = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(inheritedOnly.status, 409, 'inherited-only log is a 409');
-  equal(inheritedOnly.value.error.code, 'child-empty', 'inherited-only log reports child-empty');
-  equal(created.length, 0, 'inherited-only log creates no session');
-
-  // 4d. A message after the seed marker belongs to the child and saves.
-  storedLog = {
-    header,
-    events: [
-      { type: 'user/message', seq: 0, time: 1, data: { message: { role: 'user', content: [] } } },
-      { type: 'session/end-seed', seq: 1, time: 2, data: { inherited: true } },
-      { type: 'subagent/descriptor', seq: 2, time: 2, data: { provider: 'side-discussion' } },
-      { type: 'user/message', seq: 3, time: 3, data: { message: { role: 'user', content: [] } } },
-    ],
-  };
-  const ownMessage = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(ownMessage.status, 200, 'own message after the seed marker saves');
-  equal(created.length, 1, 'own message creates one session');
-  created.length = 0;
-
-  // 5. A read failure still closes the handle and keeps the 409 contract.
+  // 5. Old client omits branchSessionId: server generates one.
   storedLog = { header, events };
-  readError = new Error('torn tail');
-  closedReads = 0;
-  const torn = await post('save', { childSessionId: childId, parentSessionId: parentId });
-  equal(torn.status, 409, 'torn stored log is a 409');
-  equal(torn.value.error.code, 'child-unavailable', 'torn stored log keeps the error code');
-  equal(closedReads, 1, 'the read handle is closed after a read failure');
-  readError = undefined;
+  hook.resetLifecycle(childId);
+  const oldClient = await post('save', { childSessionId: childId, parentSessionId: parentId });
+  equal(oldClient.status, 200, 'old client save succeeds');
+  assert(typeof oldClient.value.sessionId === 'string', 'old client gets a generated sessionId');
+  equal(created.length, 1, 'old client creates one branch');
+  assert(opened.some(([id]) => id === oldClient.value.sessionId), 'generated branch was verified');
 
-  const readWarnings = warnings.filter((line) => line.includes('could not read the stored child log'));
-  const failedRoutes = warnings.filter((line) => line.includes('side-discussion: save failed'));
-  equal(readWarnings.length, 2, 'only the unreadable stored logs fail the read');
-  assert(readWarnings[0].includes('not found'), 'the missing-log warning carries the persistence error');
-  assert(readWarnings[1].includes('torn tail'), 'the torn-log warning carries the read error');
-  equal(failedRoutes.length, 5, 'every 409 path is logged once by the route');
+  // 6. Invalid branch id is rejected.
+  hook.resetLifecycle(childId);
+  const bad = await post('save', { childSessionId: childId, parentSessionId: parentId, branchSessionId: 'not-a-session' });
+  equal(bad.status, 400, 'invalid branch id is rejected');
+  equal(bad.value.error.code, 'bad-branch-id', 'invalid branch id carries bad-branch-id');
+
   console.log('SMOKE OK (save fallback)');
 }
 

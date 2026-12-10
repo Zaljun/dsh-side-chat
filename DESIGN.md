@@ -1,10 +1,14 @@
 # PLG-SideChat 插件设计文档
 
-- 版本：2.5.2
-- 日期：2026-12-07
+- 版本：2.6.0-dev（工作区；最后发布版 2.5.2）
+- 日期：2026-12-10（2.6.0-dev；2.5.2 于 2026-12-07）
+- 版本口径：`package.json` 仍为 2.5.2；本文件描述**工作区 2.6.0-dev** 的实现（S1/S2/S3/S4/S5/S6 未提交改动）。2.6.0 发布（S7）时统一升版；README/CHANGELOG/RELEASE/TEST-PLAN 中的 2.5.2 是已发布版本口径。
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
-- 相关文档：[README.md](README.md)、[PLAN.md](PLAN.md)
+- 相关文档：[README.md](README.md)、[PLAN-2.6.md](PLAN-2.6.md)
+
+> 说明：§0 是 2.5.x 的运行时基线；2.6.0-dev 的新增集中在 §4.6 / §5.8 / §5.9（handoff v2）
+> 与 S1/S2/S4/S5/S6 的兼容、识别、只读、回收、附件改动。
 
 ## 0. 运行时状态（2026-11-27，Plan B）
 
@@ -291,69 +295,108 @@ Provider：`SideDiscussionProvider`
 
 没有 `parentSession`、没有 `origin`，因此是普通顶层会话，不是子会话。
 
-### 4.6 Handoff 路由
+### 4.6 Handoff 路由（v2）
 
 `POST /side-discussion/api/handoff`
 
-请求：
+请求（v2）：
 
 ```json
 {
+  "v": 2,
   "childSessionId": "session-...",
   "parentSessionId": "session-...",
   "intent": "inform | continue | delegate | ask",
-  "summary": "一行摘要",
-  "content": "用户确认后的完整正文",
-  "question": "原问题（可选）",
+  "payload": {
+    "context": "侧聊正文（第三方数据）",
+    "question": "ask 必填",
+    "task": "delegate 必填",
+    "acceptance": ["delegate 至少一条"],
+    "constraints": "可选，仅由用户输入"
+  },
+  "mainTask": "continue；送达原样使用，不重算",
+  "summary": "卡片摘要（≤160，不进模型文本）",
+  "dryRun": true,
   "confirmed": true
 }
 ```
 
-`confirmed` 必须为字面量 `true`；缺失返回 400 `confirmation-required`。它由
-客户端回传对话框在用户勾选确认后才发送，Host 不把“有请求”当成“用户确认”。
+- `confirmed` 只在送达时必须为 `true`；预览禁止携带（旧 Host 会把预览当送达）。
+- 旧客户端（无 `payload`）：`content` 当 `context`，`question` 当 `question`，响应 `legacy:true`；
+  inform/continue 可用，ask 需带 question，delegate 因缺 task/acceptance 必然 400。
+- **预览不回传 id**：id 在送达时生成；模型文本不含 id，预览/送达不依赖客户端可控值。
+- 校验上限：context 200k、question/task/mainTask 20k、constraints 5k、acceptance ≤20 条/合计 20k；
+  错误码见 `design/2.6/S3.md` §4。
 
-流程：
+预览（`dryRun:true`）是独立分支：
 
-1. `resolveParentAgent`：优先 `agents.get(parentSessionId)`；不在线时通过
-   `sessionController.resolveAgent(parentSessionId)` 冷恢复。返回 409
-   `parent-unavailable` 表示主会话不可用。
-2. 生成 `handoff-<uuid>`，构造一条 `user/message`：
-   - 正文 `handoffText(...)`：`[Side-chat handoff ...]`、intent、来源、
-     summary、完整正文、行为提示；
-   - source：`kind: "user"`、`handoffSource: "plugin:dsh-side-discussion"`、
-     `handoffId`、`handoffIntent`、`handoffSummary`、`handoffChild`、
-     `handoffParent`、`handoffConfirmedBy: "user"`、`handoffRequiresReply`。
-     **source kind 必须是 `user`**：Chat 只对 user/steering 节点提供
-     `conversation.chat.user.before`，`plugin:*` source 会被投影为 context
-     injection 节点，没有可用的卡片槽位。
-3. `inform`：
-   - 主会话空闲：`parent.session.append('user/message', message, { surfaceOp: 'append' })`，
-     **直接写入 durable log，不进入 inbox、不唤醒**；
-   - 主会话正在运行：先排队，监听父 Agent 的 `turn/end`，回合结束后再 append，
-     避免当前回合的下一步看到它；响应 `{ queued: true }`。
-     **append 必须逃出宿主的发布窗口**（2.5.2 / D-2.5.1-5）：宿主
-     `Session.commit()` 在 `entry.appending = true` 期间同步派发 `session/event`，
-     而 `Session.append()` 的 `publicationEntry()` 对重入 append 直接抛
-     `session append cannot reenter while another append is being published`。
-     因此观察者里只 `setImmediate` 排队，逃出窗口后再 append，并重新判定
-     `agentIsRunning`：若已开新回合则保留订阅等下一个 `turn/end`；失败有限重试
-     （3 × 60ms），仍失败则 warn + 写 `stage:'append', ok:false` 审计；成功写
-     `stage:'append', ok:true`；插件卸载后不再补写。
-4. `continue` / `delegate` / `ask`：
-   - `parent.followup(message)`，按正常用户消息进入 inbox 并唤醒/排队；
-   - 响应 `{ queued, woke: true }`。
-5. `handoff-continue`（卡片上的「让主会话继续处理」）：
-   - 按 `handoffId` 在父会话 `snapshotEvents()` 中找原始 `user/message`；
-   - 若原消息 intent 不是 `inform` 或已存在 `handoffRef === handoffId` 的
-     continue，返回 409；
-   - **在途 continue 也要挡住**（2.5.2 / D-2.5.1-6）：`followup` 在回合进行中只进
-     inbox、不落日志，日志扫描看不到第一次点击。Host 按
-     `parentSessionId + handoffId` 记录在途 continue，排队期间第二次返回 409
-     `already-active`；follow-up 落日志后由日志扫描接管并清理记录，followup 抛错
-     立即清理，另有 10 分钟兜底过期。client 把 `already-active` 当作「已继续」，
-     卡片直接变已完成，不显示失败提示；
-   - 构造一条短 continue 消息（引用原 handoff、带 `handoffRef`），
-     `parent.followup` 唤醒主会话。
+1. `parseHandoff` → `childSessionId` / `parentSessionId` 合法；
+2. `childIdentity` + `requireSideChat` → 403 `not-a-side-chat`；**不调**
+   `resolveParentAgent`/`touch`/`queueHandoff`/`followup`/append，也不冷恢复；
+3. 仅 `intent==='continue'` 且请求未带 `mainTask` 时，从**存活的**父会话取
+   `lastMainTask`；父不存活则空；
+4. `renderHandoff` 返回 `{v:2,dryRun:true,text,mainTask,legacy}`；不写 session 日志，
+   只写一条**元数据**审计（无 text/mainTask/正文）。
+
+送达：
+
+1. `resolveParentAgent`：优先 `agents.get`，不在线时冷恢复；409 `parent-unavailable`；
+2. `childIdentity` + `requireSideChat` 证明归属；
+3. 生成 `handoff-<uuid>`，`renderHandoff` 构造 `user/message`：
+   - 头部只有 handoff/intent/From/可选 Ref/Constraints；
+   - 正文放在固定围栏 `=== BEGIN/END SIDE-CHAT CONTEXT ===` 内；渲染前对 context
+     的行首围栏/头部标记加 `\` 中和；
+   - **summary 不进模型文本**（只写 source `handoffSummary`，卡片用）；
+   - source：`kind:"user"`、`handoffSource`、`handoffV:2`、`handoffId`、
+     `handoffIntent`、`handoffSummary`、`handoffChild`、`handoffParent`、
+     `handoffConfirmedBy:"user"`、`handoffRequiresReply`；
+4. `inform`：`queueHandoff`（空闲直接 append；运行中排队到 `turn/end` 后 append），
+   响应 `woke:false`；
+5. `continue`/`delegate`/`ask`：`parent.followup(message)`，响应 `{v:2,queued,woke:true}`。
+6. `mainTask` 送达**原样使用**（包括空串），不重新派生；响应带 `v:2`、`handoffId`、
+   `intent`、`queued`、`woke`、`legacy`。
+
+`handoff-continue`（卡片上的「让主会话继续处理」）：
+
+- 按 `handoffId` 找原消息；非 inform 或已有 `handoffRef` → 409 `already-active`；
+- 在途 continue 沿用 `pendingContinues` 防重；
+- 请求可带 `mainTask`（卡片把预览值带上，按键存在性判断，空串也算已给出）；
+  未带时取 `lastMainTask`；
+- 构造一条 `intent:'continue'` 的 v2 消息（`Ref: earlier handoff <id>`、mainTask），
+  `followup` 唤醒；响应 `v:2`。
+
+审计：路由对 `handoff`/`handoff-continue` 记录元数据（method、child/parent、合法 intent、
+confirmed、dryRun、v、legacy、handoffId、queued/woke/错误码），**不记正文**；预览也审计。
+
+> 2.5.2 的排队可靠性保持不变：queued inform 在 `turn/end` 观察者里只 `setImmediate`，逃出宿主
+> 发布窗口后再重查 `agentIsRunning`，失败按 3 × 60ms 重试并写 `stage:'append'` 审计；
+> `handoff-continue` 的在途去重仍由 `pendingContinues`（10 分钟 TTL）承担，重复请求
+> 409 `already-active`。S3 只改载荷/渲染/预览，没有改这两条路径。
+
+### 4.6.1 Transcript（S8 多轮选择器，第 15 个方法）
+
+`POST /side-discussion/api/transcript`
+
+```json
+{ "childSessionId": "session-...", "parentSessionId": "session-..." }
+```
+
+- 只读：`childIdentity` + `requireSideChat`；不 `resolveParentAgent`、不 `touch`、不 append/followup、
+  不冷恢复；作为 `methods` 的一项自动继承 S1 的四层栅栏；`sessionIdField` 限制 id。
+- cut：live/stored 的 `inheritedEventCount`；缺失时退回最后一个
+  `session/end-seed {inherited:true}` 的 `seq + 1`；仍缺失 **fail-closed**：
+  `{ turns: [], cutKnown: false }`，绝不按 0 扫 seed。
+- 只返回 `seq >= cut` 的**已闭合**轮（有 `turn/end`）；开放尾轮不返回并置 `openTurn:true`。
+  每轮 user 文本来自 `source.kind==='user'`（排除 handoffSource/handoffId、runtime/steering、
+  纯附件）；assistant 取该轮**最后一条** assistant 消息，若它无 text 就是空，不回退更早旁白。
+- 尾部最多 100 轮 / 单字段 20k / 总 200k；`index` 是全局 own 序号（计数不受保留窗口限制），
+  `turn` 是绝对 turn；`omittedTurns`/`truncatedFields` 供 UI 标记。
+- 读取类路由不写审计；正文不落日志。
+- 卡片摘要（S9）：客户端发 `类别 · 内容`；Host 空/旧客户端 fallback 按 intent 选
+  `question/task/mainTask/context`，`summaryLine` 跳过 transcript 标签并取最后 Assistant
+  （空则最后 User 块首行）；非空用户摘要原样取首行；continue 卡片用 mainTask 重算。
+- 发送门禁（S10）：预览改为可选展示；发送直接 delivery，由 Host 校验；S3 H-08 的
+  “必须逐字预览”改为“可选预览 + Host 校验 + ask/delegate 紧凑确认行”。
 
 ### 4.7 只读工具边界
 
@@ -555,33 +598,61 @@ dsh-resource://subagentchat/session/<encodeURIComponent(childId)>?parent=<parent
 - 失败显示本地化「保存失败」，完整错误放在 `title` 中便于诊断；
 - 保存按钮与历史按钮都在子会话输入框左侧。
 
-### 5.8 回传对话框
+### 5.8 回传对话框（v2）
 
 `createForwardDialog(ctx, t)` + `SideDiscussionForwardAction`：
 
-- 动作只在 `discussionParents` 中存在当前 child 时显示；
-- 只对当前加载窗口内、`seq > snapshotBaselines.get(childId)` 的 assistant 回复
-  显示，避免把继承自主会话的旧回复再次转发；
-- 使用 `questionBefore(snapshot, assistantNode)` 找到该回复前面的用户问题；
+- 动作只在 `discussionParents` 中存在当前 child 时显示；own/inherited 边界优先用
+  assistant 行上的 `data-chat-turn` 与 `childFirstTurns` 比较，baseline 只作兜底
+  （避免 action 挂在首条 own 回复之后时被 baseline 误藏）；
 - 点击后构造 `{ childId, parentId, parentTitle, text, question }`；
-- 对话框默认草稿仍为「> 用户问题 + 回复正文」，并新增：
-  - **intent** 下拉：`inform`（默认）/ `continue` / `delegate` / `ask`；
-  - **summary** 输入：默认取回复第一行，可编辑；
-  - **确认复选框**：默认未勾选，文案为「我确认：把这段内容作为 handoff
-    发送到主会话，不需要再次询问」；未勾选时发送按钮禁用，`send()` 也
-    拒绝；每次新请求重置；
-  - 说明文案明确 inform 不唤醒主会话；
-  - 移除了 textarea 的 Ctrl/Cmd+Enter 快捷发送，避免误触。
-- 只有勾选确认并点击「发送」才执行：
-  - `POST /side-discussion/api/handoff`，body 为
-    `{ childSessionId, parentSessionId, intent, summary, content, question, confirmed: true }`；
-  - Host 再次校验 `confirmed === true`，缺失 400 `confirmation-required`；
-  - 成功显示「已作为 handoff 送达」或「已排队」；1.2 秒后关闭；
-  - 失败显示 handoff 发送失败；
-- 不再使用客户端的 `binding.session.prompt`，因此 inform 不会在客户端绕过
-  Host 的 non-waking 路径；
-- 覆盖层：`shell.overlay`，`role="dialog"`，`aria-modal="true"`，
-  背景点击/取消/Escape 关闭，发送中禁用。
+- 对话框：四个意图 tab（仅告知 / 继续主任务 / 提问 / 委托），按意图显示
+  `context` / `mainTask` / `question` / `task+acceptance`，共用 `constraints`（高级）
+  与 `summary`（卡片摘要，≤160）；
+- **预览门禁**：发送按钮只在当前字段预览成功后可用；改字段立即作废。预览调用
+  `handoff` 的 `dryRun:true`，body 是白名单（无 `confirmed`/`content`/`summary`/
+  `handoffId`），显示主会话将看到的确切 `text`；
+- 确认文案按意图分段（inform/continue 说明围栏内只是背景；ask 说明问题由主会话回答；
+  delegate 说明主会话会执行并回报）；不暗示对未来工具/审批的预授权；
+- 发送调用 `handoff`，body 带 `v:2`、`intent`、`payload`、`summary`、可选 `mainTask`、
+  `confirmed:true`；inform/continue 显示已送达/已排队后 1.2s 关闭；ask/delegate
+  不自动关闭，显示「回答/结果在主会话；侧聊不会自动收到」并引导保存，不做轮询/已回答；
+- 旧 Host 的预览会回 400 `confirmation-required`/`bad-request` → 提示刷新/重启，
+  不发送；响应缺 `v===2` 同理；
+- 覆盖层：`shell.overlay`，`role="dialog"`，`aria-modal="true"`，背景点击/取消/Escape
+  关闭，发送中禁用；移除了快捷发送。
+
+**多轮选择器（S8）**：`context` 下方 `从侧聊选择对话`；调用只读 `transcript`，按轮展示
+自己的已闭合 user/assistant 卡片，多选后按 `Turn N`/`User:`/`Assistant:` 拼接（内容逐行缩进），
+默认只选 `openForward` 传入的当前 turn；找不到则不默认选；替换/追加；`existing+built` ≤200k；
+插入后强制重新预览。`cutKnown:false` 禁用选择器、手工合并；`openTurn` 只提示；旧 Host 404
+提示手动合并。卡片是纯文本节点，不做 Markdown/HTML 渲染。
+
+**S9 摘要/工具/关闭**：摘要显示为 `类别 · 内容`（告知/提问/委托/继续），多轮取最后 Assistant
+（空则最后 User 块首行），continue 用 mainTask 重算；手改冻结，清空/恢复自动，预览面板显示
+实际卡片摘要。`从侧聊选择对话`/`浏览主会话将看到的内容` 原位升级为品牌色 `sd-tool-button`，
+两面板可收起；任意 intent 成功后 1.2s 关闭对话框，侧聊 composer 保留持久通知
+（已送达/已排队 + 回答在主会话），卡片 continue 预览折叠。
+
+**S10 可选预览/UI 收尾**：预览不再是发送门禁；发送只要求本地字段合法 + 确认
+（`sendGateState`），直接 delivery 由 Host 校验（旧 Host 400 → hostOutdated，留对话框）；
+预览保留为可选「浏览主会话将看到的内容」，无 `*`/必选提示；ask/delegate 增加紧凑确认行
+（将提问/将执行+验收数）；`sendingRef` 防双击，preview 响应发送中丢弃，continue 的
+mainTaskBusy 禁用发送。验收“删除”不换行；限制条件为轻卡片+可选 chip；摘要标签与
+「自动：类别+内容；清空仍自动」同行。摘要下方另有「摘要只用于卡片显示，不会作为回传内容
+发给主会话」说明；S10 取代 S3 §3.8.1 / S9 §2.2 的必选预览。
+
+**S11 Tab/验收/卡片文案**：回传方式 Tab 顺序按用户要求为「告知 → 委托 → 提问 → 继续」，
+四等宽 38px 分段（圆点+active 品牌浅底，窄屏 2×2），Tab 下方显示方式说明。委托的验收标准
+保留必填，标签「验收标准（必填）」，加可检查/至少一条说明与示例 placeholder；输入框与
+删除按钮同高 30px。主会话 inform 卡片主按钮「让主会话处理」，提示区分“不点=上下文 /
+点击=立即处理”，确认「确认让主会话现在处理这条回传？」，次级「显示回传内容」；
+主按钮品牌浅底、次级链接弱化。
+
+**S12 视觉降噪**：对话框改为 head/body/footer 五区（600px、body 滚动、footer sticky、
+1px 分隔线）；textarea/input 用 layer-2；选择器入口并入「侧聊内容」标签行 ghost 按钮；
+预览按钮降为 28px ghost；限制条件改透明虚线 32px 折叠行。卡片次要按钮改可见 ghost
+（描边/layer-1/主色/图标、靠右），主按钮 28px 品牌浅底，完成态 success 小徽标。
 
 ### 5.9 Handoff 卡片
 
@@ -601,12 +672,14 @@ select: owner => owner.kind === 'user'
 
 - 读取 `handoffId` / `handoffIntent` / `handoffSummary` / `handoffChild` /
   `handoffParent`；
-- 渲染来源、intent 徽标、summary、提示语；
-- `intent === 'inform'` 且未继续时，显示「让主会话继续处理」按钮：
-  先 `window.confirm` 二次确认，再 `POST /handoff-continue`，body 带
-  `confirmed: true`；Host 校验后 followup；成功后本地标记已继续；
-- 显示「打开侧边对话」按钮（`ctx.sidebarRight.openResource(subagentchat 地址)`）；
-- 卡片下方仍是标准 user 消息气泡，完整正文由气泡展示；
+- 渲染来源、intent 徽标、summary、提示语；ask/delegate 的提示为「回答/结果在主会话」，
+  continue 为「已收到继续请求」，inform 为「不会唤醒」；
+- `intent === 'inform'` 且未继续时，显示「让主会话继续处理」：
+  **两步预览**——先 `handoff` dryRun（`intent:'continue'`、原 `handoffRef`、不带
+  mainTask），卡片内显示将发送的文本；确认后 `POST /handoff-continue` 带
+  `mainTask` + `confirmed:true`。旧 Host 在 dryRun 处 400 → 提示版本不匹配，不发送；
+  `already-active` 视为已完成；
+- 显示「打开侧边对话」按钮；卡片下方仍是标准 user 消息气泡，完整正文由气泡展示；
 - 所有样式使用 `sd-handoff-*` 前缀和主题 token。
 
 ### 5.10 Better Sidebar 任务 tab 清理
