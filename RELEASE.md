@@ -57,12 +57,12 @@
 - [x] 2.4.1 引用卡片：`insertQuote` 接管改为写入输入区顶部的引用卡片
   （`MAX_QUOTES=8`、`MAX_QUOTE_CHARS=8000`、内存 stash、`×` 删除），发送时
   序列化为 `> ` 块；README/DESIGN/CHANGELOG/PLAN 与 `tests/RESULTS-2.4.1.md`
-  已同步；`node --check` 19 文件、smoke-client（65 项）、smoke-save（29）、
+  已同步；`node --check` 15 文件、smoke-client（65 项）、smoke-save（29）、
   smoke-routes（42）、release-check（15 files, 2.4.1）全绿。
 - [x] 2.5.0 行内引用编辑器（方案 A）：`client.js` 改为 contenteditable，
   引用 chip 插在 caret、与正文混排，segments 草稿（v2）与旧纯文本迁移，
   宿主同构序列化；README/DESIGN/CHANGELOG/PLAN 与 `tests/RESULTS-2.5.0.md`
-  已同步；`node --check` 19 文件、smoke-client（76 项）、smoke-save（29）、
+  已同步；`node --check` 15 文件、smoke-client（76 项）、smoke-save（29）、
   smoke-routes（42）、release-check（15 files, 2.5.0）全绿。
 - [x] 2.5.1 chip 原子性修复：`contenteditable="false"` + `quoteChipOf` 选区/
   插入/Backspace 守卫；`tests/RESULTS-2.5.1.md`；smoke-client 78 项；其余门禁
