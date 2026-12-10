@@ -57,8 +57,9 @@
    不新增方法；S11 依赖 S10 的对话框/卡片，只改 i18n/CSS/验收说明；
    S12 依赖 S11 的对话框/卡片，只改 CSS/JSX 结构。
 5. **API 方法数**：S1/S2/S6 后为 11；S3 **不新增方法**（预览复用 `handoff` 的 `dryRun:true`）；
-   S5 v6 增加 `presence`/`close`/`status`，共 14；S8 增加只读 `transcript`，共 15。兼容矩阵与
-   `smoke-routes` 的方法枚举按最终批准的切片更新。
+   S5 v6 增加 `presence`/`close`/`status`，共 14；S8 增加只读 `transcript`，共 15；
+   归档专项再增加 `archive-list`/`archive-search`/`archive-read`/`archive-delete`，最终共 **19**。
+   兼容矩阵与 `smoke-routes` 的方法枚举按最终批准的切片更新。
 6. **不新增运行时依赖**；不新增 npm `files` 之外的发布物。
 
 ## 审核流程

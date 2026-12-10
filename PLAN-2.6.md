@@ -95,7 +95,7 @@
 | H-05 P0 | **continue = 继续主任务**：`mainTask` 默认取父会话最近一条**非 handoff** 用户消息，可编辑；为空只提示、**不拒绝**（进行中任务只能启发式判断，不做 409 `continue-no-task`）；渲染为"继续你自己的任务，以下是侧聊提供的上下文"，正文不再出现 "act on it now"。 | 侧聊正文是分析时，主会话继续原任务而非执行正文；mainTask 可改。 |
 | H-06 P0 | **inform 不行动**：保持不唤醒；正文加"背景，不要据此行动"；若正文含强指令，UI 提示"疑似指令，建议改 continue/delegate"。 | inform 含 "请执行…" 时有提示。 |
 | ~~H-07 P1~~ **不做** | **响应回流（2026-12-10 移出 2.6.0）**：原设想是 ask 的回答、delegate 的结果以 `user/message` + 插件 source 标记 + `conversation.chat.user.before` 卡片追加回侧聊。边侧复核：侧聊是只读咨询工具、是主会话的 fork，不是有收件箱的参与者；把主会话当执行器、侧聊当 planner 是产品层级倒置。正确出口是**保存为顶层会话**（提升主线程）或**从主会话新建侧聊**；跨线程带回答是一次性手动复制。**不做 watcher/回流/状态表/TTL/排除逻辑**。 | —（不做） |
-| H-08 P1 | **UI 重写**：意图分段 + 每意图表单（问题框 / 任务+验收 / 纯上下文）；发送前预览主会话将看到的确切文本；校验失败就地提示；状态（草稿→已校验→排队→已送达；发送失败回草稿）；送达前可取消；ask/delegate 明确"答案/结果在主会话"、引导 save；卡片 continue 也先预览再发送。 | 预览与主会话实际文本一致；侧聊不承诺回流。 |
+| H-08 P1 | **UI 重写**：意图分段（告知 → 委托 → 提问 → 继续）+ 每意图表单（问题框 / 任务+验收 / 纯上下文）；**预览可选**（S10：默认直接 delivery，由 Host 校验；可展开预览核对确切文本）；校验失败就地提示；状态（草稿→已校验→排队→已送达；发送失败回草稿）；送达前可取消；ask/delegate 明确"答案/结果在主会话"、引导 save；卡片 continue 也先预览再发送。 | 预览（若展开）与主会话实际文本一致；侧聊不承诺回流。 |
 | H-09 P1 | **交付时机**：主会话当前有 open turn 时明确"排队到本回合结束后"；`queued` 只表示 open turn，不承诺 inbox 顺序；inform 由插件在 `turn/end` append，不走 Host inbox；不与审批/提问交错（Host 行为，不承诺）。 | 排队提示 + queued 两态断言（不承诺 inbox 顺序）。 |
 | H-10 P2 | **审计/追踪**（不阻塞 2.6.0）：handoff 记录 `intent/payload 摘要/status`；侧聊卡片与主会话卡片双向链接；不记正文（或脱敏）。 | 审计可查、无正文泄露。 |
 
@@ -117,7 +117,7 @@
 
 | # | 动作 | 验收 |
 |---|---|---|
-| C-01 P0 | **兼容探测 + 插件侧来源校验**：`typeof ctx.connection?.requestRejection === 'function'` → 旧路径照旧；否则不调用已移除的方法（0.2.3 的 `register` 默认 `auth:'required'`，宿主施加 Host/Origin 与认证）。0.2.3-alpha.4 的包根**未导出** `isTrustedApiRequest`（`lib/types/index.d.ts:7-16`），无法复用宿主栅栏 → 插件自己比较 `Origin` 与 `Host`（不一致即 403）；`peer` 参数忽略。**本计划直接实现**。 | 两版本下 11 个 API 方法均可用；跨域请求在两版本都被拒。 |
+| C-01 P0 | **兼容探测 + 插件侧来源校验**：`typeof ctx.connection?.requestRejection === 'function'` → 旧路径照旧；否则不调用已移除的方法（0.2.3 的 `register` 默认 `auth:'required'`，宿主施加 Host/Origin 与认证）。0.2.3-alpha.4 的包根**未导出** `isTrustedApiRequest`（`lib/types/index.d.ts:7-16`），无法复用宿主栅栏 → 插件自己比较 `Origin` 与 `Host`（不一致即 403）；`peer` 参数忽略。**本计划直接实现**。 | 两版本下 19 个 API 方法均可用；跨域请求在两版本都被拒。 |
 | C-02 P1 | **engines**：L2 通过后 `>=0.2.2-rc.2 <0.3.0-0`；在此之前保持 `>=0.2.2-rc.5`。 | 安装/加载不报错。 |
 | C-03 P0 | **L2 运行时矩阵**：0.2.2-rc.5 + 0.2.3-alpha.4 各跑 create/prompt/附件/stop/save/handoff/paste；补**带有效登录态的跨域请求**用例（现有 L2 探针未覆盖）；断言 handoff 的 `source` 自定义字段在 alpha.4 仍被保留（卡片能否渲染）；记录版本与日期。 | 矩阵全绿；跨域 403；卡片可渲染或已有退化方案。 |
 | C-04 P1 | **COMPAT 公开**：`docs/COMPAT.md` 提交，去 `.tmp` 路径，加 shim 结论表。 | 文档可读、无内部路径。 |
@@ -171,7 +171,7 @@
 |---|---|---|
 | V-01 P0 | **版本**：2.6.0；engines 按 C-02。 | package.json 一致。 |
 | V-02 P1 | **发布说明**：CHANGELOG + GitHub release notes。 | 可读。 |
-| V-03 P0 | **CI**（承接 R-15）：merge 前 5 个 smoke（client/save/routes/handoff-queue/resources）+ `--check` + 双版本 L2 + 文档门禁。 | 全绿。 |
+| V-03 P0 | **CI**（承接 R-15）：merge 前 7 个 smoke（client/save/routes/handoff-queue/resources/storage/archive）+ `--check` + 双版本 L2 + 文档门禁。 | 全绿。 |
 | V-04 P0 | **打包/安装**：pack dry-run 清单、tarball 安装、`dsh plugin add` 验证、无新依赖。 | 通过。 |
 | V-05 P1 | **发布**：tag、push、npm publish、`git ls-remote` 校验、PR 合并状态。 | 状态一致。 |
 | V-06 P1 | **回归**：2.5.2 功能全量 + 双版本 + soak。 | 记录入 RESULTS。 |
@@ -245,7 +245,7 @@
 ### 5.2 出口
 
 - S1–S7 出口条件全部满足；`node --check index.js client.js`。
-- 5 个 smoke（client / save / routes / handoff-queue / resources）+ release-check + 关键 e2e；双版本（rc.5 + alpha.4）L2。
+- 7 个 smoke（client / save / routes / handoff-queue / resources / storage / archive）+ release-check + 关键 e2e；双版本（rc.5 + alpha.4）L2。
 - 回传：4 意图 e2e、注入测试（inform 正文含指令不执行）、预览与送达一致、ask/delegate 单向送达
   （答案/结果在主会话，侧聊无回流）。
 - 资源：开/关 20 次后各 map 归零、listener 数不增长。
@@ -302,7 +302,7 @@
 层级倒置。正确出口是**保存为顶层会话**（提升主线程）或**从主会话新建侧聊**；跨线程带回答是一次性
 手动复制，不足以支撑自动回流管线。因此：
 
-- S3 只做 H-01..H-06、H-08、H-09；方法数保持 **11**，不引入 `handoff-status`；
+- S3 只做 H-01..H-06、H-08、H-09；方法数保持 **11**（S3 当时），S5/S8 之后最终为 **19**，不引入 `handoff-status`；
 - 删除 watcher、回流消息/卡片、状态表/TTL、`hasConversation` / `renameFirstPrompt` 排除；
 - S3 的 UI 状态止于"已送达/已排队"；ask/delegate 明确提示"答案/结果在主会话"，并引导 save；
 - H-07 默认不进 2.7 候选；以后只有出现真实使用证据才重新评估，且优先做 save 的引导。

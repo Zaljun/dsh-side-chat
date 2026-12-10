@@ -373,7 +373,7 @@ confirmed、dryRun、v、legacy、handoffId、queued/woke/错误码），**不�
 > `handoff-continue` 的在途去重仍由 `pendingContinues`（10 分钟 TTL）承担，重复请求
 > 409 `already-active`。S3 只改载荷/渲染/预览，没有改这两条路径。
 
-### 4.6.1 Transcript（S8 多轮选择器，第 15 个方法）
+### 4.6.1 Transcript（S8 多轮选择器）
 
 `POST /side-discussion/api/transcript`
 
@@ -465,23 +465,63 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 ### 4.8 HTTP 边界
 
 - 路由前缀：`/side-discussion/api`
-- 注册：`ctx.webServer.register({ kind: 'prefix', path, handler })`
-- 每次请求先执行 `ctx.connection.requestRejection(req)`；未通过返回 403。
-- 归属：`prompt` / `stop` / `set-editable` / `select-model` / `save` / `handoff`
-  还要求 `childSessionId` 的 header 为 `origin: 'subagent'`、`parentSession` 等于
-  请求里的父会话，并带本插件的 `subagent/descriptor`；否则 403
-  `not-a-side-chat`。`create` 拒绝从另一个侧边对话再开侧边对话（409
-  `nested-side-chat`）。
-- 只接受 POST；其他方法 405。
-- 路径只允许 `create` / `prompt` / `stop` / `models` / `select-model` /
-  `permissions` / `set-editable` / `start`（旧线程兼容）/ `save` / `handoff` /
-  `handoff-continue`，否则 404。
-- JSON body 上限 2 MiB；超限 413，解析失败 400。
+- 注册：`ctx.webServer.register({ kind: 'prefix', path, auth: 'required', handler })`
+- 四层栅栏（S1）：
+  1. 宿主准入 `hostRejection`：0.2.2 有 `requestRejection` 就调用并把它的状态码原样返回
+     （401/403/503 不合并）；0.2.3 没有该方法，由路由的 `auth:'required'` 承担认证；
+  2. 插件侧 `sourceMismatch`：`Sec-Fetch-Site` 不是 `same-origin`/`none`、`Origin` 与 `Host`
+     不一致、`Origin: null`、或 `Origin` 不是 http(s) → 403；
+  3. 安全头 `x-dsh-side-discussion: '1'` 缺失 → 403；
+  4. `content-type` 不是 `application/json` → 415 `unsupported-media-type`。
+- 归属（S2）：`prompt` / `stop` / `set-editable` / `select-model` / `save` / `handoff` /
+  `handoff-continue` / `transcript` 要求 `childSessionId` 的 header 为 `origin: 'subagent'`、
+  `parentSession` 等于请求里的父会话，并带本插件的 `subagent/descriptor`；否则 403
+  `not-a-side-chat`。`create` 拒绝从另一个侧边对话再开侧边对话（409 `nested-side-chat`）。
+- 只接受 POST；其他方法 405；未知方法 404；JSON body 上限 **16 MiB**，超限 413
+  `too-large`、解析失败 400 `bad-json`。
+- 方法（19）：`create` / `prompt` / `stop` / `models` / `select-model` / `permissions` /
+  `set-editable` / `start`（旧线程兼容）/ `save` / `handoff` / `handoff-continue` /
+  `transcript` / `presence` / `close` / `status` / `archive-list` / `archive-search` /
+  `archive-read` / `archive-delete`。
 - 错误响应结构：
 
 ```json
 { "ok": false, "error": { "code": "string", "message": "string" } }
 ```
+
+### 4.9 生命周期、存储与归档（S5）
+
+**生命周期**：每个侧聊在 Host 内存里有 `open` / `released` / `closing` / `closed` 四态。
+`presence` 由客户端在打开/关闭 tab 时上报（10 分钟 TTL，只作建议：别的窗口仍持有 tab 时不终止）；
+`close` 只作用于 tab 已关闭、无运行回合、无排队 handoff 的侧聊；保存成功会把源侧聊标记
+`savedAs` 并关闭。插件卸载或 `agent/disposed` / `session/disposed` 时清理所有 per-child 表
+（handle、restriction、readonly、editable、lastUsed、handoff 记录、lifecycle、presence）。
+不提供"关闭即删、自动找回"；关闭只代表释放内存与后续归档。
+
+**状态登记**：`<DSH_HOME>/side-discussion/state.json` 是插件自有的 closed 登记，单一写者
+（串行队列 + tmp/fsync/rename）。每行记录 `parent` / `closedAt` / `savedAs` / `reason` /
+`pendingDelete` 等；启动时把 closed 行回灌为 `lifecycle=closed` + `savedAs`，并写
+`runtime/<pid>-<host>.json` 标记本进程存活。
+
+**归档**：关闭（或保存关闭源）后，Host 异步把侧聊**自有事件**（marker 之后，不含父会话副本）
+写成 `<DSH_HOME>/side-discussion/archive/<childId>/`：`own.jsonl.zstd`、`transcript.txt`、
+`meta.json`（parent/cut/title/model/ownSha256/adopted）、`manifest.json`（sha256/bytes）。
+归档失败标 `failed` 且不删源；`savedAs` 分支可读时标 `skipped-saved`。
+
+**启动回收**：下一次正常启动、Web 服务起来之前，只删除 `state=closed + pendingDelete +
+verified archive`（或无保存源的分支）且无 live handle 的行：先重算 ownSha，过期转 `stale`；
+`ENOENT` 视为成功。随后异步重归档 pending/failed/stale。没有登记行的旧侧聊只作 `adopted`
+归档，不自动删除；归档页提供显式清理按钮（下一次启动生效）。
+
+**归档页与路由**：`archive-list` / `archive-search` / `archive-read` / `archive-delete`；
+`archive-delete` 只做标记（closed → pendingDelete，adopted → deleteRequested），presence
+仍开时 409。侧边栏 **侧聊归档 / Side chat archive** 页提供列表、搜索、只读 transcript、
+adopted 清理与父会话链接。
+
+**离线 CLI**：`dsh-side-chat-prune`（`tools/prune-sidechats.cjs`）保留为运维逃生口：
+`--dry-run`（默认）/ `--apply` / `--yes` / `--force` / `--process-name` / `--backup-dir` /
+`--restore` / `--import` / `--mark-closed` / `--mark-closed-all`；live runtime marker 即使
+`--force` 也硬拒；跳过 archive-managed 行；完整备份含 sha256 manifest。
 
 ## 5. Client 设计
 
@@ -822,16 +862,19 @@ sequenceDiagram
 | 数据 | 位置 | 生命周期 |
 | --- | --- | --- |
 | child→parent / firstOwnTurn | 浏览器 localStorage | 跨页面刷新；最多 100 条 |
-| 子会话日志镜像 | Host 内存 `childSnapshots` | 插件/Host 进程生命周期；save 会回退到持久 Session 日志 |
-| 保存后的会话 | DSH session store | 持久化；普通顶层会话 |
+| 侧聊生命周期 / handle / 只读与可编辑集合 / presence | Host 内存 | 进程生命周期；`close`、保存、`agent/disposed`、`session/disposed`、插件卸载时清理 |
+| closed 登记 / savedAs / pendingDelete | `<DSH_HOME>/side-discussion/state.json` | 持久化；单一写者串行落盘，启动回灌 |
+| 归档（own events / transcript / meta / manifest） | `<DSH_HOME>/side-discussion/archive/<childId>/` | 持久化；关闭后异步写入；启动 GC 只删已归档且标记删除的宿主日志 |
+| 进程存活标记 | `<DSH_HOME>/side-discussion/runtime/<pid>-<host>.json` | 进程生命周期；卸载删除；CLI 用它硬拒在线实例 |
+| 保存后的会话 | DSH session store | 持久化；普通顶层会话；源侧聊记 `savedAs` |
 | handoff user/message | 主会话 session log | 持久化；source 携带 handoffId/intent/summary/child/parent |
-| handoff 卡片交互状态 | 浏览器内存 | 页面生命周期（是否已继续、错误） |
+| handoff 卡片交互状态 | 浏览器内存 | 页面生命周期（是否已处理、错误） |
 | 排队等待 turn/end 的 inform | Host 内存 + Agent 事件 listener | 到下一 turn/end；插件卸载时 dispose |
 | 回传基线 | 浏览器内存 | 页面生命周期 |
 | 历史展开状态 | 浏览器内存 | 页面生命周期，默认折叠 |
 
-保存优先 live child 与内存镜像；两者都没有时，Host 直接读 DSH 持久 Session
-日志（`sessionPersistence.open(childId, 'read')`）。因此：
+保存优先 live child，其次是磁盘上的持久 Session 日志（`sessionPersistence.open(childId, 'read')`）；
+Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧聊；再次保存幂等返回已有分支。
 
 - 页面刷新、DSH 重启后，已持久化的侧边对话仍可保存，历史完整；
 - 只有子会话从未持久化（例如托管激活被回收且没有落盘）时，保存才返回
