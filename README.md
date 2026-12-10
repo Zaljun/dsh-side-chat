@@ -7,9 +7,9 @@ Open a hidden side chat beside a DSH session. It starts from the session's
 Version **2.5.2** is the latest published release; see
 [CHANGELOG.md](CHANGELOG.md) for the incident history and design rationale.
 
-> This working tree is **2.6.0-dev** (handoff v2, lifecycle/storage/archive, paste attachments, and the S8–S12 dialog work, unreleased).
+> This working tree is **2.6.0-dev** (handoff v2, lifecycle/storage/archive, paste attachments, and the dialog UX work, unreleased).
 > The npm/GitHub latest tag remains 2.5.2 until the 2.6.0 release; `package.json`, README,
-> CHANGELOG, RELEASE and TEST-PLAN keep the published `2.5.2` version until S7 bumps it.
+> CHANGELOG, RELEASE and TEST-PLAN keep the published `2.5.2` version until the 2.6.0 release.
 
 ## Install
 

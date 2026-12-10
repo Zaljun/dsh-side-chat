@@ -2,7 +2,7 @@
 
 - 版本：2.6.0-dev（工作区；最后发布版 2.5.2）
 - 日期：2026-12-10（2.6.0-dev；2.5.2 于 2026-12-07）
-- 版本口径：`package.json` 仍为 2.5.2；本文件描述**工作区 2.6.0-dev** 的实现（S1/S2/S3/S4/S5/S6 未提交改动）。2.6.0 发布（S7）时统一升版；README/CHANGELOG/RELEASE/TEST-PLAN 中的 2.5.2 是已发布版本口径。
+- 版本口径：`package.json` 仍为 2.5.2；本文件描述**工作区 2.6.0-dev** 的实现（2.6.0-dev）。2.6.0 发布时统一升版；README/CHANGELOG/RELEASE/TEST-PLAN 中的 2.5.2 是已发布版本口径。
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 相关文档：[README.md](README.md)、[CHANGELOG.md](CHANGELOG.md)
 
@@ -187,7 +187,7 @@ Host 不再保留全量日志镜像。保存/回传需要 child 的 header 与�
 - 否则通过 `sessionPersistence.open(childId, 'read')` 读取持久日志与 header；
 - 读句柄不恢复 Agent、不依赖父会话或 preset 可解析，也不改变子会话。
 
-身份识别（S2）只看 header `origin/parentSession` + 日志中的本插件 `subagent/descriptor`，
+身份识别只看 header `origin/parentSession` + 日志中的本插件 `subagent/descriptor`，
 命中后缓存 childId；保存出的顶层会话没有 `origin`/`parentSession`，不会被误判。
 
 ### 4.5 Save 路由
@@ -306,9 +306,9 @@ confirmed、dryRun、v、legacy、handoffId、queued/woke/错误码），**不�
 > 2.5.2 的排队可靠性保持不变：queued inform 在 `turn/end` 观察者里只 `setImmediate`，逃出宿主
 > 发布窗口后再重查 `agentIsRunning`，失败按 3 × 60ms 重试并写 `stage:'append'` 审计；
 > `handoff-continue` 的在途去重仍由 `pendingContinues`（10 分钟 TTL）承担，重复请求
-> 409 `already-active`。S3 只改载荷/渲染/预览，没有改这两条路径。
+> 409 `already-active`。本版只改载荷/渲染/预览，没有改这两条路径。
 
-### 4.6.1 Transcript（S8 多轮选择器）
+### 4.6.1 Transcript（多轮选择器）
 
 `POST /side-discussion/api/transcript`
 
@@ -317,7 +317,7 @@ confirmed、dryRun、v、legacy、handoffId、queued/woke/错误码），**不�
 ```
 
 - 只读：`childIdentity` + `requireSideChat`；不 `resolveParentAgent`、不 `touch`、不 append/followup、
-  不冷恢复；作为 `methods` 的一项自动继承 S1 的四层栅栏；`sessionIdField` 限制 id。
+  不冷恢复；作为 `methods` 的一项自动继承四层栅栏；`sessionIdField` 限制 id。
 - cut：live/stored 的 `inheritedEventCount`；缺失时退回最后一个
   `session/end-seed {inherited:true}` 的 `seq + 1`；仍缺失 **fail-closed**：
   `{ turns: [], cutKnown: false }`，绝不按 0 扫 seed。
@@ -327,10 +327,10 @@ confirmed、dryRun、v、legacy、handoffId、queued/woke/错误码），**不�
 - 尾部最多 100 轮 / 单字段 20k / 总 200k；`index` 是全局 own 序号（计数不受保留窗口限制），
   `turn` 是绝对 turn；`omittedTurns`/`truncatedFields` 供 UI 标记。
 - 读取类路由不写审计；正文不落日志。
-- 卡片摘要（S9）：客户端发 `类别 · 内容`；Host 空/旧客户端 fallback 按 intent 选
+- 卡片摘要：客户端发 `类别 · 内容`；Host 空/旧客户端 fallback 按 intent 选
   `question/task/mainTask/context`，`summaryLine` 跳过 transcript 标签并取最后 Assistant
   （空则最后 User 块首行）；非空用户摘要原样取首行；continue 卡片用 mainTask 重算。
-- 发送门禁（S10）：预览改为可选展示；发送直接 delivery，由 Host 校验；S3 H-08 的
+- 发送门禁：预览改为可选展示；发送直接 delivery，由 Host 校验；原方案的
   “必须逐字预览”改为“可选预览 + Host 校验 + ask/delegate 紧凑确认行”。
 
 ### 4.7 只读工具边界
@@ -401,14 +401,14 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 
 - 路由前缀：`/side-discussion/api`
 - 注册：`ctx.webServer.register({ kind: 'prefix', path, auth: 'required', handler })`
-- 四层栅栏（S1）：
+- 四层栅栏：
   1. 宿主准入 `hostRejection`：0.2.2 有 `requestRejection` 就调用并把它的状态码原样返回
      （401/403/503 不合并）；0.2.3 没有该方法，由路由的 `auth:'required'` 承担认证；
   2. 插件侧 `sourceMismatch`：`Sec-Fetch-Site` 不是 `same-origin`/`none`、`Origin` 与 `Host`
      不一致、`Origin: null`、或 `Origin` 不是 http(s) → 403；
   3. 安全头 `x-dsh-side-discussion: '1'` 缺失 → 403；
   4. `content-type` 不是 `application/json` → 415 `unsupported-media-type`。
-- 归属（S2）：`prompt` / `stop` / `set-editable` / `select-model` / `save` / `handoff` /
+- 归属：`prompt` / `stop` / `set-editable` / `select-model` / `save` / `handoff` /
   `handoff-continue` / `transcript` 要求 `childSessionId` 的 header 为 `origin: 'subagent'`、
   `parentSession` 等于请求里的父会话，并带本插件的 `subagent/descriptor`；否则 403
   `not-a-side-chat`。`create` 拒绝从另一个侧边对话再开侧边对话（409 `nested-side-chat`）。
@@ -424,7 +424,7 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 { "ok": false, "error": { "code": "string", "message": "string" } }
 ```
 
-### 4.9 生命周期、存储与归档（S5）
+### 4.9 生命周期、存储与归档
 
 **生命周期**：每个侧聊在 Host 内存里有 `open` / `released` / `closing` / `closed` 四态。
 `presence` 由客户端在打开/关闭 tab 时上报（10 分钟 TTL，只作建议：别的窗口仍持有 tab 时不终止）；
@@ -585,7 +585,7 @@ dsh-resource://subagentchat/session/<encodeURIComponent(childId)>?parent=<parent
 - 对话框：四个意图 tab（仅告知 / 继续主任务 / 提问 / 委托），按意图显示
   `context` / `mainTask` / `question` / `task+acceptance`，共用 `constraints`（高级）
   与 `summary`（卡片摘要，≤160）；
-- **预览（可选，S10）**：发送不再依赖预览；展开「浏览主会话将看到的内容」时调用 `handoff`
+- **预览（可选）**：发送不再依赖预览；展开「浏览主会话将看到的内容」时调用 `handoff`
   的 `dryRun:true`（body 白名单，无 `confirmed`/`content`/`summary`/`handoffId`），
   显示主会话将看到的确切 `text`；改字段立即作废旧预览；发送由 Host 校验（旧 Host 400 →
   提示刷新，留在对话框）；
@@ -599,34 +599,34 @@ dsh-resource://subagentchat/session/<encodeURIComponent(childId)>?parent=<parent
 - 覆盖层：`shell.overlay`，`role="dialog"`，`aria-modal="true"`，背景点击/取消/Escape
   关闭，发送中禁用；移除了快捷发送。
 
-**多轮选择器（S8）**：`context` 下方 `从侧聊选择对话`；调用只读 `transcript`，按轮展示
+**多轮选择器**：`context` 下方 `从侧聊选择对话`；调用只读 `transcript`，按轮展示
 自己的已闭合 user/assistant 卡片，多选后按 `Turn N`/`User:`/`Assistant:` 拼接（内容逐行缩进），
 默认只选 `openForward` 传入的当前 turn；找不到则不默认选；替换/追加；`existing+built` ≤200k；
 插入后强制重新预览。`cutKnown:false` 禁用选择器、手工合并；`openTurn` 只提示；旧 Host 404
 提示手动合并。卡片是纯文本节点，不做 Markdown/HTML 渲染。
 
-**S9 摘要/工具/关闭**：摘要显示为 `类别 · 内容`（告知/提问/委托/继续），多轮取最后 Assistant
+**摘要/工具/关闭**：摘要显示为 `类别 · 内容`（告知/提问/委托/继续），多轮取最后 Assistant
 （空则最后 User 块首行），continue 用 mainTask 重算；手改冻结，清空/恢复自动，预览面板显示
 实际卡片摘要。`从侧聊选择对话`/`浏览主会话将看到的内容` 原位升级为品牌色 `sd-tool-button`，
 两面板可收起；任意 intent 成功后 1.2s 关闭对话框，侧聊 composer 保留持久通知
 （已送达/已排队 + 回答在主会话），卡片 continue 预览折叠。
 
-**S10 可选预览/UI 收尾**：预览不再是发送门禁；发送只要求本地字段合法 + 确认
+**可选预览/UI 收尾**：预览不再是发送门禁；发送只要求本地字段合法 + 确认
 （`sendGateState`），直接 delivery 由 Host 校验（旧 Host 400 → hostOutdated，留对话框）；
 预览保留为可选「浏览主会话将看到的内容」，无 `*`/必选提示；ask/delegate 增加紧凑确认行
 （将提问/将执行+验收数）；`sendingRef` 防双击，preview 响应发送中丢弃，continue 的
 mainTaskBusy 禁用发送。验收“删除”不换行；限制条件为轻卡片+可选 chip；摘要标签与
 「自动：类别+内容；清空仍自动」同行。摘要下方另有「摘要只用于卡片显示，不会作为回传内容
-发给主会话」说明；S10 取代 S3 §3.8.1 / S9 §2.2 的必选预览。
+发给主会话」说明；这取代了早先的必选预览。
 
-**S11 Tab/验收/卡片文案**：回传方式 Tab 顺序按用户要求为「告知 → 委托 → 提问 → 继续」，
+**Tab/验收/卡片文案**：回传方式 Tab 顺序按用户要求为「告知 → 委托 → 提问 → 继续」，
 四等宽 38px 分段（圆点+active 品牌浅底，窄屏 2×2），Tab 下方显示方式说明。委托的验收标准
 保留必填，标签「验收标准（必填）」，加可检查/至少一条说明与示例 placeholder；输入框与
 删除按钮同高 30px。主会话 inform 卡片主按钮「让主会话处理」，提示区分“不点=上下文 /
 点击=立即处理”，确认「确认让主会话现在处理这条回传？」，次级「显示回传内容」；
 主按钮品牌浅底、次级链接弱化。
 
-**S12 视觉降噪**：对话框改为 head/body/footer 五区（600px、body 滚动、footer sticky、
+**视觉降噪**：对话框改为 head/body/footer 五区（600px、body 滚动、footer sticky、
 1px 分隔线）；textarea/input 用 layer-2；选择器入口并入「侧聊内容」标签行 ghost 按钮；
 预览按钮降为 28px ghost；限制条件改透明虚线 32px 折叠行。卡片次要按钮改可见 ghost
 （描边/layer-1/主色/图标、靠右），主按钮 28px 品牌浅底，完成态 success 小徽标。
@@ -868,7 +868,7 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 | 自动任务 tab 事后关闭 | 可能短暂闪动 | 关闭 Better Sidebar 对应设置 |
 | 入口只在最新回复动作行 | 运行中看不到入口移动；滚到很旧历史时可能回到 dock 兜底 | 设计如此；空白会话走 dock 兜底 |
 | 只读 allowlist 可能漏掉新只读工具 | 新版本新增的只读工具默认被拒绝 | 升级时检查并加入 `READ_ONLY_TOOLS` |
-| 冷恢复的 scoped restrict | 冷恢复后写工具可能仍显示，root guard 保证执行被拒绝 | resume 后重新 apply（S5 生命周期已覆盖） |
+| 冷恢复的 scoped restrict | 冷恢复后写工具可能仍显示，root guard 保证执行被拒绝 | resume 后重新 apply（生命周期回收已覆盖） |
 | 回传不回流 | 答案/结果留在主会话，侧聊不接收 | 产品设计；保存为顶层会话，或从主会话新建侧聊 |
 | handoff source 依赖 durable source 字段 | 若未来版本剥离未知 source 字段，卡片退化为普通消息 | 卡片按 `handoffId` + `handoffSource` 匹配；缺失时返回 null |
 | 旧 handoff 消息没有卡片 | 2.2.1 前的 `plugin:*` source 不迁移 | 新建 handoff 才走 user source + 卡片 |
@@ -879,7 +879,7 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 ## 11. 验证
 
 自动与手工验证的入口在 `tests/`：`TEST-PLAN.md`（发布门禁）、`TEST-CASES.md`（2.6.0-dev 用例）、
-`RESULTS-2.6.0.md`（S1–S12 自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，待执行）。
+`RESULTS-2.6.0.md`（自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，待执行）。
 本文件不再保留逐版本的验证日记。
 
 ## 12. 演进方向
@@ -903,5 +903,5 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 | `icon.svg` | 插件图标 |
 | `README.md` | 用户使用说明 |
 | `DESIGN.md` | 本文档 |
-| `design/2.6/` | 维护者设计/评审文档（不随 npm 发布） |
+| `design/` | 维护者设计/评审文档（仓库内，不随 npm 发布） |
 | `tests/`、`tools/smoke-*.cjs` | 开发/验证脚本（不随 npm 发布） |

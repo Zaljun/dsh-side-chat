@@ -40,13 +40,18 @@
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
-    "docs",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
     "icon.svg",
     "README.md",
     "DESIGN.md",
     "CHANGELOG.md",
     "tools/prune-sidechats.cjs"
   ],
+  "scripts": {
+    "check:docs": "node tools/check-public-docs.cjs"
+  },
   "publishConfig": {
     "access": "public"
   },

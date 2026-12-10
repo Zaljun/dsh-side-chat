@@ -139,17 +139,24 @@ for (const lang of ['zh', 'en']) {
 const readme = read('README.md');
 const design = read('DESIGN.md');
 const changelog = read('CHANGELOG.md');
+const allowDev = process.env.SIDECHAT_ALLOW_DEV === '1';
 const readmeVersion = readme.match(/Version \*\*([0-9]+\.[0-9]+\.[0-9]+)\*\*/)?.[1];
 if (readmeVersion === version) ok(`README version is ${version}`);
 else fail(`README version is ${readmeVersion ?? 'missing'}, expected ${version}`);
 
+// DESIGN and CHANGELOG may carry the unreleased dev label while package.json
+// keeps the last published version; relax only when SIDECHAT_ALLOW_DEV=1.
+const designLabel = design.match(/- 版本：([0-9]+\.[0-9]+\.[0-9]+(?:-dev)?)/)?.[1];
 const designVersion = design.match(/- 版本：([0-9]+\.[0-9]+\.[0-9]+)/)?.[1];
 if (designVersion === version) ok(`DESIGN version is ${version}`);
-else fail(`DESIGN version is ${designVersion ?? 'missing'}, expected ${version}`);
+else if (allowDev && designLabel?.endsWith('-dev')) ok(`DESIGN version is ${designLabel} (dev label)`);
+else fail(`DESIGN version is ${designLabel ?? 'missing'}, expected ${version}`);
 
+const changelogLabel = changelog.match(/^## ([0-9]+\.[0-9]+\.[0-9]+(?:-dev)?)/m)?.[1];
 const changelogVersion = changelog.match(/^## ([0-9]+\.[0-9]+\.[0-9]+)/m)?.[1];
 if (changelogVersion === version) ok(`CHANGELOG top entry is ${version}`);
-else fail(`CHANGELOG top entry is ${changelogVersion ?? 'missing'}, expected ${version}`);
+else if (allowDev && changelogLabel?.endsWith('-dev')) ok(`CHANGELOG top entry is ${changelogLabel} (dev label)`);
+else fail(`CHANGELOG top entry is ${changelogLabel ?? 'missing'}, expected ${version}`);
 
 // README local links must resolve (skip anchors, URLs, and images hosted outside).
 const linkPattern = /\]\(([^)\s]+)\)/g;

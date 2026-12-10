@@ -232,6 +232,21 @@
 
 **每片固定动作**：① 写清契约（schema / 错误码 / 状态机）→ ② 补 smoke / e2e 断言 → ③ 实现 → ④ `node --check` + 相关 smoke → ⑤ 记录到 `tests/RESULTS-2.6.0.md`。
 
+### S7 进展（2026-12-10）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| E-01 公开/内部分界 | 完成 | `docs/PUBLIC.md`：发布层 / 市场层 / 内部计划 / 设计 / 测试 / 本地归档；规则与禁用词 |
+| E-02 内部文档移出 | 按决定调整 | 内部文档保留在仓库，但不进 `files`；`PLAN.md` 已移出；`package.json` 的 `docs` 改为三个显式文件，避免 `docs/PUBLIC.md` 被打包 |
+| E-09 禁用词门禁 | 完成 | `tools/check-public-docs.cjs` + `npm run check:docs`；README/DESIGN/CHANGELOG 清理后 9/9 通过 |
+| E-05 CHANGELOG | 完成 | 重写为面向用户的版本记录（2.0.0–2.5.2 + 2.6.0-dev）；旧详细记录移入本地归档 |
+| V-04 打包审计 | 完成 | `npm pack --dry-run` = 15 files，无内部文档 / 设计 / 兼容报告 |
+| V-01 / V-05 升版与发布 | 待定 | 按 2026-12-10 决定：双宿主 e2e + 手工场景通过后再升 2.6.0 并发布 |
+| V-06 回归 | 部分 | 本地 `node --check` + 7 个 smoke 全绿；`release-check` 以 `SIDECHAT_ALLOW_DEV=1` 通过；双宿主 e2e 与 `SCENARIOS-HANDOFF` 待跑 |
+
+> 说明：`smoke-storage` 会 `spawnSync` 调 prune CLI；在受限沙箱里会因管道被拒而假失败，
+> 需用完整访问权限复跑。其余 smoke 不受影响。
+
 ## 5. 验收（2.6.0 DoD）
 
 ### 5.1 前置验证（先有结论，相关切片才启动）
