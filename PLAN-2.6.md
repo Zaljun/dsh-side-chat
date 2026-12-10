@@ -242,7 +242,7 @@
 | E-05 CHANGELOG | 完成 | 重写为面向用户的版本记录（2.0.0–2.5.2 + 2.6.0-dev）；旧详细记录移入本地归档 |
 | V-04 打包审计 | 完成 | `npm pack --dry-run` = 15 files，无内部文档 / 设计 / 兼容报告 |
 | V-01 / V-05 升版与发布 | 待定 | 按 2026-12-10 决定：双宿主 e2e + 手工场景通过后再升 2.6.0 并发布 |
-| V-06 回归 | 部分 | 本地 `node --check` + 7 个 smoke 全绿；`release-check` 以 `SIDECHAT_ALLOW_DEV=1` 通过；双宿主 e2e 与 `SCENARIOS-HANDOFF` 待跑 |
+| V-06 回归 | 部分 | 本地 `node --check` + 7 个 smoke 全绿；`release-check` 以 `SIDECHAT_ALLOW_DEV=1` 通过；2026-12-11 双宿主 `sidechat.e2e` 各 44/44、`handoff-injection.e2e` 各 11/11（SC-01/11/14，SC-04 由 E7 覆盖）；全量 `SCENARIOS-HANDOFF` 24 条待跑 |
 
 > 说明：`smoke-storage` 会 `spawnSync` 调 prune CLI；在受限沙箱里会因管道被拒而假失败，
 > 需用完整访问权限复跑。其余 smoke 不受影响。

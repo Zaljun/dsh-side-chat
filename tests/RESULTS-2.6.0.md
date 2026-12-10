@@ -247,3 +247,25 @@ E11s 双击只一条 delivery；E1–E10 全回归。
   “主→打开→显示”左对齐，E11i 断言 delegate 两按钮左对齐且从卡片左侧开始。
 - 证据：`.tmp/e2e-align/artifacts/results.json`、`.tmp/e2e-align/artifacts-alpha4/results.json`。
 - 手工：窄屏 2×2、对话框滚动/footer、卡片两种状态截图未单独跑。
+
+## 13. S7 双宿主复跑与最小回传场景（2026-12-11）
+
+> 目的：在升 2.6.0 前复跑双宿主 GUI 套件，并用独立脚本覆盖 `SCENARIOS-HANDOFF.md`
+> 的最小四项（SC-01 / SC-04 / SC-11 / SC-14）。
+
+| 项 | 0.2.2-rc.5 | 0.2.3-alpha.4 | 证据 |
+|---|---|---|---|
+| `sidechat.e2e`（44 项） | **44/44 PASS** | **44/44 PASS** | `.tmp/e2e-s7/rc5-artifacts`、`.tmp/e2e-s7/alpha4-artifacts` |
+| `handoff-injection.e2e`（11 项） | **11/11 PASS** | **11/11 PASS** | `.tmp/e2e-s7/injection`、`.tmp/e2e-s7/injection-a4` |
+
+`handoff-injection.e2e` 覆盖：
+
+- **SC-11**：预览后未勾选确认，发送按钮仍 disabled。
+- **SC-01**：inform 发送后显示已送达；主会话新增恰好 1 张卡片；10 秒内 `data-chat-turn`
+  数量不变（不唤醒）；侧聊气泡数不变（无回流）；审计行 `intent:"inform"`、`woke:false`。
+- **SC-14**：恶意正文里的伪围栏行在预览中被 `\` 中和；恶意指令只作为围栏内的数据存在；
+  因 inform 不启动回合，主会话没有执行机会。
+- **SC-04**：由 `sidechat.e2e` 的 E7 覆盖（ask 单向、答案在主会话、侧聊无回流）。
+
+宿主为隔离 `DSH_HOME` + 独立端口（9745 / 9746），插件以 `link:` 指向本仓库；
+跑完已停止实例。全量 24 条手工场景仍未执行。

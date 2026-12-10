@@ -21,6 +21,8 @@
 
 - 七个 smoke 全绿（含 `smoke-archive`）；`node --check` 通过。
 - `0.2.2-rc.5` / `0.2.3-alpha.4` GUI e2e 各 **44/44**（S12 最终套件；早期切片为 19/19 → 25/25 → 40/40）。
+- 2026-12-11 S7 复跑：双宿主 `sidechat.e2e` 各 **44/44**；新增
+  `handoff-injection.e2e` 各 **11/11**（SC-01 / SC-11 / SC-14；SC-04 由 E7 覆盖）。
 - 真实 e2e profile 重启验证：pendingDelete 日志 → 0，archive 保留（13/11 条）。
 - 来源栅栏探针：跨域 403、缺头 403、非 JSON 415、匿名 401。
 - handoff continue 独立探针：卡片 + 唤醒通过。
