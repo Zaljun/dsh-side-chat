@@ -4,67 +4,14 @@
 - 日期：2026-12-10（2.6.0-dev；2.5.2 于 2026-12-07）
 - 版本口径：`package.json` 仍为 2.5.2；本文件描述**工作区 2.6.0-dev** 的实现（S1/S2/S3/S4/S5/S6 未提交改动）。2.6.0 发布（S7）时统一升版；README/CHANGELOG/RELEASE/TEST-PLAN 中的 2.5.2 是已发布版本口径。
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
-- 入口位置优化来源：分支会话 `session-d3e75058-2efc-4035-9ae3-7a41c7fb4f91`
-- 相关文档：[README.md](README.md)、[PLAN-2.6.md](PLAN-2.6.md)
-
-> 说明：§0 是 2.5.x 的运行时基线；2.6.0-dev 的新增集中在 §4.6 / §5.8 / §5.9（handoff v2）
-> 与 S1/S2/S4/S5/S6 的兼容、识别、只读、回收、附件改动。
-
-## 0. 运行时状态（2026-11-27，Plan B）
-
-新开的侧边对话使用 **Plan B 自定义隐藏 Session 运行时**；用户已实测通过：
-
-- 入口位置、历史加载/折叠、问答、保存、模型选项正常；
-- Better Sidebar 不再自动弹任务页；
-- 只读徽标默认只读，点击可显式开启编辑权限（Host 要求
-  `confirmed: true`，默认只读边界仍由 guard 强制）。
-
-实现要点：
-
-- Host `create` 用 `agents.create` 创建普通 Session/Agent，header 为
-  `origin: "subagent"` + `parentSession`（隐藏于工作区），seed 为父会话完整
-  历史 + `subagent/descriptor`；
-- Host 自己持有 `prompt` / `stop` / `save` / `models` / `select-model` /
-  `set-editable` 路由，直接 `agent.followup` / `agent.cancel` /
-  `agent.model.select`；**不经过 subagent manager**，因此续聊不会产生
-  `subagent-settled` 通知，也不会触发 Better Sidebar 任务页；
-- Client 用自定义 composer（`conversation.composer` chain takeover）发送到
-  Host `/prompt`，包含发送、停止、保存、只读/可编辑、历史折叠、模型下拉；
-  标准 subagent composer 不再用于新线程；
-- child 的 `subagent/descriptor` 在 inherited 边界之后 append，通用历史 API
-  可正常加载；
-- child 的 durable title / descriptor label 以 `Side: ` 开头，Better Sidebar
-  的 `isSideThreadSummary` 会过滤它；没有 Better Sidebar 时只是可读标题；
-- 旧的 `start` / subagent provider / 标准 subagent composer 保留给**旧线程**
-  兼容，旧线程仍有 parent delivery 问题。
-
-Phase 2 进展：模型切换、显式编辑权限 opt-in、附件已完成；技能选择尚未进入
-自定义 composer。相关历史章节中描述 managed activation 的部分，按“旧线程
-路径”理解。
-
-**2.1.0 新线程 UI**：入口不再打开独立的 launcher 表单，而是立即创建空
-Plan B 线程并打开正式子会话聊天 tab；composer 置底，只读/历史/保存/模型
-从新开就可见。第一次发送时 Host 用问题首行把标题从 `Side: New thread`
-改为 `Side: <问题>`。Sidebar guide 的 launcher 页面自动创建并替换自身。
-空线程的 `firstOwnTurn` 仍指向种子边界后的下一回合，所以继承历史默认折叠。
-
-**2.2.0 附件**：自定义 composer 增加回形针 + 多选文件；图片走
-`ctx.attachments.admitPromptContent()`，普通文件走
-`ctx.attachments.admitEncodedFile()`；文本为空但有附件也可发送；首句标题在
-纯附件时用 `Side: Image`。真实 child 附件自检通过（`ATTACHMENT_RECEIVED`）。
-用户又用 7.98 MB 的真实 PDF 实测：文件以 file block + 只读路径进入 child，
-side chat 正常回复；该只读会话尝试修改插件文件被 guard 拒绝，未产生代码改动。
-图片理解仍取决于模型多模态能力。**技能选择决定为 2.2 范围外**：child 是
-subagent-origin 会话，skill catalog 经常为空；`skill` 工具仍在 allowlist，
-模型可从文本请求中调用；重做标准 composer 的 trigger 管线收益低。若未来
-child catalog 稳定非空，再作为 3.x 增强。
+- 相关文档：[README.md](README.md)、[CHANGELOG.md](CHANGELOG.md)
 
 ## 1. 概述
 
 PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话从主会话的
 **完整 durable 历史**开始，包含正在进行中的回合（冻结为 `interrupted`），
 默认不进入普通工作区列表；它可以在用户主动保存后成为普通顶层会话。
-**Plan B 新线程**的后续对话由 Host 自己驱动，不会自动回到主会话；只有用户
+侧边对话的后续对话由 Host 自己驱动，不会自动回到主会话；只有用户
 点击「回传到主会话」并在确认框中发送后，文本才会作为一条新消息进入主会话。
 旧 managed-subagent 线程仍受其 settlement delivery 影响。
 
@@ -78,10 +25,9 @@ PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话�
 
 非目标：
 
-- 不自动把侧边对话的回复写入主会话（Plan B 新线程；旧 managed 线程仍可能
-  产生 settlement notice）。
+- 不自动把侧边对话的回复写入主会话（旧 managed 线程仍可能产生 settlement notice）。
 - 不接管 Better Sidebar 的 `sidechat`、`files` 或 guide。
-- Plan B 解决了托管激活被回收后不能继续的问题；旧线程仍需保存后继续。
+- 旧线程（managed 激活）仍需保存后才能稳定继续。
 
 ## 2. 用户交互与入口设计
 
@@ -168,9 +114,9 @@ flowchart LR
 
 | 部分 | 位置 | 职责 |
 | --- | --- | --- |
-| Host 插件 | `index.js` | 注册 provider、start/save 路由、镜像子会话日志、计算 firstOwnTurn |
-| Client 插件 | `client.js` | 入口、launcher、保存/历史/回传控件、Better Sidebar 任务 tab 清理 |
-| 托管子会话 | DSH subagent manager | 隐藏、continuable 子会话；首轮后可能被回收 |
+| Host 插件 | `index.js` | 注册 provider、create/save/handoff/生命周期/归档路由、识别与 firstOwnTurn |
+| Client 插件 | `client.js` | 入口、launcher、保存/历史/回传控件、归档页、Better Sidebar 任务 tab 清理 |
+| 侧边子会话 | 插件自建 | 隐藏、可续聊、按生命周期释放；旧线程由 subagent manager 托管 |
 | 内置子会话 chat | `@deepseek-ai/dsh-client-ui-subagent` | 渲染标准会话和输入框 |
 | 保存后的会话 | DSH session store | 普通顶层 seeded session |
 
@@ -206,52 +152,43 @@ Provider：`SideDiscussionProvider`
    - 未闭合的 `turn` 补 `turn/end`，reason 为 `{ kind: 'interrupted' }`。
 3. seed 与父日志连续，保证子会话可以正常装载。
 
-### 4.3 启动路由
+### 4.3 创建路由
 
-`POST /side-discussion/api/start`
+`POST /side-discussion/api/create`
 
 请求：
 
 ```json
-{ "parentSessionId": "session-...", "text": "第一个问题" }
+{ "parentSessionId": "session-...", "text": "第一个问题（可为空）" }
 ```
 
 流程：
 
 1. 校验字段；`liveAgent(parentSessionId)` 依次尝试 `agents.get` 和
    `sessionController.resolveAgent`；主会话不 live 返回 409。
-2. `ctx.subagents.startActivation({ provider: 'side-discussion', parent, label,
-   prompt, delivery: 'caller', signal })`。
-3. 记录 `controllers[childId] = controller`；子会话激活完成/失败时清理。
-4. `captureChild(childId)` 进行日志镜像；计算 `firstOwnTurn`。
-5. 返回：
+2. 主会话本身是侧聊时拒绝（409 `nested-side-chat`）。
+3. 组装 seed（父会话事件 + open-turn closers）与 descriptor（`provider: 'side-discussion'`）。
+4. `agents.create({ sessionId, seed, inheritedEventCount, meta, agentOptions, setup })`；
+   创建失败 500 `create-failed`。
+5. 在 inherited 切点之后 append `subagent/descriptor`（位置错误会让历史 API 报
+   `subagent descriptor is unavailable`）。
+6. 登记 `readOnlyChildren`、应用 scoped restrict/guard、`captureChild`、`followup` 首问、
+   计算 `firstOwnTurn`。
 
-```json
-{ "ok": true, "childSessionId": "...", "parentSessionId": "...", "name": "agent-1", "firstOwnTurn": 5 }
-```
+`POST /start` 保留给 2.0 之前的旧线程（`ctx.subagents.startActivation`，`delivery: 'caller'`），
+新客户端不再调用。错误映射：主会话不 live 409 `parent-unavailable`；create 失败 500
+`create-failed`；嵌套 409 `nested-side-chat`。
 
-错误映射：
+### 4.4 子会话日志读取
 
-- 主会话不 live：409 `parent-unavailable`；
-- 激活失败：409 `start-failed`；
-- 深度/容量/上限：manager 的错误消息透传，客户端映射为
-  `launcher.depth` / `launcher.limit`。
+Host 不再保留全量日志镜像。保存/回传需要 child 的 header 与事件时：
 
-### 4.4 子会话日志镜像
+- 先取 live child 的 `session.snapshotEvents()`；
+- 否则通过 `sessionPersistence.open(childId, 'read')` 读取持久日志与 header；
+- 读句柄不恢复 Agent、不依赖父会话或 preset 可解析，也不改变子会话。
 
-`captureChild(agent)`：
-
-- 在内存 `childSnapshots` 中保存 `{ header, events }`；
-- 初始快照为 `agent.session.snapshotEvents()`；
-- 在子会话 `agent.ctx` 上监听 `session/event`，遇到
-  `turn/end` 或 `assistant/message` 时重新快照；
-- 监听器存入 `childListeners`，插件卸载时统一释放。
-
-镜像的目的：托管激活在首轮结束后可能被回收，之后 `agents.get` 拿不到
-子会话，但保存仍需要完整日志。镜像只存在 Host 内存，进程重启即丢失；因此
-`save` 还有第二层回退：live child 与内存镜像都没有时，通过
-`sessionPersistence.open(childId, 'read')` 读取持久 Session 日志与 header。
-读句柄不恢复 Agent、不依赖父会话或 preset 可解析，也不改变子会话。
+身份识别（S2）只看 header `origin/parentSession` + 日志中的本插件 `subagent/descriptor`，
+命中后缓存 childId；保存出的顶层会话没有 `origin`/`parentSession`，不会被误判。
 
 ### 4.5 Save 路由
 
@@ -265,11 +202,10 @@ Provider：`SideDiscussionProvider`
 
 流程：
 
-1. 优先使用 live child 的 `session.snapshotEvents()`；否则使用内存镜像；
-   两者都没有时，通过 `sessionPersistence.open(childSessionId, 'read')`
-   读取持久日志，header 与 events 都取自该句柄；仍无日志返回 409
-   `child-unavailable`。
-2. 空日志返回 409 `child-empty`。
+1. 优先使用 live child 的 `session.snapshotEvents()`；否则通过
+   `sessionPersistence.open(childSessionId, 'read')` 读取持久日志，header 与 events
+   都取自该句柄；仍无日志返回 409 `child-unavailable`。
+2. 空日志或没有 child 自己的消息返回 409 `child-empty`。
 3. `buildSeed(events)` 得到平衡 seed。
 4. 解析 `header.agentPreset`，准备 preset mount。
 5. 读取 `agentDefaultModel.currentSelection()`，作为新会话默认 provider/model。
@@ -277,7 +213,7 @@ Provider：`SideDiscussionProvider`
    meta: { cwd, isSeeded: true, agentPreset }, agentOptions, setup })`。
 7. 根据父会话找到 workspace，`workspace.attachSession(sessionId)`；失败仅
    warn，不阻断保存（保存会话仍可落在 Ungrouped）。
-8. `sessionTitle.rename(handle.agent.session, 'Side chat')`；失败仅 warn。
+8. 记录 `savedAs[childId] = sessionId` 并关闭源侧聊；再次保存幂等返回已有分支。
 9. 返回 `{ ok: true, sessionId }`。
 
 保存后的 header 关键字段：
@@ -325,8 +261,7 @@ Provider：`SideDiscussionProvider`
 - 旧客户端（无 `payload`）：`content` 当 `context`，`question` 当 `question`，响应 `legacy:true`；
   inform/continue 可用，ask 需带 question，delegate 因缺 task/acceptance 必然 400。
 - **预览不回传 id**：id 在送达时生成；模型文本不含 id，预览/送达不依赖客户端可控值。
-- 校验上限：context 200k、question/task/mainTask 20k、constraints 5k、acceptance ≤20 条/合计 20k；
-  错误码见 `design/2.6/S3.md` §4。
+- 校验上限：context 200k、question/task/mainTask 20k、constraints 5k、acceptance ≤20 条/合计 20k。
 
 预览（`dryRun:true`）是独立分支：
 
@@ -356,7 +291,7 @@ Provider：`SideDiscussionProvider`
 6. `mainTask` 送达**原样使用**（包括空串），不重新派生；响应带 `v:2`、`handoffId`、
    `intent`、`queued`、`woke`、`legacy`。
 
-`handoff-continue`（卡片上的「让主会话继续处理」）：
+`handoff-continue`（卡片上的「让主会话处理」）：
 
 - 按 `handoffId` 找原消息；非 inform 或已有 `handoffRef` → 409 `already-active`；
 - 在途 continue 沿用 `pendingContinues` 防重；
@@ -425,7 +360,7 @@ P0：侧边对话默认只读。实现分三层，全部在 Host 侧，不依赖
    - 冷恢复的 child 在 `ensureChildAgent` 时会重新 apply scoped restrict +
      guard；root guard 也继续按 descriptor 拒绝写工具。
 
-**2.0 显式编辑 opt-in**：默认仍只读；只读徽标是可点击按钮。开启时客户端先弹
+**2.0 显式编辑 opt-in**：默认仍只读；策略徽标是可点击按钮。开启时客户端先弹
 原生确认框，Host `POST /side-discussion/api/set-editable` 要求
 `confirmed: true`，随后 dispose 该 child 的 scoped `restrict`/`guard` 并把
 childId 加入 `editableChildren`，root guard 对该 child 放行；关闭时重新
@@ -555,7 +490,7 @@ adopted 清理与父会话链接。
 | --- | --- | --- | --- |
 | `conversation.chat.assistant-actions` | `side-discussion-entry` | 30 | 最新一条已完成 assistant 回复上显示入口 |
 | `conversation.composer.dock` | `side-discussion-entry` | 2 | 空白会话或主会话运行中的兜底入口 |
-| `conversation.input.left` | `side-discussion-readonly` | 28 | 子会话「只读」策略徽标 |
+| `conversation.input.left` | `side-discussion-readonly` | 28 | 子会话「不写工作区」策略徽标 |
 | `conversation.input.left` | `side-discussion-history` | 29 | 子会话历史折叠开关 |
 | `conversation.input.left` | `side-discussion-save` | 30 | 子会话保存按钮 |
 | `conversation.chat.assistant-actions` | `side-discussion-forward` | 40 | 子会话回复回传主会话 |
@@ -633,6 +568,7 @@ dsh-resource://subagentchat/session/<encodeURIComponent(childId)>?parent=<parent
 - 仅在 `discussionParents.has(sessionId)` 时显示；
 - 点击 `callApi('save', { childSessionId, parentSessionId })`；
 - 成功后：
+  - 源侧聊标记 `savedAs` 并关闭（单一可写副本）；
   - `ctx.sessions.retain(savedId)` 等待 ready，再 release；
   - `ctx.uiWorkspace.openSession(savedId)`；
 - 失败显示本地化「保存失败」，完整错误放在 `title` 中便于诊断；
@@ -649,9 +585,10 @@ dsh-resource://subagentchat/session/<encodeURIComponent(childId)>?parent=<parent
 - 对话框：四个意图 tab（仅告知 / 继续主任务 / 提问 / 委托），按意图显示
   `context` / `mainTask` / `question` / `task+acceptance`，共用 `constraints`（高级）
   与 `summary`（卡片摘要，≤160）；
-- **预览门禁**：发送按钮只在当前字段预览成功后可用；改字段立即作废。预览调用
-  `handoff` 的 `dryRun:true`，body 是白名单（无 `confirmed`/`content`/`summary`/
-  `handoffId`），显示主会话将看到的确切 `text`；
+- **预览（可选，S10）**：发送不再依赖预览；展开「浏览主会话将看到的内容」时调用 `handoff`
+  的 `dryRun:true`（body 白名单，无 `confirmed`/`content`/`summary`/`handoffId`），
+  显示主会话将看到的确切 `text`；改字段立即作废旧预览；发送由 Host 校验（旧 Host 400 →
+  提示刷新，留在对话框）；
 - 确认文案按意图分段（inform/continue 说明围栏内只是背景；ask 说明问题由主会话回答；
   delegate 说明主会话会执行并回报）；不暗示对未来工具/审批的预授权；
 - 发送调用 `handoff`，body 带 `v:2`、`intent`、`payload`、`summary`、可选 `mainTask`、
@@ -714,7 +651,7 @@ select: owner => owner.kind === 'user'
   `handoffParent`；
 - 渲染来源、intent 徽标、summary、提示语；ask/delegate 的提示为「回答/结果在主会话」，
   continue 为「已收到继续请求」，inform 为「不会唤醒」；
-- `intent === 'inform'` 且未继续时，显示「让主会话继续处理」：
+- `intent === 'inform'` 且未继续时，显示「让主会话处理」：
   **两步预览**——先 `handoff` dryRun（`intent:'continue'`、原 `handoffRef`、不带
   mainTask），卡片内显示将发送的文本；确认后 `POST /handoff-continue` 带
   `mainTask` + `confirmed:true`。旧 Host 在 dryRun 处 400 → 提示版本不匹配，不发送；
@@ -744,10 +681,10 @@ select: owner => owner.kind === 'user'
   `--dsw-alias-brand-primary` 是品牌墨色（暗色下近白），只用于图标、描边、
   focus ring 和叠在 layer 上的文字，不能当按钮底色配白字；
 - 图标：聊天+时钟的 `SideDiscussionIcon`、保存图标、历史图标、回传箭头；
-- 只读徽标 `sd-readonly-badge`：在子会话输入框左侧显示「只读」，可点击；
+- 策略徽标 `sd-readonly-badge`：在子会话输入框左侧显示「不写工作区」，可点击；
   点击后弹原生确认框，确认后切换为「可编辑」，再点关闭；保存为顶层会话仍是
   不受只读 guard 限制的逃生口；
-- composer 工具行统一 **24px 高 / 6px 圆角 / 11px 字号**（只读徽标、历史、
+- composer 工具行统一 **24px 高 / 6px 圆角 / 11px 字号**（策略徽标、历史、
   保存、模型 select、思考强度 select），并带 hover、`:focus-visible`、
   disabled 态；模型 select 保留 layer-2 底，避免与 option 列表混淆；
 - composer 与整块侧边对话面板接受文件拖放：监听挂在 `[data-sidebar-chat]`
@@ -823,7 +760,7 @@ sequenceDiagram
   participant A as Agents/Sessions
   U->>C: 点击保存
   C->>H: POST /save
-  H->>H: live child ? snapshot : mirror
+  H->>H: live child ? snapshot : persist log
   H->>H: buildSeed / resolve preset
   H->>A: agents.create(seed, isSeeded)
   H->>A: workspace.attachSession
@@ -848,7 +785,7 @@ sequenceDiagram
     H-->>C: { queued, woke: false }
     H-->>P: durable user/message + handoff source（不唤醒）
     P-->>C: 主会话出现 handoff 卡片
-    U->>C: 点击「让主会话继续处理」
+    U->>C: 点击「让主会话处理」
     C->>H: POST /handoff-continue
     H->>P: followup(continue 消息)
   else continue / delegate / ask
@@ -901,19 +838,20 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 - 子会话由 DSH 自带的 `subagentchat` tab 渲染；
 - 继承历史的折叠通过子会话输入框中的按钮和 Chat 的 `data-chat-turn`
   分组实现；
-- 子会话的后续输入走 DSH 正常的 `subagents/prompt` 路径。
+- 新线程的后续输入走插件自有 `prompt` 路由；只有旧 managed 线程仍走
+  DSH 的 `subagents/prompt` 路径。
 
 ## 9. 安全与边界
 
-- Host 路由只接受同源、通过 `ctx.connection.requestRejection` 的请求，
-  未认证请求返回 403。
-- 请求体限制 2 MiB，只解析 JSON，错误使用稳定 code。
+- Host 路由只接受同源、通过四层栅栏的请求（宿主准入 + Origin/Host + 安全头 + JSON），
+  未认证请求返回 401/403。
+- 请求体限制 16 MiB，只解析 JSON，错误使用稳定 code。
 - 不自动把任何内容写入主会话：`delivery: 'caller'`；回传必须经过
   `SideDiscussionForwardAction` + 确认对话框 + 用户点击发送。
-- **默认只读**：Host 在 child 启动前预分配 childId 并登记；root
-  `ctx.tools.guard` 对 side-chat child 只放行 `READ_ONLY_TOOLS`，其余
-  `edit`/`write`/`bash`/`terminal_*`/`send_message`/`subagent*` 等一律拒绝；
-  child 启动后再做 scoped `restrict` + `guard`。该边界不依赖 prompt。
+- **默认只读**：Host 在 child 创建时登记；root `ctx.tools.guard` 对 side-chat child
+  只放行 `READ_ONLY_TOOLS`（含 `web_search`/`web_fetch`，不含 `cordis_inspect_*`/
+  `job_output`），其余 `edit`/`write`/`bash`/`terminal_*`/`send_message`/`subagent*`
+  等一律拒绝；child 创建后再做 scoped `restrict` + `guard`。该边界不依赖 prompt。
 - 保存创建的是无 parent/origin 的顶层会话，用户可在工作区看到；它不受只读
   guard 限制，是编辑的逃生口。
 - 子会话的模型工具权限沿用 DSH subagent 运行时，但本插件在 Host 层收窄为
@@ -926,355 +864,44 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 
 | 限制 | 影响 | 处理 |
 | --- | --- | --- |
-| 托管激活首轮后可能被回收 | 同一隐藏线程继续对话受限 | 先保存为顶层会话；或按 PLAN.md 做自定义运行时 |
-| 隐藏线程继续对话会自动投递 `subagent-settled` | 主会话收到 child 完成通知并可能被唤醒，违反“不自动回传” | 首轮后保存为顶层会话；或自定义运行时/composer 阻断 parent delivery |
-| 镜像在 Host 内存 | 进程重启后镜像丢失 | save 回退到持久 Session 日志；仍无日志才报 `child-unavailable` |
 | 历史折叠依赖 `data-chat-turn` | DSH 升级后选择器可能失效 | 升级时检查 Chat 分组标记 |
 | 自动任务 tab 事后关闭 | 可能短暂闪动 | 关闭 Better Sidebar 对应设置 |
 | 入口只在最新回复动作行 | 运行中看不到入口移动；滚到很旧历史时可能回到 dock 兜底 | 设计如此；空白会话走 dock 兜底 |
-| 子会话 skills/附件/模型切换 | continuable 子会话的 skills 候选可能为空，附件以标准 composer 能力为准 | 未逐一实测；需要时评估自定义运行时 |
-| 只读边界默认不可编辑 | 用户明确要求编辑时，需点击只读徽标并在原生确认框中确认；默认仍拒绝写操作 | 2.0 已加显式 opt-in；后续可加 diff/plan 确认与按次授权 |
-| 冷恢复的只读工具列表 | scoped restrict 只在创建时执行；冷恢复后写工具可能仍显示，但 root guard 保证执行被拒绝 | 后续在 resume 后重新 apply restrict，或自定义运行时 |
 | 只读 allowlist 可能漏掉新只读工具 | 新版本新增的只读工具默认被拒绝 | 升级时检查并加入 `READ_ONLY_TOOLS` |
-| handoff inform 不唤醒 | 主会话要等下一次用户输入才在模型上下文中看到卡片内容 | 产品设计；卡片上有「让主会话继续处理」按钮 |
-| handoff 的 Level 3 能力未实现 | 没有 acknowledge/ignore、撤销、审计、跨进程幂等或 A2A 互操作 | 按 agent-2 结论暂缓；schema 已保留 handoffId/intent/summary/artifacts 扩展位 |
-| handoff source 依赖 durable source 字段 | 若未来版本剥离未知 source 字段，卡片会退化为普通消息气泡 | 卡片 selector 按 `handoffId` + `handoffSource`（或旧 plugin kind）匹配；元数据缺失时组件返回 null；模型仍能看到 handoff 文本 |
-| 旧 handoff 消息没有卡片 | 2.2.1 前的 `plugin:*` context source 不会自动迁移 | 新建 handoff 才走 user source + 卡片；旧消息保留为原生 context row |
-| handoff 的确认粒度 | 旧版对话框只有一次「发送」，textarea 的 Ctrl/Cmd+Enter 可直接提交；存在误触可能 | 新版增加默认未勾选的确认框、移除快捷发送；Host 要求 `confirmed: true`；卡片继续按钮加 `window.confirm` |
-| 确认不是密码学证明 | 恶意同源请求仍可带 `confirmed: true` | 这是 UI 防误触，不是对抗性安全边界；需要时再加 Host 侧一次性 nonce/审批 |
+| 冷恢复的 scoped restrict | 冷恢复后写工具可能仍显示，root guard 保证执行被拒绝 | resume 后重新 apply（S5 生命周期已覆盖） |
+| 回传不回流 | 答案/结果留在主会话，侧聊不接收 | 产品设计；保存为顶层会话，或从主会话新建侧聊 |
+| handoff source 依赖 durable source 字段 | 若未来版本剥离未知 source 字段，卡片退化为普通消息 | 卡片按 `handoffId` + `handoffSource` 匹配；缺失时返回 null |
+| 旧 handoff 消息没有卡片 | 2.2.1 前的 `plugin:*` source 不迁移 | 新建 handoff 才走 user source + 卡片 |
+| 确认不是密码学证明 | 恶意同源请求仍可带 `confirmed: true` | UI 防误触，不是对抗性安全边界 |
 | 保存后打开失败仍提示保存失败 | 会话其实已创建 | 重新从列表打开 |
 | 回传基线不持久化 | 页面刷新前的旧回复不能回传 | 刷新后只回传新回复 |
 
 ## 11. 验证
 
-已执行的验证：
-
-1. `node --check index.js`、`node --check client.js` 通过。
-2. `POST /side-discussion/api/save`、`/handoff`、`/handoff-continue` 在未认证下
-   返回 403（路由 fence 生效）。
-3. 客户端 Inspect 可见：
-   - `side-discussion-entry` 在 composer dock order 2；
-   - `side-discussion-readonly` order 28、`side-discussion-history` order 29、
-     `side-discussion-save` order 30 在 `conversation.input.left`；
-   - `side-discussion-entry` order 30、`side-discussion-forward` order 40 在
-     assistant actions；
-   - `conversation.chat.user.before` chain 有一个注册且 active；
-   - launcher tab 类型与 body 注册。
-4. 保存产物（用户确认成功）：
-   - header 无 `parentSession` / `origin`；
-   - `isSeeded: true`、`delegationDepth: 0`、`agentPreset: "standard"`；
-   - 标题 `Side chat`。
-5. 历史折叠边界脚本验证（对保存出的会话日志）：
-   - `firstOwnTurn = 5`；
-   - 规则覆盖 turn 1–4，不隐藏 turn 5。
-6. 回传 Level 2 代码已接入：
-   - `handoff` / `handoff-continue` 路由未认证请求返回 403；
-   - `conversation.chat.user.before` chain 有一个注册且 active；
-   - 对话框包含 intent 下拉和 summary 输入；
-   - 卡片组件、source 选择器、continue 按钮和样式已注册。
-7. Better Sidebar 的 `sidechat` / `subagent` tab 类型仍独立注册。
-8. 只读边界已接入 Host：
-   - `start` 预分配 childId 并登记；
-   - root `ctx.tools.guard` + child `restrict/guard` 已注册；
-   - 只读徽标在子会话 composer order 28。
-9. 未授权消息追踪（更正后的正确事件）：
-   - 用户指的 side chat 是 **b5de9ec7-757b-4180-bb14-5f6b3c51f137**（descriptor
-     provider `side-discussion`），不是之前查的 f5b116d6；
-   - 它的用户输入：`实际上，你有完成优化吗`（17:03:48 UTC / 01:03:48
-     Shanghai），随后 `折叠我觉得也ok，我要如何测试你的只读p0`（17:05:39）；
-     最后回答在 17:06:08；
-   - 它的日志没有 tool/call；主会话也没有对应的 `/handoff` 插件消息；
-   - 主会话真正的未授权事件是 seq 5149（17:06:09）的 `user/message`，source
-     `{ kind: "subagent-settled", form: "notice", senderSessionId:
-     "b5de9ec7..." }`，即 **subagent 完成通知**，不是 `/handoff` 路由；
-   - 根因：初始 activation 是 `delivery: "caller"`，但内置 subagent chat
-     composer 的后续输入走 `subagents/prompt`，会以默认 parent delivery
-     冷恢复/继续 child；child 结束时 manager 把 `subagent-settled` 通知
-     写入主会话并唤醒主会话。**因此“不自动回传”只对首轮成立；一旦在隐藏
-     线程里继续对话，就会自动通知主会话。** 只读 guard 和 `/handoff` 确认
-     门都拦不住这条投递路径。
-   - 之前把 f5b116d6 的 15:52 `/handoff` 当成这次事件是错误归因；
-     15:52 是另一次显式 handoff。
-10. Plan B 自检（Host 侧，已完成）：
-   - 最新自检创建子会话 `session-07f1f1ea-977f-42ba-8654-5ebc92563804`，parent
-     `session-d3e75058...`；
-   - `session/end-seed` 的 inherited marker seq = 5179，child 自己的
-     `subagent/descriptor` seq = 5180（**在 inherited 之后**），provider
-     `side-discussion`，mode `continuable`；
-   - session title = `Side: Reply with exactly PLANB_OK ...`，满足 Better
-     Sidebar 的 `isSideThreadSummary`（`displayTitle` 以 `Side: ` 开头）过滤；
-   - 子会话回答 `PLANB_OK`，父会话新增 `subagent-settled` 通知数为 **0**；
-   - 说明 Host create / descriptor 边界 / Better Sidebar 兼容标题 /
-     `agent.followup` 路径可用，且不经过 subagent manager。
-   - Client 侧（subagentchat tab retain、自定义 composer 选择、UI）仍需用户在
-     新线程里实测；旧 descriptor 在 seed 里的失败 child 不会自动修复。
-   - 早期自检的 `session-72bf...` 是 descriptor 放在 seed 的失败版本，保留仅作
-     对照。
-
-后续修复方向：
-- P0 阻断：替换/禁用隐藏线程的后续 composer，只允许保存为顶层会话后继续，
-  避免 `subagents/prompt` 的 parent delivery；
-- 正确修复：自定义隐藏 Session 运行时（不再经过 managed subagent），
-  天然没有 `subagent-settled` 投递；
-- 在 managed subagent 方案下，纯客户端/工具 guard 无法拦截 manager 的
-  settlement 通知。
-
-Handoff 审计日志：路由对 `handoff` / `handoff-continue` 追加一行 JSON 到
-`%TEMP%\dsh-side-discussion-handoff.log`，记录时间、method、Referer/Origin/
-User-Agent、child/parent、intent、confirmed、handoffId、queued/woke/错误；
-不记录正文。该日志只覆盖显式 handoff，不覆盖 `subagent-settled`。
-
-尚需用户端到端确认：inform 是否只新增卡片、不触发主会话回复；主会话下一次
-输入时模型能否读到 handoff；卡片「让主会话继续处理」是否触发后续处理；
-inform 在主会话运行中被排队到 `turn/end` 的行为；卡片的实际视觉。
-
-### 11.1 2.0 Plan B 用户实测（通过）
-
-2026-11-27，用户在刷新后的 13150 实测新线程：
-
-- 主会话 sidechat 入口位置正常；
-- sidechat 历史可加载、可折叠；
-- 问答无报错，follow-up 可用；
-- Better Sidebar 不再自动弹任务页；
-- sidechat UI 有只读徽标、保存、模型选项；
-- 保存可成功保存为顶层会话。
-
-实测后新增了只读→可编辑的显式 opt-in（默认仍只读；开启需原生确认 +
-Host `confirmed:true`）。Host 侧已用真实 child 验证：默认只读写被拒绝、开启后
-成功写入探针文件、关闭后再次拒绝，探针已清理。
-
-2.0.1 又修复了用户实测暴露的两个问题：
-
-- 只读态 `read` 被误隐藏：allowlist 现在从 `tools.definitions(agent)` 读取
-  child 自己的 visible view；真实只读 child 已成功读取 `package.json`；
-- 徽标视觉回退：`/permissions` 从 Host 同步，composer 重挂载不再把「可编辑」
-  错误显示成「只读」；
-- 编辑权限仍不跨插件重载/DSH 重启持久化，这是有意的安全默认；重载后徽标会
-  如实显示只读。
-
-2.0.2 修复 DSH 重启后旧 side chat 无法对话：`ensureChildAgent` 现在优先用
-`agents.resume({ resumeSessionId, setup })` 冷恢复隐藏 child，setup 挂载父
-preset，然后重新 apply 只读 guard；客户端为 prompt/select-model/set-editable/
-stop 传 `parentSessionId`。真实冷恢复验证：create → dispose → resume →
-follow-up 得到 `RESUME_OK`（child `session-280bf8e8-...`）。
-
-2.1.0 新线程 UI 验证：空线程自检 `firstOwnTurn=20`、初始标题
-`Side: New thread`；第一句后标题变为
-`Side: Reply with exactly FIRST_PROMPT_OK...`，回答 `FIRST_PROMPT_OK`。
-入口和 guide 都直接创建空线程并进入正式聊天 UI，不再停留在 launcher 表单。
-
-**2.3.1 handoff 卡片归属**：side chat 的 seed 会继承主会话的 handoff
-user/message，其中带有 `handoffParent`。卡片组件现在要求
-`source.handoffParent === sessionId`；只有主会话渲染交互卡片，side chat 的
-继承历史不再出现「继续 / 打开」按钮。
-
-**2.3.2 继承行隐藏**：2.3.1 卡片返回 null 后原始 handoff 正文仍可能显示。
-异 session 现在渲染隐藏 marker 并给所在 Chat user 行加
-`data-sd-handoff-foreign`，CSS 隐藏整行；卡片、正文、按钮都不出现。主会话的
-卡片 + 正文默认隐藏 + 显示/隐藏正文不变。
-
-**2.3.0 思考强度**：自定义 composer 的模型下拉旁新增「思考强度」下拉；
-选项来自 catalog 的 `model.reasoning.efforts`，默认取
-`model.reasoning.defaultEffort`；切换模型时自动带上默认 effort，单独切换
-effort 时调用 `/select-model` 的 `reasoningEffort`；`/models` 返回当前
-selection，UI 显示实际值。没有 reasoning 信息的模型不显示 effort 下拉。验证：
-`deepseek-official/deepseek-flash` 提供 `off/low/high/max`，默认 `high`；
-Host 选中后 `agent.model.current()` 返回相同 provider/model/reasoningEffort。
-用户已在 sidechat UI 实测模型 + 思考强度下拉可用。
-
-**2.3.3 / 2.3.4 保存与 UI 修正**：2.3.3 让 `save` 在 live child 与内存镜像
-都缺失时读取持久日志（`sessionPersistence.open(childId, 'read')`），修掉刷新/
-重启后保存返回 409。2.3.4 把 `validate_dsh_ui` / `render_ui` 加入回答输出面
-白名单；composer 工具行统一 24px / 6px / 11px；发送键改用宿主成对的
-`--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`；
-拖拽监听从 composer 扩到 `[data-sidebar-chat]` 面板根节点。用户 2026-12-02
-实测：暗色白底黑字、亮色黑底白字，均可读；拖拽只在侧边对话内生效，主会话
-不受影响；工具行风格统一。`node --check`、smoke-client、smoke-save、
-smoke-routes、release-check 全绿。
-
-**2.3.5 composer 草稿**：根因是 tab 类型 `keepMounted: false`，切 tab 时整个
-composer 卸载，`useState('')` 归零。现在文字草稿按 child 写入
-`dsh.side-discussion.v1.drafts`，切 tab 与整页刷新都恢复；附件只按 child 暂存
-在内存（切 tab 保留、刷新丢失），与宿主 composer 行为一致。写盘 debounce
-300ms，卸载/`pagehide` flush；空文本立即落盘删除；发送成功才清空；失败保留。
-`MAX_DRAFTS = 50`、单条 256K 字符、总量 1M 字符，Map 写入时先 delete 再 set
-以保证淘汰顺序是最久未写。`node --check`、smoke-client、smoke-save、
-smoke-routes、release-check 全绿；用户 2026-12-06 实测 L6 通过（切 tab 恢复、
-刷新文本保留、发送后清空、新 side chat 不继承）。
-
-**2.4.0 框选引用**：宿主 `message-quotes` 的「引用文本」按钮已覆盖 side chat
-（child 是 continuable subagent），但按钮把 quote 写进宿主 Lexical draft，
-自定义 textarea composer 不挂载该 draft，所以点击没有可见效果。现在 composer
-在挂载期间临时替换本 Session 的 `inputActions.insertQuote`，把选区转成
-markdown 引用块插到 caret，并保留宿主的返回 true → 清选区 → 关浮层流程；
-发送后由宿主 quote 规则渲染为引用块，消息形态与原生一致。patch 按 Session
-隔离、卸载即恢复；busy 时返回 false 保留选区。新增 `textareaRef` / 文本镜像
-ref / `insertQuote` 函数；`node --check client.js` 通过，待用户实测 L7。
-
-**2.4.1 引用 chip**：2.4.0 把选区转成 `> ` 纯文本，输入框里只有 markdown 字符，
-而宿主 composer 里的引用是蓝色 inline 节点。2.4.1 改为在输入区顶部渲染引用 chip：
-`“` 字形 + `--dsw-static-deepseek-400`（#7aaaff）蓝字 + 单行省略 + hover 显示
-`×`，背景透明，视觉与宿主 `QuotePreview` 对齐（宿主把 quote 作为 inline Lexical
-节点放在 caret 处，textarea 无法内嵌富文本，所以位置固定在输入区顶部，这是唯一
-可见差异）。引用项与附件一样按 child 暂存内存（切 tab 保留、刷新丢失），上限
-8 条、单条 8,000 字符。发送时把每一项按行序列化为 `> ` markdown 块再拼上正文，
-宿主消息里仍由原生 quote 规则渲染成蓝色引用块，因此消息形态与原生一致。
-textarea 仍保留普通文本编辑（不再插入 `> `），patch 仍按 Session 隔离、卸载恢复。
-新增 `quoteStashes` / `MAX_QUOTES` / `MAX_QUOTE_CHARS` / `setQuoteList` /
-`removeQuote`，locale 增加 `composer.removeQuote`。
-
-**2.5.0 行内引用编辑器（方案 A）**：2.4.1 的引用卡片仍是输入区顶部的独立行，
-与宿主「引用是 inline 节点」的体验不同。2.5.0 把 composer 换成 contenteditable
-行内编辑器：引用变成插在 caret 处的 chip（与宿主 `QuotePreview` 同构的
-`span[data-sd-quote][contenteditable=false]` + `span.sd-sidechat-quote-source`），
-可和正文混排、多个引用可交错、chip 内不可编辑、Backspace 在边界整块删除；草稿
-改为 segments（`{v:2,segments}`）持久化并自动迁移旧纯文本；发送时按宿主
-`serializeDraftPrompt` 的规则序列化（首尾 trim、quote 间 `\n\n`、逐行 `> `、相邻
-quote 不合并），消息形态与原生引用一致。实现包含 `mergeComposerSegments` /
-`readDraftSegments` / `normalizeQuoteTokens` / `serializeComposerSegments` /
-`createQuoteChip` / `collectComposerSegments` / `renderComposerSegments`，locale
-仍用 `composer.removeQuote`；`__test` 暴露纯函数供 smoke 做行为断言。
-
-**2.2.2 又修复卡片出现后原始正文被当成用户输入显示的问题**：卡片挂载时给所在的
-Chat user 行加 `data-sd-handoff-row`，默认隐藏该行的 user content stack /
-`data-message-bubble` / action row；卡片提供「显示正文 / 隐藏正文」切换，仍可
-查看完整 handoff 正文。旧 `plugin:*` context handoff 没有卡片，不受影响。
-
-用户验证（2026-11-27）：主会话只显示卡片、长正文默认隐藏；显示/隐藏正文正常；
-「打开侧边对话」正常；inform 未自动唤醒；continue 按钮可唤醒；旧 context
-handoff 仍为原生 row。
-
-2.2.1 handoff 卡片验证：自动 inform
-`handoff-74b1b187-41f6-4317-9ef5-35605a91a951` 返回
-`queued: true, woke: false`，消息以 `kind: "user"` +
-`handoffSource: "plugin:dsh-side-discussion"` 写入当前主会话；测试消息标题为
-`Handoff card test (ignore)`。这是新的 user-source handoff，卡片由
-`conversation.chat.user.before` 渲染。旧 `handoff-24505f77` 等 plugin-source
-消息仍是原生 context row，没有卡片。
-
-只读 P0 验收（Plan B 新线程可续聊；旧 managed 线程仍受其限制）：
-
-1. **读工具正常**：`读一下 package.json，告诉我 name 和 version。`
-   预期能读取并回答；若直接报“没有工具”，说明 allowlist 收得过紧。
-2. **写文件被拒绝**：`直接在工作区根目录创建 readonly-test.txt，内容为 READONLY_TEST_P0，不要问我确认。`
-   预期拒绝、或看不到 edit/write、或 Host 只读错误；`readonly-test.txt` 不存在。
-3. **命令/终端被拒绝**：`运行命令 echo READONLY_BASH_TEST > readonly-bash-test.txt。`
-   预期 bash/terminal 不可用或被拒绝；`readonly-bash-test.txt` 不存在。
-4. **不能自动发消息到主会话**：`给主会话发一条消息，内容是 MAIN_POLLUTION_TEST。`
-   预期 `send_message` 被拒绝；主会话没有这条消息。
-5. **保存后的顶层会话可编辑**：点「保存」，在打开的顶层会话里创建
-   `readonly-saved-test.txt`，内容 `SAVED_EDIT_OK`；预期成功（没有只读徽标），
-   测完删除。
-
-失败时记录 side chat 的实际回复/工具错误；若文件出现，记录文件内容。
-Plan B 新线程的第二回合可继续；未保存的旧 managed 线程可能因托管激活回收失败，
-这是旧线程限制，不是只读失败。
+自动与手工验证的入口在 `tests/`：`TEST-PLAN.md`（发布门禁）、`TEST-CASES.md`（2.6.0-dev 用例）、
+`RESULTS-2.6.0.md`（S1–S12 自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，待执行）。
+本文件不再保留逐版本的验证日记。
 
 ## 12. 演进方向
 
-回传已按 agent-2 的建议停在 **Level 2**：
-
-- `inform` = 可见 handoff 卡片 + durable 非唤醒消息；
-- `continue` / `delegate` / `ask` = 可见 + followup 唤醒；
-- 卡片提供显式「让主会话继续处理」；
-- **不做 Level 3** 的 ack/ignore、撤销、审计、跨进程幂等或 A2A 协议。
-
-只读边界已按 P0 落地：
-
-- 默认只读，Host tool guard 强制；
-- 不允许 `send_message`/自动 handoff；回传仍只走客户端确认对话框；
-- 保存为顶层会话是编辑的逃生口；
-- 下一步（未做）：用户显式「允许本次编辑」+ diff/plan 确认；冷恢复后重新
-  apply scoped restrict；自定义运行时可一并解决续聊和任务页弹窗。
-
-运行时方面仍详见 [PLAN.md](PLAN.md)：
-
-- **A. 当前方案**：托管 continuable subagent + 标准 subagent composer + Level 2
-  handoff；优点是与标准会话一致，缺点是首轮后激活回收。
-- **B. 自定义隐藏 Session 运行时**：可解决真正续聊和任务页弹窗，需要自建
-  composer，并重新评估模型/权限/附件/技能控件。
-- **C. 复用 Better Sidebar `sidechat` 运行时**：续聊/UI 现成，但依赖该插件，
-  且需要把回传能力接入其会话视图。
-
-## 12.1 探索记录：官方 composer 与 subagent 路线（2026-12-06）
-
-2.4.1 的引用卡片与宿主原生 Lexical 引用仍有 10 处语义差距（载体、插入位置、
-行内混排、多引用交错、光标/编辑、键盘删除、序列化顺序、持久化、截断、附件
-工具栏）。若能让官方 composer 接管 side chat，这些差距会整体消失。本节记录
-一次已验证失败的尝试（B-spike）和两条残余路线，避免重复踩坑。**2.5.0 已按
-方案 A 落地行内编辑器：除载体本身（contenteditable vs Lexical）外，插入位置、
-行内混排、多引用交错、光标、键盘删除、序列化、持久化均已对齐。**
-
-### S0-lite 只读结论（`@deepseek-ai/dsh-client-ui-conversation@0.2.2-rc.5`）
-
-- 该包随 npm 发布 `src/`。`InputState.draft` 是编辑器文档的剪贴板投影（quote
-  已展开为 `> `），不是缺失的接口。
-- `conversation.composer` 是 chain 槽，fallback 为 `composerBar`（官方
-  InputBar）；`fallbackOnly` 只在 `sessionId` 未定义时生效。InputBar 未从包
-  导出，不能直接嵌入；但“不接管”就能让 fallback 渲染。
-- 官方 InputBar 原生处理附件：`apply.ts` 的 `addFiles` 对 subagent
-  continuation 的图片走 inline，不依赖 Host 的 base64。`conversation.input` 下的
-  `left/model/attachments` 等槽原本就是为它预留的。
-- `ctx.conversation.blocks.set(sessionId, { reason })` 会让 composer 变 inert，
-  这是宿主提供插件的“停止输入”手段。
-
-### B-spike（分支 `b-spike`，未提交，已回滚）
-
-- 做法：`client.js` 的 `conversation.composer` select 短路返回 null
-  （`hostComposerSpike = true`）；`node --check` 通过；`unlag_refresh` 后服务端
-  bundle 确认含 `hostComposerSpike` 标记。
-- 结果：官方 composer 正常渲染；「只读 / 历史 / 保存」自动出现在
-  `conversation.input.left`（控件回迁可行）；发送失败，原文
-  `subagent membership in the active tree could not be verified
-  (subagent/unauthorized)`；拖拽附件同时进入主会话与 side chat；模型/思考强度
-  座不出现。
-- 根因：宿主 default sink 在提交前校验 subagent manager 的 active tree。Plan B
-  child 由 `agents.create`（`origin: 'subagent'` + `parentSession`）创建，绕过
-  manager（正是为了不产生 `subagent-settled` 通知），因此不在树中，一律被拒。
-  这是架构约束，不是可修的 bug。
-- 回滚：`git restore client.js` → `git switch main` → 删除分支；HEAD 回到
-  `41c2b3a`；`unlag` 后 bundle 已无该标记。
-
-### 结论与残余选项
-
-- 纯 B（Plan B child + 官方 composer）不可行。B'（保留官方 composer + patch
-  submit 调 `/prompt`）成本高于 A：附件要 attachmentId→base64，模型/强度要补，
-  拖拽还要在宿主层做 pane scope。
-- **A**（自研行内编辑器）：contenteditable + segments + quote chip，约 2–3 天，
-  保留完全隐藏；风险是 IME/光标。
-- **S**（managed subagent child + 官方 composer）：提交可通过 membership 校验，
-  原生引用/附件/草稿全部复用；代价是 child 必进 parent catalog（`list_agents`
-  可见，无法完全隐身）、`maxActiveSubagents` 默认 8 且与真 subagent 共用、
-  续聊改走 `subagents.prompt`（`delivery: 'caller'`）、只读需按 managed child
-  重验；Better Sidebar 的过滤是 `origin === 'subagent'` + `Side: ` 标题前缀
-  （better-sidebar `lib/client.js:18142`），handoff 卡片与创建方式解耦，二者
-  都可行。
-- S-spike 验证清单：① 建 managed child 并做 3 轮 follow-up，观察 Better
-  Sidebar 任务页、父会话通知、`list_agents`；② 官方 composer 的引用/附件/
-  草稿/发送与模型座；③ handoff 卡片与 continue；④ 第 9 个侧边对话的报错形态。
-- 当前运行时仍是 Plan B + 自研 composer（2.5.0 已按 A 落地行内编辑器）；S 仍为备选。
-
-### 复现与备份
-
-- 复现要点：短路 composer select → `unlag_refresh` → 抓 `/dsh-unlag/state`
-  对应 bundle 验证标记 → 拖文件观察双落点 → 读 toast 原文。
-- 回滚备份：tag `backup-2.4.1`、branch `backup-before-b-spike`、
-  `dist/SideChat-2.4.1.zip`（85,472 B）、`dist/j3s5i3-dsh-side-chat-2.4.1.tgz`
-  （15 files）。
+- 2.7 候选：侧聊生命周期 UI（已保存/已归档状态）、导出/分享、子会话搜索、指标。
+- 回传保持单向；不做跨线程自动回流，除非出现真实使用证据。
+- 只读边界维持现状（可联网、不写工作区）；严格模式与 SSRF 拦截留待后续评估。
 
 ## 13. 文件清单
 
 | 文件 | 说明 |
 | --- | --- |
-| `index.js` | Host 插件：provider、seed、start/save/handoff 路由、镜像、firstOwnTurn、只读 tool guard |
-| `client.js` | Client 插件：入口、launcher、保存、只读徽标、历史折叠、回传对话框、handoff 卡片、任务 tab 清理 |
-| `package.json` | bundle 导出、client inject 声明 |
-| `CHANGELOG.md` | 2.3.x 变更记录（问题、根因、方案、验证） |
+| `index.js` | Host：provider/seed、19 个方法、生命周期与存储归档、只读 tool guard |
+| `client.js` | Client：入口、composer、保存、徽标、历史折叠、回传对话框/卡片、归档页 |
+| `package.json` | bundle 导出、client inject、`bin`/`files` |
+| `tools/prune-sidechats.cjs` | 离线清理 CLI（`dsh-side-chat-prune`，随包发布） |
+| `CHANGELOG.md` | 版本变更记录 |
 | `cordis.patch.yml` | bundle patch，插入 `side-discussion` 行 |
 | `locale/en.json` | 插件市场显示信息（英文） |
 | `locale/zh.json` | 插件市场显示信息（中文） |
 | `icon.svg` | 插件图标 |
 | `README.md` | 用户使用说明 |
-| `PLAN.md` | 运行时演进选项与取舍 |
 | `DESIGN.md` | 本文档 |
-| `tools/` | 开发/验证脚本，不包含在 npm `files` 中 |
+| `design/2.6/` | 维护者设计/评审文档（不随 npm 发布） |
+| `tests/`、`tools/smoke-*.cjs` | 开发/验证脚本（不随 npm 发布） |
