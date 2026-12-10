@@ -120,7 +120,7 @@
 | C-01 P0 | **兼容探测 + 插件侧来源校验**：`typeof ctx.connection?.requestRejection === 'function'` → 旧路径照旧；否则不调用已移除的方法（0.2.3 的 `register` 默认 `auth:'required'`，宿主施加 Host/Origin 与认证）。0.2.3-alpha.4 的包根**未导出** `isTrustedApiRequest`（`lib/types/index.d.ts:7-16`），无法复用宿主栅栏 → 插件自己比较 `Origin` 与 `Host`（不一致即 403）；`peer` 参数忽略。**本计划直接实现**。 | 两版本下 19 个 API 方法均可用；跨域请求在两版本都被拒。 |
 | C-02 P1 | **engines**：L2 通过后 `>=0.2.2-rc.2 <0.3.0-0`；在此之前保持 `>=0.2.2-rc.5`。 | 安装/加载不报错。 |
 | C-03 P0 | **L2 运行时矩阵**：0.2.2-rc.5 + 0.2.3-alpha.4 各跑 create/prompt/附件/stop/save/handoff/paste；补**带有效登录态的跨域请求**用例（现有 L2 探针未覆盖）；断言 handoff 的 `source` 自定义字段在 alpha.4 仍被保留（卡片能否渲染）；记录版本与日期。 | 矩阵全绿；跨域 403；卡片可渲染或已有退化方案。 |
-| C-04 P1 | **COMPAT 公开**：`docs/COMPAT.md` 提交，去 `.tmp` 路径，加 shim 结论表。 | 文档可读、无内部路径。 |
+| C-04 P1 | **COMPAT 内部化**：`COMPAT.md` 移入未跟踪的 `project/` 归档（不随 npm 发布、不提交）；发布前只保留结论摘要。 | 不在 `files`/`docs` 内；`npm pack` 清单无该文件。 |
 | C-05 P2 | **文档声明**：README/市场/CHANGELOG 的兼容区间与 shim 说明。 | 一致。 |
 | C-06 P0 | **顺序**：先落 C-01（兼容探测，改动小、先行），再 A/B/D/H；`index.js`/`client.js` 保持单写者，避免与 A/H 交叉冲突。 | 无冲突合并。 |
 
@@ -149,7 +149,7 @@
 | E-08 P1 | **市场文案**：`.github/market.yml` 与 PR body 去内部信息，与 E-07 同步。 | 评审。 |
 | E-09 P0 | **禁用词门禁**：脚本检查 `Plan [A-Z]`、`lead/agent-N`、`跑一轮`、`你让我`、`m00`、`§`、私有路径；CI 运行。 | CI 红则阻断。 |
 | E-10 P1 | **打包审计**：15 文件 → 目标清单；排除内部文档/测试脚本/.work/.tmp/.e2e；tarball 安装验证。 | `dsh plugin add` 通过。 |
-| E-11 P2 | **COMPAT 公开**：同 C-04。 | 同 C-04。 |
+| E-11 P2 | **COMPAT 内部化**：同 C-04，不提交、不发布。 | 同 C-04。 |
 | E-12 P1 | **截图资源**：`docs/screenshots/*.png`（light/dark），README/GUIDE 引用，alt 文本。 | 渲染检查。 |
 
 ### F. 市场描述/指引/截图/GIF（新需求 5）
@@ -320,4 +320,11 @@ R-12 的投影落点仍为 `ctx.sessionProjections.register`（R-21）。风险�
 3. **提交范围**：`project/` 与 `docs/COMPAT.md` 不加 `.gitignore`、不提交（本地保留）；`PLAN-2.6.md` 可提交。
 4. **D-11**：生命周期 Open/Released/Closed；tab 开着就保留，关闭才释放；保存成功关闭源侧聊；回传不结束；删除 30 分钟空闲释放。
 
-> 注：本文件是计划，未改任何代码。确认后按 §4 逐片执行；`project/PLAN-2.6.md` 是 01:00 的归档快照，不再同步。
+## 已确认（2026-12-10，发布口径）
+
+1. **design/ 不随 npm 发布**：`design/2.6/` 只作仓库内维护者文档，`package.json` 的 `files` 不包含它。
+2. **COMPAT 暂不提交**：已从 `docs/`（会被打包）移到未跟踪的 `project/COMPAT.md`，保持本地；发布前只保留结论摘要。
+3. **保持 2.6.0-dev**：`package.json` 仍为 2.5.2；等 S7 全部完成、七条 smoke + 双宿主 e2e + 手工场景全部检验通过后，再升 2.6.0 并做发布准备（版本号、CHANGELOG、RELEASE、市场/locale、pack 清单）。
+4. **`PLAN.md` 移出 `files`**：内部计划不再随包发布（已改 `package.json`）。
+
+> 注：本文件是计划，未改代码；S7 完成前不升版、不发布。
