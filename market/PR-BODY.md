@@ -19,10 +19,11 @@ Adds [`@j3s5i3/dsh-side-chat`](https://github.com/Zaljun/dsh-side-chat): a hidde
 - [x] `category: session` — what the plugin is: a conversation surface beside a session, not a tool pack or a UI skin
 - [x] `description.en` is one line, ends with a period, and only states what the plugin does
 - [x] The repository carries the `dsh-plugin` topic
-- [x] Published to npm (`@j3s5i3/dsh-side-chat@2.6.0`), `repository` points back at the GitHub repo; no `tarball`/`icon` needed
+- [ ] Published to npm (`@j3s5i3/dsh-side-chat@2.6.0`; publish pending), `repository` points back at the GitHub repo; no `tarball`/`icon` needed
 
 ### Notes / 备注
 
 - Install: `npm i @j3s5i3/dsh-side-chat@2.6.0`, then enable `side-discussion` in the plugin list (see README).
+- Diagrams: `docs/diagrams/` (lifecycle + save/close/forward usage; English and Chinese).
 - Tested on DSH `0.2.2-rc.5` and `0.2.3-alpha.4`; the package declares `engines.dsh: ">=0.2.2-rc.2 <0.3.0-0"`.
 - The default boundary is host-enforced (scoped tool guard), not a prompt instruction; the handoff is an explicit user action with a confirmation dialog and one-way delivery.

@@ -35,6 +35,20 @@ start. Type the first question there; the first prompt names the thread.
 The Sidebar guide entry opens a short “Opening the side chat…” page that
 auto-creates the same empty thread and replaces itself with it.
 
+## Diagrams
+
+Lifecycle of a side chat (open → closing → closed, plus release, cold resume,
+archive retry, and final cleanup):
+
+![Side chat lifecycle: Open, Closing and Closed thread states; Released can cold-resume; Closed archives own events, may retry, then is reclaimed after explicit cleanup](docs/diagrams/sidechat-lifecycle-en.png)
+
+Where save, close, and forward take you (and when to choose each):
+
+![Usage flow: open the side chat, ask or continue, then choose save, close, or forward; save creates a top-level session, close archives, forward delivers one confirmed result to the main session](docs/diagrams/sidechat-usage-en.png)
+
+Chinese versions: [lifecycle](docs/diagrams/sidechat-lifecycle.png) /
+[usage](docs/diagrams/sidechat-usage.png).
+
 ## No workspace writes by default
 
 A side chat is a conversation-first, read-only workspace. The Host enforces

@@ -7,7 +7,7 @@
 
 | 层 | 位置 | 是否随 npm 发布 | 说明 |
 | --- | --- | --- | --- |
-| 用户文档 | `README.md`、`DESIGN.md`、`CHANGELOG.md`、`docs/DETAIL*.md`、`docs/preview.svg`、`locale/*.json` | 是 | 只描述已交付/已冻结的行为 |
+| 用户文档 | `README.md`、`DESIGN.md`、`CHANGELOG.md`、`docs/DETAIL*.md`、`docs/preview.svg`、`docs/diagrams/*.png`、`locale/*.json` | 是 | 只描述已交付/已冻结的行为 |
 | 运行时 | `index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、`tools/prune-sidechats.cjs` | 是 | `package.json` 的 `files` 为准 |
 | 市场物料 | `market/*.yml`、`market/PR-BODY.md` | 否（市场仓库用） | 面向市场审核者，仍需脱敏 |
 | 内部计划 | `PLAN.md`、`PLAN-2.6.md`、`PRODUCT.zh.md` | 否 | 演进、取舍、未决项 |
@@ -21,7 +21,7 @@
 2. 公开文档不链接内部文档（`design/2.6/`、`PLAN*.md`、`project/`、`tests/RESULTS-*`）。
 3. 内部文档可以引用公开文档，反向不行。
 4. `package.json` 的 `files` 只列发布层；新增发布文件时同步 `docs/PUBLIC.md` 与打包检查。
-5. 版本号、CHANGELOG、市场物料在发布检查全部通过后统一更新；在此之前保持 `2.6.0-dev` 口径。
+5. 版本号、CHANGELOG、市场物料在发布检查全部通过后统一更新；发布前可临时保留 `-dev` 标签，升版后必须去掉。
 6. 本文件与 `tools/check-public-docs.cjs` 一起构成门禁；CI 或发布前必须跑。
 
 ## 3. 禁用词（公开层）
@@ -43,5 +43,5 @@ node tools/release-check.cjs                         # 升到 2.6.0 后
 ```
 
 `check-public-docs` 扫描 README、DESIGN、CHANGELOG、`docs/`、`locale/`、`market/`；
-命中即失败并输出行号。`npm pack --dry-run` 用于确认发布物只有 `files` 中的 15 个文件。
-`SIDECHAT_ALLOW_DEV=1` 只放宽 DESIGN/CHANGELOG 的 `2.6.0-dev` 标签匹配；升版后必须去掉。
+命中即失败并输出行号。`npm pack --dry-run` 用于确认发布物只有 `files` 中的 17 个文件。
+`SIDECHAT_ALLOW_DEV=1` 只放宽 DESIGN/CHANGELOG 的 `-dev` 标签匹配；2.6.0 已升版，发布门禁不应再带该变量。

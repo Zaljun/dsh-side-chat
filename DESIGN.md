@@ -877,7 +877,7 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 
 ## 11. 验证
 
-自动与手工验证的入口在 `tests/`：`TEST-PLAN.md`（发布门禁）、`TEST-CASES.md`（2.6.0-dev 用例）、
+自动与手工验证的入口在 `tests/`：`TEST-PLAN.md`（发布门禁）、`TEST-CASES.md`（2.6.0 用例）、
 `RESULTS-2.6.0.md`（2.6.0 自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，已执行）。
 本文件不再保留逐版本的验证日记。
 
@@ -901,6 +901,7 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 | `locale/zh.json` | 插件市场显示信息（中文） |
 | `icon.svg` | 插件图标 |
 | `README.md` | 用户使用说明 |
+| `docs/diagrams/*.png` | 生命周期图与使用路径图（中/英，随包发布） |
 | `DESIGN.md` | 本文档 |
 | `design/` | 维护者设计/评审文档（仓库内，不随 npm 发布） |
 | `tests/`、`tools/smoke-*.cjs` | 开发/验证脚本（不随 npm 发布） |

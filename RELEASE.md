@@ -3,7 +3,7 @@
 状态：2026-12-11，**2.6.0 发布准备完成，尚未 publish**。上一版 2.5.2 已发布
 （npm `@j3s5i3/dsh-side-chat@2.5.2`，GitHub `v2.5.2`）。2.6.0 门禁已全部通过：
 7 个 smoke、双宿主 GUI e2e 各 44/44、注入场景各 11/11、手工 24 条场景无问题、
-公开文档门禁 9/9、`npm pack` 15 文件。
+公开文档门禁 9/9、`npm pack` 19 文件（含两张图）。
 
 ## 发布参数
 
@@ -24,14 +24,14 @@
 | `handoff-injection.e2e`（SC-01 / SC-11 / SC-14） | 各 11/11 |
 | 手工 `SCENARIOS-HANDOFF` 24 条 | 用户执行，无问题 |
 | `node tools/check-public-docs.cjs` | 9/9，PUBLIC DOCS OK |
-| `node tools/release-check.cjs` | RELEASE CHECK OK（15 files, 2.6.0） |
-| `npm pack --dry-run` | 15 文件，无内部文档/设计/测试 |
+| `node tools/release-check.cjs` | RELEASE CHECK OK（19 files, 2.6.0） |
+| `npm pack --dry-run` | 19 文件（含 docs/diagrams），无内部文档/设计/测试 |
 
 **尚未执行**（需要发布动作）：`git tag v2.6.0`、push、`npm publish`、市场 PR、GitHub release。
 
 ## 已完成（本地）
 
-- [x] 1 元数据：`package.json` 加 `license`/`author`/`repository`/`homepage`/`bugs`/`keywords`/`publishConfig.access`；顶层 `engines.dsh: ">=0.2.2-rc.5"`；删除 `private`；`dsh.bundle`/`dsh.client`/`files` 保留。
+- [x] 1 元数据：`package.json` 加 `license`/`author`/`repository`/`homepage`/`bugs`/`keywords`/`publishConfig.access`；顶层 `engines.dsh: ">=0.2.2-rc.2 <0.3.0-0"`；删除 `private`；`dsh.bundle`/`dsh.client`/`files` 保留。
 - [x] 2 改名：`cordis.patch.yml:3`、`client.js:19` 与 `:30`；`KIND`、`STORAGE_KEY`、`HANDOFF_SOURCE_KIND='plugin:dsh-side-discussion'` 保持原值以保住已有数据与 handoff 归属。
 - [x] LICENSE：MIT，Copyright (c) 2026 Zaljun。
 - [x] 3 文档：README 增加 Install/License 段；CHANGELOG 顶部加「公开发布」；`DESIGN.md:5` 的源机器路径换成仓库地址。
@@ -57,12 +57,12 @@
 - [x] 2.4.1 引用卡片：`insertQuote` 接管改为写入输入区顶部的引用卡片
   （`MAX_QUOTES=8`、`MAX_QUOTE_CHARS=8000`、内存 stash、`×` 删除），发送时
   序列化为 `> ` 块；README/DESIGN/CHANGELOG/PLAN 与 `tests/RESULTS-2.4.1.md`
-  已同步；`node --check` 17 文件、smoke-client（65 项）、smoke-save（29）、
+  已同步；`node --check` 19 文件、smoke-client（65 项）、smoke-save（29）、
   smoke-routes（42）、release-check（15 files, 2.4.1）全绿。
 - [x] 2.5.0 行内引用编辑器（方案 A）：`client.js` 改为 contenteditable，
   引用 chip 插在 caret、与正文混排，segments 草稿（v2）与旧纯文本迁移，
   宿主同构序列化；README/DESIGN/CHANGELOG/PLAN 与 `tests/RESULTS-2.5.0.md`
-  已同步；`node --check` 17 文件、smoke-client（76 项）、smoke-save（29）、
+  已同步；`node --check` 19 文件、smoke-client（76 项）、smoke-save（29）、
   smoke-routes（42）、release-check（15 files, 2.5.0）全绿。
 - [x] 2.5.1 chip 原子性修复：`contenteditable="false"` + `quoteChipOf` 选区/
   插入/Backspace 守卫；`tests/RESULTS-2.5.1.md`；smoke-client 78 项；其余门禁

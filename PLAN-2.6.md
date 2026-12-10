@@ -148,7 +148,7 @@
 | E-07 P1 | **locale**：`meta.description` = 一句话功能 + 使用范围 + 风险提示 + 不安装时的状态；zh/en 同步。 | 两语言一致。 |
 | E-08 P1 | **市场文案**：`.github/market.yml` 与 PR body 去内部信息，与 E-07 同步。 | 评审。 |
 | E-09 P0 | **禁用词门禁**：脚本检查 `Plan [A-Z]`、`lead/agent-N`、`跑一轮`、`你让我`、`m00`、`§`、私有路径；CI 运行。 | CI 红则阻断。 |
-| E-10 P1 | **打包审计**：15 文件 → 目标清单；排除内部文档/测试脚本/.work/.tmp/.e2e；tarball 安装验证。 | `dsh plugin add` 通过。 |
+| E-10 P1 | **打包审计**：19 文件（含两张图）→ 目标清单；排除内部文档/测试脚本/.work/.tmp/.e2e；tarball 安装验证。 | `dsh plugin add` 通过。 |
 | E-11 P2 | **COMPAT 内部化**：同 C-04，不提交、不发布。 | 同 C-04。 |
 | E-12 P1 | **截图资源**：`docs/screenshots/*.png`（light/dark），README/GUIDE 引用，alt 文本。 | 渲染检查。 |
 
@@ -241,7 +241,7 @@
 | E-09 禁用词门禁 | 完成 | `tools/check-public-docs.cjs` + `npm run check:docs`；README/DESIGN/CHANGELOG 清理后 9/9 通过 |
 | E-05 CHANGELOG | 完成 | 重写为面向用户的版本记录（2.0.0–2.5.2 + 2.6.0-dev）；旧详细记录移入本地归档 |
 | V-04 打包审计 | 完成 | `npm pack --dry-run` = 15 files，无内部文档 / 设计 / 兼容报告 |
-| V-01 / V-05 升版与发布 | 待定 | 按 2026-12-10 决定：双宿主 e2e + 手工场景通过后再升 2.6.0 并发布 |
+| V-01 / V-05 升版与发布 | 准备完成 | 2.6.0 已升版；tag / push / npm publish / 市场 PR 仍未执行 |
 | V-06 回归 | 完成 | 本地 `node --check` + 7 个 smoke 全绿；`release-check` 通过；2026-12-11 双宿主 `sidechat.e2e` 各 44/44、`handoff-injection.e2e` 各 11/11；用户执行 `SCENARIOS-HANDOFF` 全量 24 条，未发现问题 |
 
 > 说明：`smoke-storage` 会 `spawnSync` 调 prune CLI；在受限沙箱里会因管道被拒而假失败，

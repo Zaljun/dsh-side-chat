@@ -10,3 +10,5 @@ node_modules/
 .tmp/
 # isolated GUI e2e runtime home
 .e2e/
+# archify local diagram workspace
+.archify/
