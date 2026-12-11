@@ -2,7 +2,7 @@
 
 [English](RELEASE.en.md) · [中文](RELEASE.md)
 
-Status: 2026-12-11, **2.6.0 release preparation complete, not yet published**. The previous
+Status: 2026-12-11, **2.6.0 release preparation complete; the code and tag are pushed to the public repository, npm not yet published**. The previous
 version 2.5.2 has been released (npm `@j3s5i3/dsh-side-chat@2.5.2`, GitHub `v2.5.2`).
 All 2.6.0 gates have passed: 7 smoke tests, dual-host GUI e2e 44/44 each, injection
 scenarios 11/11 each, manual 24 scenarios with no issues, public documentation gate 14/14,
@@ -11,7 +11,7 @@ scenarios 11/11 each, manual 24 scenarios with no issues, public documentation g
 ## Release Parameters
 
 - npm: `@j3s5i3/dsh-side-chat` (the bare name `dsh-side-chat` is taken by another project and cannot be used)
-- GitHub: `Zaljun/dsh-side-chat` (public, already created, currently an empty repository)
+- GitHub: `Zaljun/dsh-side-chat` (public; `main` and `v2.6.0` pushed)
 - License: MIT, attribution Zaljun
 - Version: **2.6.0** (package.json / README / DESIGN / CHANGELOG / RELEASE aligned)
 - UI title stays "侧边对话 / Side chat"
@@ -31,11 +31,12 @@ scenarios 11/11 each, manual 24 scenarios with no issues, public documentation g
 | `npm pack --dry-run` | 21 files (20 + README.zh; including docs/diagrams and preview*.svg), no internal docs/design/tests |
 | Tarball re-run on both hosts in isolation (fresh `DSH_HOME`, ports 9765/9766) | `sidechat.e2e` 44/44 each, `handoff-injection` 11/11 each, boundary probes 22/22 each |
 
-**Not yet executed** (requires release actions): `git tag v2.6.0`, push, `npm publish`,
-marketplace PR, GitHub release.
-Before releasing, `feat/2.6.0` must first be merged into the default branch `main`: the
-README demo images / GIF and the market yml's `icon` use raw URLs from `main`, and the
-registry nightly task also reads the root `screenshots.json` from `main`'s HEAD.
+**Executed (2026-12-11)**: `feat/2.6.0` was fast-forwarded into `main`; tag `v2.6.0` and `main`
+were pushed. Raw checks return 200: `docs/assets/icon-180.png`, the root `screenshots.json`
+(scheme A, six images), `docs/assets/market/00-storyboard-zh.png`, `docs/preview.svg`.
+
+**Not yet executed** (requires release actions): `npm publish` (staged publishing must be approved
+on npmjs.com), marketplace PR, GitHub release.
 
 ## Completed (Local)
 
@@ -123,7 +124,18 @@ in npmjs.com → **Staged Packages** before it becomes public. Before approval, 
 After the first publish, the registry leaves a `0.0.0-stage` placeholder version (described as
 "Temporary package placeholder for staged publishing"), which is a normal artifact and does not affect installation.
 
-## Pending (Only the Marketplace PR Remains)
+## 2.6.0 Release Result (2026-12-11, in progress)
+
+- [x] GitHub push: remote `main` and tag `v2.6.0` point at the same release commit (verified 2026-12-11).
+- [x] Raw checks: icon / `screenshots.json` / marketplace first image / `docs/preview.svg` all return 200.
+- [ ] npm publish: pending (`npm publish`, then approve in npmjs.com -> Staged Packages).
+- [ ] Marketplace PR: pending.
+- [ ] GitHub Release `v2.6.0`: pending.
+
+## Pending (npm publish and the Marketplace PR)
+
+- **npm publish**: run `npm publish` in the repository root, then approve with 2FA in npmjs.com -> Staged Packages.
+  The first publish leaves a `0.0.0-stage` placeholder version, which is normal.
 
 - **Marketplace PR** (the repository only qualifies 1 day after 2026-12-02 12:02 +08):
   fork `awesome-dsh-plugin/awesome-dsh-plugin`, put `market/Zaljun__dsh-side-chat.yml`

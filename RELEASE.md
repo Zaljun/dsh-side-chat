@@ -2,7 +2,7 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/RELEASE.en.md)
 
-状态：2026-12-11，**2.6.0 发布准备完成，尚未 publish**。上一版 2.5.2 已发布
+状态：2026-12-11，**2.6.0 发布准备完成，代码与 tag 已推送到公共仓库，npm 尚未 publish**。上一版 2.5.2 已发布
 （npm `@j3s5i3/dsh-side-chat@2.5.2`，GitHub `v2.5.2`）。2.6.0 门禁已全部通过：
 7 个 smoke、双宿主 GUI e2e 各 44/44、注入场景各 11/11、手工 24 条场景无问题、
 公开文档门禁 14/14、`npm pack` 21 文件（files 清单 20 + 自动带入 README.zh；含四张流程图与两张详情页功能图）。
@@ -10,7 +10,7 @@
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
-- GitHub：`Zaljun/dsh-side-chat`（public，已创建，当前为空仓库）
+- GitHub：`Zaljun/dsh-side-chat`（public，已推送 `main` 与 `v2.6.0`）
 - 协议：MIT，署名 Zaljun
 - 版本：**2.6.0**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐）
 - 界面标题保持「侧边对话 / Side chat」
@@ -30,9 +30,11 @@
 | `npm pack --dry-run` | 21 文件（20 + README.zh；含 docs/diagrams 与 preview*.svg），无内部文档/设计/测试 |
 | tarball 双宿主隔离复测（新 `DSH_HOME`，端口 9765/9766） | `sidechat.e2e` 各 44/44、`handoff-injection` 各 11/11、边界探针各 22/22 |
 
-**尚未执行**（需要发布动作）：`git tag v2.6.0`、push、`npm publish`、市场 PR、GitHub release。
-发布前必须先把 `feat/2.6.0` 合入默认分支 `main`：README 的演示图 / GIF 与 market yml 的
-`icon` 使用 `main` 的 raw URL，registry 夜间任务也从 `main` 的 HEAD 读取根 `screenshots.json`。
+**已执行**（2026-12-11）：`feat/2.6.0` 已 fast-forward 合入 `main`，tag `v2.6.0` 与 `main` 一起推送。
+raw 校验通过（均返回 200）：`docs/assets/icon-180.png`、根 `screenshots.json`（方案 A 6 张）、
+`docs/assets/market/00-storyboard-zh.png`、`docs/preview.svg`。
+
+**尚未执行**（需要发布动作）：`npm publish`（staged publishing 需在 npmjs.com 审批）、市场 PR、GitHub release。
 
 ## 已完成（本地）
 
@@ -122,7 +124,18 @@ Approve（带 2FA）后才公开。批准前 `npm view` 返回 404、重复 `npm
 这一步。首次发布后 registry 会留下一个 `0.0.0-stage` 占位版本（描述为
 "Temporary package placeholder for staged publishing"），属正常产物，不影响安装。
 
-## 待执行（仅剩市场 PR）
+## 2.6.0 发布结果（2026-12-11，进行中）
+
+- [x] GitHub push：远端 `main` 与 tag `v2.6.0` 指向同一发布提交（2026-12-11 已核对）。
+- [x] raw 校验：icon / `screenshots.json` / 市场首图 / `docs/preview.svg` 均返回 200。
+- [ ] npm 发布：待执行（`npm publish` 后在 npmjs.com → Staged Packages Approve）。
+- [ ] 市场 PR：待执行。
+- [ ] GitHub Release `v2.6.0`：待执行。
+
+## 待执行（npm publish 与市场 PR）
+
+- **npm publish**：仓库根目录执行 `npm publish`，随后在 npmjs.com → Staged Packages 用 2FA 审批。
+  首次发布后 registry 会留下 `0.0.0-stage` 占位版本，属正常产物。
 
 - **市场 PR**（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
    fork `awesome-dsh-plugin/awesome-dsh-plugin`，把 `market/Zaljun__dsh-side-chat.yml`
