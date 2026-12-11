@@ -108,13 +108,99 @@ const bItems = [
   },
 ];
 
+const font = '"Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", "Segoe UI Variable", Arial, sans-serif';
 const manifests = {
   a: [storyboard, ...aItems.map((item) => item.out)],
   b: [storyboard, ...bItems.map((item) => item.out)],
   c: [storyboard, aItems[0].out, aItems[1].out, aItems[3].out],
 };
+const manifestNames = ['screenshots.json', 'screenshots.a.json', 'screenshots.b.json', 'screenshots.c.json'];
 
-const font = '"Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", "Segoe UI Variable", Arial, sans-serif';
+/** Mirror dsh-market 1.73.1 previewDimensionScore() for a curated image. */
+function dimensionScore(width, height) {
+  const ratio = width / height;
+  const area = width * height;
+  if (width < 280 || height < 150 || area < 48e3 || ratio < 1.05 || ratio > 3.2) return null;
+  let score = Math.min(28, Math.round(area / 4e3));
+  if (ratio >= 1.35 && ratio <= 2.05) score += 48;
+  else if (ratio >= 1.18 && ratio <= 2.4) score += 28;
+  else score += 8;
+  if (width >= 320 && height >= 180) score += 14;
+  return score;
+}
+
+function pngInfo(rel) {
+  const file = path.join(root, rel);
+  if (!fs.existsSync(file)) return { error: 'missing' };
+  const bytes = fs.readFileSync(file);
+  if (bytes.length < 33 || bytes[0] !== 0x89 || bytes.toString('ascii', 1, 4) !== 'PNG') {
+    return { error: 'not a PNG' };
+  }
+  return {
+    width: bytes.readUInt32BE(16),
+    height: bytes.readUInt32BE(20),
+    bytes: bytes.length,
+  };
+}
+
+function checkManifests() {
+  let failed = false;
+  for (const name of manifestNames) {
+    const file = path.join(root, name);
+    let list;
+    try {
+      list = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (error) {
+      console.log(`FAIL ${name}: ${error.message}`);
+      failed = true;
+      continue;
+    }
+    if (!Array.isArray(list) || list.length < 1 || list.length > 8) {
+      console.log(`FAIL ${name}: expected 1-8 entries, got ${Array.isArray(list) ? list.length : 'non-array'}`);
+      failed = true;
+      continue;
+    }
+    let total = 0;
+    const rows = [];
+    for (const rel of list) {
+      if (typeof rel !== 'string' || rel.startsWith('/') || rel.includes('..') || /\.svg$/i.test(rel)) {
+        console.log(`FAIL ${name}: bad path ${JSON.stringify(rel)}`);
+        failed = true;
+        continue;
+      }
+      const info = pngInfo(rel);
+      if (info.error) {
+        console.log(`FAIL ${name}: ${rel}: ${info.error}`);
+        failed = true;
+        continue;
+      }
+      total += info.bytes;
+      const ratio = info.width / info.height;
+      const score = dimensionScore(info.width, info.height);
+      if (score === null) {
+        console.log(`FAIL ${name}: ${rel}: ${info.width}x${info.height} is outside the market ratio gate`);
+        failed = true;
+      }
+      if (info.bytes > 500 * 1024) {
+        console.log(`warn ${name}: ${rel}: ${(info.bytes / 1024).toFixed(0)} kB is above the 500 kB target`);
+      }
+      rows.push(`${info.width}x${info.height} ratio ${ratio.toFixed(2)} score ${score} ${(info.bytes / 1024).toFixed(0)} kB`);
+    }
+    const note = list.length > 6 ? ' (market shows only the first 6)' : '';
+    console.log(`ok   ${name}: ${list.length} entries${note}, ${(total / 1024 / 1024).toFixed(2)} MB`);
+    for (const row of rows) console.log(`     ${row}`);
+  }
+  if (failed) {
+    console.error('GALLERY CHECK FAILED');
+    process.exit(1);
+  }
+  console.log('GALLERY CHECK OK');
+}
+
+if (process.argv.includes('--check')) {
+  checkManifests();
+  process.exit(0);
+}
 
 function dataUrl(rel) {
   const bytes = fs.readFileSync(path.join(root, rel));

@@ -32,3 +32,20 @@
   caption 的硬限制，不是遗漏。
 - 英文 README 里的截图仍是英文界面（README 与市场画廊是两个展示面）。
 - 卡片缩略图会很小，标题栏文字在缩略图里约 7–8px；灯箱/详情页里清楚。
+
+## dsh-market 端约束（1.73.1 源码）
+
+- `MAX_SCREENSHOTS = 6`：策划截图最多显示 6 张；卡片缩略条只显示前 3 张。
+- `gateScreenshot`：只接受 https 且属于 GitHub 四个主机的图片；`.svg` 直接丢弃。
+- 画廊只有 `screenshots` 数组，没有 caption、没有语言字段：说明只能做进图。
+- `previewDimensionScore()`：比例 1.35–2.05 满档，1.18–2.4 次档；A 1.38、B 1.86、
+  故事板 1.60 都在满档。
+
+## 校验
+
+```bash
+node tools/render-market-gallery.cjs --check
+```
+
+检查四份清单：路径存在、PNG 签名、尺寸/比例、张数，并按 dsh-market 的
+`previewDimensionScore()` 复算尺寸分；当前四份清单的图片全部是 90 分（满分档）。
