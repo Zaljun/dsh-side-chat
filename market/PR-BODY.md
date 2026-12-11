@@ -19,7 +19,8 @@ Adds [`@j3s5i3/dsh-side-chat`](https://github.com/Zaljun/dsh-side-chat): a hidde
 - [x] `category: session` — what the plugin is: a conversation surface beside a session, not a tool pack or a UI skin
 - [x] `description.en` is one line, ends with a period, and only states what the plugin does
 - [x] The repository carries the `dsh-plugin` topic
-- [ ] Published to npm (`@j3s5i3/dsh-side-chat@2.6.0`; publish pending), `repository` points back at the GitHub repo; no `tarball`/`icon` needed
+- [ ] Published to npm (`@j3s5i3/dsh-side-chat@2.6.0`; publish pending), `repository` points back at the GitHub repo; the entry carries an `icon` URL and the repository root declares the six marketplace screenshots in `screenshots.json`
+- Diagrams and screenshots: `docs/diagrams/` and `docs/assets/`; the manual is in `docs/guide/`
 
 ### Notes / 备注
 

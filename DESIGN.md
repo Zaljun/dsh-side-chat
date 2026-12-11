@@ -902,6 +902,8 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 | `icon.svg` | 插件图标 |
 | `README.md` | 用户使用说明 |
 | `docs/diagrams/*.png` | 生命周期图与使用路径图（中/英，随包发布） |
+| `docs/guide/`、`docs/assets/` | 三场景使用指引与演示图/动图（仓库内，不随 npm 发布） |
+| `screenshots.json` | 市场画廊清单（仓库根，registry 夜间任务读取） |
 | `DESIGN.md` | 本文档 |
 | `design/` | 维护者设计/评审文档（仓库内，不随 npm 发布） |
 | `tests/`、`tools/smoke-*.cjs` | 开发/验证脚本（不随 npm 发布） |

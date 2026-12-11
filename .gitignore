@@ -12,3 +12,5 @@ node_modules/
 .e2e/
 # archify local diagram workspace
 .archify/
+# demo recording kit (local; publish selected docs/assets instead)
+demo/

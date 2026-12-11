@@ -28,6 +28,8 @@
 | `npm pack --dry-run` | 19 文件（含 docs/diagrams），无内部文档/设计/测试 |
 
 **尚未执行**（需要发布动作）：`git tag v2.6.0`、push、`npm publish`、市场 PR、GitHub release。
+发布前必须先把 `feat/2.6.0` 合入默认分支 `main`：README 的演示图 / GIF 与 market yml 的
+`icon` 使用 `main` 的 raw URL，registry 夜间任务也从 `main` 的 HEAD 读取根 `screenshots.json`。
 
 ## 已完成（本地）
 

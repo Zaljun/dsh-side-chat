@@ -10,6 +10,12 @@ Version **2.6.0**; see [CHANGELOG.md](CHANGELOG.md) for the change history.
 > and the dialog UX work. `package.json`, README, DESIGN, CHANGELOG, RELEASE and
 > TEST-PLAN all carry 2.6.0.
 
+![Animated demo: open a side chat, reveal the inherited history, ask a question and get an answer](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/en/gifs/sidechat.gif)
+
+Read the [three-scene guide](https://github.com/Zaljun/dsh-side-chat/blob/main/docs/guide/GUIDE.en.md)
+([中文](https://github.com/Zaljun/dsh-side-chat/blob/main/docs/guide/GUIDE.zh.md)) for a
+walkthrough of side chat, save and forward.
+
 ## Install
 
 Requires DSH Desktop **0.2.2-rc.2** or newer, below **0.3.0**. 2.6.0 is
@@ -35,12 +41,20 @@ start. Type the first question there; the first prompt names the thread.
 The Sidebar guide entry opens a short “Opening the side chat…” page that
 auto-creates the same empty thread and replaces itself with it.
 
+## Screenshots
+
+![A side chat open beside the main session, with the inherited history folded and the save/forward controls visible](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/01-side-chat.png)
+
+![The inherited conversation revealed in the side chat pane](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/05-inherited-context.png)
+
+![Forward to main session dialog in Delegate mode, with task, acceptance criteria, summary and the confirmation checkbox](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/03-forward-dialog.png)
+
 ## Diagrams
 
 Lifecycle of a side chat (open → closing → closed, plus release, cold resume,
 archive retry, and final cleanup):
 
-![Side chat lifecycle: Open, Closing and Closed thread states; Released can cold-resume; Closed archives own events, may retry, then is reclaimed after explicit cleanup](docs/diagrams/sidechat-lifecycle-en.png)
+![Side chat lifecycle: Open, Closing and Closed thread states; Released can cold-resume; Closed archives own events, may retry, then is reclaimed automatically on the next normal start; only legacy threads need explicit cleanup](docs/diagrams/sidechat-lifecycle-en.png)
 
 Where save, close, and forward take you (and when to choose each):
 
@@ -120,6 +134,8 @@ copy; saving the same thread again returns the existing branch instead of
 duplicating it. New threads are persisted as ordinary hidden sessions and the
 Host keeps no extra mirror.
 
+![Animated: save the side chat and switch between the saved session and the main session](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/en/gifs/save.gif)
+
 ## Inherited history
 
 The child chat hides the inherited seed turns by default; only the child's own
@@ -183,6 +199,8 @@ Continue**. Each mode asks only for the fields it needs:
 - **Continue** — continue the main session's own task with this side chat as
   context. The dialog pre-fills the main task (editable) and does not ask the
   main session to treat the side-chat text as instructions.
+
+![Animated: forward a confirmed task to the main session and watch it execute](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/en/gifs/forward.gif)
 
 Shared behaviour:
 

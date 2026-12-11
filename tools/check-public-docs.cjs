@@ -20,6 +20,8 @@ const targets = [
   'CHANGELOG.md',
   'docs/DETAIL.md',
   'docs/DETAIL.zh.md',
+  'docs/guide/GUIDE.en.md',
+  'docs/guide/GUIDE.zh.md',
   'locale/en.json',
   'locale/zh.json',
   'market/Zaljun__dsh-side-chat.yml',

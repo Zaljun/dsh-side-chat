@@ -8,6 +8,8 @@
 | 层 | 位置 | 是否随 npm 发布 | 说明 |
 | --- | --- | --- | --- |
 | 用户文档 | `README.md`、`DESIGN.md`、`CHANGELOG.md`、`docs/DETAIL*.md`、`docs/preview.svg`、`docs/diagrams/*.png`、`locale/*.json` | 是 | 只描述已交付/已冻结的行为 |
+| 仓库指南 | `docs/guide/GUIDE.en.md`、`docs/guide/GUIDE.zh.md`、`docs/assets/en/`、`docs/assets/zh/` | 否（仓库） | 长指引与配图；图片按仓库相对路径引用 |
+| 市场素材 | `screenshots.json`、`docs/assets/market/`、`docs/assets/icon-180.png` | 否（仓库） | registry 夜间任务读根清单；图标供市场 yml |
 | 运行时 | `index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、`tools/prune-sidechats.cjs` | 是 | `package.json` 的 `files` 为准 |
 | 市场物料 | `market/*.yml`、`market/PR-BODY.md` | 否（市场仓库用） | 面向市场审核者，仍需脱敏 |
 | 内部计划 | `PLAN.md`、`PLAN-2.6.md`、`PRODUCT.zh.md` | 否 | 演进、取舍、未决项 |
