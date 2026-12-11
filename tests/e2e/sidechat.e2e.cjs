@@ -329,6 +329,21 @@ async function sidePane(page) {
     const optionalHint = await dialogE11.locator('.sd-hint').filter({ hasText: '发送前会自动检查' }).count();
     const tabNames = await dialogE11.locator('[role="tab"]').allInnerTexts();
     const tabBox = await dialogE11.locator('[role="tab"]').first().boundingBox();
+    const styleOf = (locator) => locator.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        bg: style.backgroundColor,
+        border: style.borderTopColor,
+        borderWidth: style.borderTopWidth,
+      };
+    });
+    const dialogBg = await dialogE11.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const inactiveTabStyle = await styleOf(dialogE11.locator('[role="tab"]').nth(1));
+    const activeTabStyle = await styleOf(dialogE11.locator('[role="tab"]').nth(0));
+    const selectorStyle = await styleOf(selectorToggle);
+    const previewStyle = await styleOf(previewToggle);
+    const controlsVisible = [inactiveTabStyle, selectorStyle, previewStyle].every((style) =>
+      style.bg !== 'rgba(0, 0, 0, 0)' && style.bg !== dialogBg && parseFloat(style.borderWidth) >= 1);
     record('E11a optional preview tools are visible',
       (await selectorToggle.count()) === 1
         && (await previewToggle.count()) === 1
@@ -336,8 +351,9 @@ async function sidePane(page) {
         && (await dialogE11.locator('[data-sd-preview-required]').count()) === 0
         && (await dialogE11.locator('[data-sd-send]').isDisabled()) === true
         && tabNames.join('|') === '仅告知|委托|提问|继续处理'
-        && tabBox !== null && tabBox.height >= 34,
-      'selector + optional preview + tabs');
+        && tabBox !== null && tabBox.height >= 34
+        && controlsVisible && activeTabStyle.border !== inactiveTabStyle.border,
+      'selector + optional preview + visible controls + tabs');
     await previewToggle.click();
     await dialogE11.locator('.sd-preview-text').waitFor({ timeout: 20000 });
     await dialogE11.locator('[data-sd-preview-collapse]').click();

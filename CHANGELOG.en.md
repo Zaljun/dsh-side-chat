@@ -19,6 +19,7 @@ User-facing version changes. Incident retrospectives, verification records and i
 - The read-only badge now reads "No workspace writes"; the allowlist keeps web search and drops runtime inspection and job output.
 - Saving marks `savedAs` and closes the source side chat, ensuring there is only one writable copy; repeated saves idempotently return the existing branch.
 - Handoff dialog: four-segment tabs, summary, acceptance criteria and an optional preview; it closes automatically after a successful send and keeps a "delivered/queued" notification in the side chat.
+- Handoff dialog and card control contrast: inactive mode tabs, the selector entry and the preview button now have a visible border and a tinted background; the active tab gets an inner outline, so the controls no longer blend into the dialog surface in dark themes.
 
 ### Fixed
 

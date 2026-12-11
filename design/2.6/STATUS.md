@@ -140,3 +140,5 @@
 - 卡片：次要按钮改可见 ghost（描边/layer-1/主色/26px/图标）并靠右；主按钮 28px 品牌浅底；
   完成态 success pill。
 - 测试：五条 smoke 全绿；rc.5/alpha4 e2e 各 **44/44**（原有选择器/属性未变）。
+- 对比度修复（2026-12-11）：`.sd-dialog` control tokens；未选中 Tab/选择器/预览按钮可见
+  边框+浅底；active Tab 品牌底+内描边；删除无引用 `.sd-tool-button`；E11a 计算样式断言。

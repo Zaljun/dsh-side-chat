@@ -346,6 +346,11 @@ equal(localeRegistration.dict.zh['forward.field.acceptance'], '验收标准（�
 assert(localeRegistration.dict.zh['forward.field.acceptanceHint'].includes('至少填一条'), 'the acceptance hint explains the requirement');
 assert(localeRegistration.dict.zh['forward.field.acceptancePlaceholder'].includes('例如'), 'the acceptance placeholder gives an example');
 assert(source.includes('.sd-tabs') && source.includes('repeat(4, minmax(0, 1fr))') && source.includes('height: 38px'), 'the mode tabs are a prominent four-column grid');
+assert(source.includes('--sd-control-border') && source.includes('--sd-control-bg') && source.includes('--sd-control-border-hover'), 'the dialog defines visible control tokens');
+assert(source.includes('.sd-ghost-button') && source.includes('var(--sd-control-border)') && source.includes('font-weight: 500'), 'the selector ghost uses the visible control tokens');
+assert(source.includes('.sd-tab {') && source.includes('var(--sd-control-bg)') && source.includes('inset 0 0 0 1px var(--dsw-alias-brand-primary)'), 'the inactive tabs are visible and the active tab is emphasized');
+assert(source.includes('.sd-preview-secondary') && source.includes('var(--sd-control-bg)') && source.includes('font-weight: 500'), 'the preview ghost uses the visible control tokens');
+assert(!source.includes('.sd-tool-button'), 'the unused primary tool button style is removed');
 assert(source.includes('.sd-acceptance-row .sd-input') && source.includes('height: 30px') && source.includes('.sd-acceptance-row .sd-small-button'), 'the acceptance input and delete button share a height');
 assert(typeof localeRegistration.dict.zh['forward.envelope.ask'] === 'string' && typeof localeRegistration.dict.en['forward.envelope.delegate'] === 'string', 'the ask/delegate envelopes are localized');
 assert(typeof localeRegistration.dict.zh['forward.blocked.mainTask'] === 'string' && typeof localeRegistration.dict.en['forward.mainTaskLoading'] === 'string', 'the send gate reasons are localized');
