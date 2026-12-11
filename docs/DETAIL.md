@@ -1,1 +1,1 @@
-![A side chat panel opened beside a main session: inherited history is dimmed at the top, a read-only lock badge sits in its header, and a dashed arrow carries the confirmed reply back to the main session](preview.svg)
+![A side chat beside a main session: inherited history is dimmed; the composer holds a quote chip, an attachment chip and a paperclip; a purple dashed arrow leads to a handoff card with four intent colours, while a teal arrow leads to a saved top-level session highlight](preview.svg)

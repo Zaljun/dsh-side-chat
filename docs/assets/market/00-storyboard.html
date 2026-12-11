@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Side chat storyboard</title>
+<style>
+  :root {
+    --ink: #101828;
+    --muted: #667085;
+    --line: #D8E0EE;
+    --blue: #3B6EF5;
+    --purple: #7C5CFC;
+    --purple-soft: #F2EEFF;
+    --teal: #0EA5A0;
+    --teal-soft: #E8F8F3;
+    --amber: #F59E0B;
+    --panel: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1600px; height: 1000px; }
+  body {
+    font-family: "Segoe UI", "Segoe UI Variable", Arial, sans-serif;
+    background:
+      radial-gradient(900px 420px at 88% -10%, rgba(124,92,252,.12), transparent 65%),
+      radial-gradient(800px 420px at 0% 100%, rgba(14,165,160,.10), transparent 60%),
+      #F6F8FE;
+    color: var(--ink);
+    padding: 56px 64px 44px;
+    display: flex;
+    flex-direction: column;
+    min-height: 1000px;
+  }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: .14em; color: #4759A8; text-transform: uppercase; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 5px rgba(59,110,245,.12); }
+  h1 { margin: 18px 0 12px; font-size: 58px; line-height: 1.04; letter-spacing: -.024em; }
+  h1 span { color: var(--blue); }
+  .sub { margin: 0; max-width: 1180px; font-size: 22px; line-height: 1.45; color: #475467; }
+  .sub b { color: var(--ink); font-weight: 600; }
+  .panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 40px; }
+  .panel { background: var(--panel); border: 1px solid #E2E8F4; border-radius: 20px; padding: 20px 20px 18px; box-shadow: 0 18px 40px rgba(16,24,40,.06); display: flex; flex-direction: column; min-height: 470px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .panel-title { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  .step { font-size: 13px; font-weight: 700; color: #5B6BB5; background: #EEF2FF; border-radius: 999px; padding: 5px 10px; }
+  .caption { margin: 14px 2px 0; font-size: 15px; line-height: 1.45; color: #667085; }
+  .caption b { color: #344054; font-weight: 600; }
+
+  /* mock window */
+  .win { border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; flex: 1; display: flex; flex-direction: column; }
+  .win-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #F1F5FF; border-bottom: 1px solid #E3EAF7; }
+  .traffic { display: flex; gap: 5px; }
+  .traffic i { width: 7px; height: 7px; border-radius: 50%; background: #CBD5E5; display: block; }
+  .win-title { height: 7px; width: 110px; border-radius: 4px; background: #C4D2EE; }
+  .badge { margin-left: auto; display: flex; align-items: center; gap: 5px; border: 1px solid #D8E1F0; background: #fff; border-radius: 999px; padding: 4px 8px; }
+  .badge .lock { width: 9px; height: 8px; border-radius: 2px; background: #5A6A88; position: relative; }
+  .badge .lock::before { content: ""; position: absolute; left: 1px; top: -4px; width: 7px; height: 6px; border: 1.4px solid #5A6A88; border-bottom: 0; border-radius: 5px 5px 0 0; }
+  .badge b { width: 44px; height: 4px; border-radius: 2px; background: #C7D2E6; display: block; }
+  .win-body { padding: 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .line { height: 6px; border-radius: 3px; background: #E1E8F4; }
+  .dim { background: #D8E1EF; }
+  .thin { height: 5px; }
+  .w60 { width: 60%; } .w72 { width: 72%; } .w45 { width: 45%; } .w85 { width: 85%; }
+  .divider { height: 1px; background: #E8EDF7; margin: 4px 0; }
+  .bubble { align-self: flex-end; width: 70%; height: 26px; border-radius: 13px; background: var(--blue); }
+  .quote { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #A9BEF2; background: #EAF0FF; border-radius: 5px; padding: 4px 7px; width: 55%; }
+  .quote .q { font-size: 15px; line-height: 1; color: var(--blue); font-weight: 700; }
+  .quote .bar { height: 4px; border-radius: 2px; background: #8FA9EE; flex: 1; }
+  .composer { margin-top: auto; border: 1px solid #D8E1F0; border-radius: 10px; padding: 8px; display: flex; align-items: center; gap: 7px; }
+  .chip { display: flex; align-items: center; gap: 5px; border: 1px solid #A9BEF2; background: #EAF0FF; border-radius: 5px; padding: 4px 6px; }
+  .chip .q { font-size: 13px; line-height: 1; color: var(--blue); font-weight: 700; }
+  .chip .bar { height: 4px; width: 26px; border-radius: 2px; background: #8FA9EE; }
+  .att { display: flex; align-items: center; gap: 5px; border: 1px solid #D5DEEB; background: #F5F7FB; border-radius: 5px; padding: 4px 6px; }
+  .att .file { width: 11px; height: 13px; border: 1.4px solid #8E9DB8; border-radius: 2px; background: #fff; }
+  .att .bar { height: 4px; width: 18px; border-radius: 2px; background: #B9C5DA; }
+  .clip { color: #7D8CA8; margin-left: 1px; }
+  .send { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); position: relative; }
+  .send::after { content: ""; position: absolute; left: 7px; top: 6px; border-left: 9px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+
+  /* dialog mock */
+  .dialog { border: 1px solid #E2E8F4; border-radius: 14px; padding: 13px; background: #fff; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tab { text-align: center; font-size: 12px; font-weight: 600; color: #475467; border: 1px solid #E1E7F2; border-radius: 8px; padding: 7px 0; background: #F8FAFD; }
+  .tab.on { color: var(--purple); border-color: #C9B8FA; background: #F4F0FF; box-shadow: inset 0 0 0 1px rgba(124,92,252,.15); }
+  .field { border: 1px solid #E1E7F2; border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 6px; background: #FBFCFE; }
+  .field .k { width: 34%; height: 5px; border-radius: 2px; background: #B9C5DA; }
+  .field .v { width: 82%; height: 5px; border-radius: 2px; background: #E1E8F4; }
+  .field .v2 { width: 64%; height: 5px; border-radius: 2px; background: #E1E8F4; }
+  .confirm { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #475467; font-weight: 600; }
+  .check { width: 15px; height: 15px; border-radius: 4px; border: 1.6px solid var(--purple); position: relative; background: #fff; }
+  .check::after { content: ""; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border-left: 2px solid var(--purple); border-bottom: 2px solid var(--purple); transform: rotate(-45deg); }
+  .sendbtn { margin-left: auto; font-size: 12px; font-weight: 700; color: #fff; background: var(--purple); border-radius: 8px; padding: 8px 14px; }
+  .flow { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .flow .dash { flex: 1; border-top: 2px dashed #B49CF7; position: relative; }
+  .flow .dash::after { content: ""; position: absolute; right: -1px; top: -5px; border-left: 8px solid #B49CF7; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+  .card { border: 1px dashed #C0AEF8; background: #F7F4FF; border-radius: 9px; padding: 9px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .card .hl { width: 48%; height: 5px; border-radius: 2px; background: #9D8BE8; }
+  .card .dots { display: flex; gap: 5px; }
+  .card .dots i { width: 22px; height: 8px; border-radius: 4px; display: block; }
+
+  /* saved session mock */
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .row { border: 1px solid #E2E8F4; border-radius: 10px; padding: 10px 11px; display: flex; align-items: center; gap: 9px; background: #FBFCFE; }
+  .row.hi { border-color: #9ADBC8; background: var(--teal-soft); }
+  .row .tick { width: 18px; height: 18px; border-radius: 50%; background: var(--teal); position: relative; flex: none; }
+  .row .tick::after { content: ""; position: absolute; left: 5px; top: 5px; width: 7px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg); }
+  .row .txt { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .row .txt i { display: block; height: 5px; border-radius: 2px; }
+  .row .txt .a { width: 56%; background: #7CC8B6; }
+  .row .txt .b { width: 34%; background: #B7E3D8; }
+  .row.plain .txt .a { background: #C7D2E6; }
+  .row.plain .txt .b { background: #E1E8F4; }
+  .teal-line { margin: 12px 0 0; border-top: 2.4px solid var(--teal); position: relative; }
+  .teal-line::after { content: ""; position: absolute; right: -1px; top: -7px; border-left: 9px solid var(--teal); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+
+  .also { margin-top: auto; padding-top: 26px; display: flex; align-items: center; gap: 14px; font-size: 16px; color: #475467; }
+  .also .label { font-weight: 700; color: #344054; white-space: nowrap; }
+  .also .item { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .also .ico { width: 8px; height: 8px; border-radius: 50%; display: block; }
+  .also .sep { color: #C3CBDA; }
+</style>
+</head>
+<body>
+  <div class="eyebrow"><span class="dot"></span>Side chat for DSH</div>
+  <h1>A side chat that <span>doesn't dead-end.</span></h1>
+  <p class="sub">Keep the full context, quote and attach while you think — then <b>save it as a real session</b>, or <b>send back only the result you confirm</b>.</p>
+
+  <div class="panels">
+    <section class="panel">
+      <div class="panel-head"><div class="panel-title">Think beside the work</div><div class="step">01</div></div>
+      <div class="win">
+        <div class="win-head">
+          <div class="traffic"><i></i><i></i><i></i></div>
+          <div class="win-title"></div>
+          <div class="badge"><span class="lock"></span><b></b></div>
+        </div>
+        <div class="win-body">
+          <div class="line dim w72"></div>
+          <div class="line dim w85 thin"></div>
+          <div class="line dim w60 thin"></div>
+          <div class="divider"></div>
+          <div class="bubble"></div>
+          <div class="line w85"></div>
+          <div class="quote"><span class="q">&#8220;</span><span class="bar"></span></div>
+          <div class="line w60 thin"></div>
+          <div class="composer">
+            <span class="chip"><span class="q">&#8220;</span><span class="bar"></span></span>
+            <span class="att"><span class="file"></span><span class="bar"></span></span>
+            <span class="clip">&#128206;</span>
+            <span class="send"></span>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>Inherits the full conversation.</b> Ask without derailing the main thread; quote, paste and attach right in the side chat.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><div class="panel-title">Forward one confirmed result</div><div class="step">02</div></div>
+      <div class="dialog">
+        <div class="tabs">
+          <div class="tab on">Inform</div>
+          <div class="tab">Delegate</div>
+          <div class="tab">Ask</div>
+          <div class="tab">Continue</div>
+        </div>
+        <div class="field"><span class="k"></span><span class="v"></span><span class="v2"></span></div>
+        <div class="field"><span class="k"></span><span class="v"></span></div>
+        <div class="confirm"><span class="check"></span>Confirm before sending</div>
+        <div class="flow">
+          <span class="dash"></span>
+          <div class="card">
+            <span class="hl"></span>
+            <div class="dots"><i style="background:#3B6EF5"></i><i style="background:#8B5CF6"></i><i style="background:#F59E0B"></i><i style="background:#10B981"></i></div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>Four intents, one-way delivery.</b> Nothing is sent until you confirm; the answer stays in the main session.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><div class="panel-title">Save it as a real session</div><div class="step">03</div></div>
+      <div class="list">
+        <div class="row hi"><span class="tick"></span><span class="txt"><i class="a"></i><i class="b"></i></span></div>
+        <div class="teal-line"></div>
+        <div class="row plain"><span class="txt"><i class="a"></i><i class="b"></i></span></div>
+        <div class="row plain"><span class="txt"><i class="a"></i><i class="b"></i></span></div>
+      </div>
+      <div style="flex:1"></div>
+      <p class="caption"><b>A normal top-level session.</b> The source closes, so there is one writable copy — edit, rename, archive like any session.</p>
+    </section>
+  </div>
+
+  <div class="also">
+    <span class="label">Also built in</span>
+    <span class="item"><span class="ico" style="background:#8B5CF6"></span>searchable archive</span>
+    <span class="sep">·</span>
+    <span class="item"><span class="ico" style="background:#3B6EF5"></span>quoted selections</span>
+    <span class="sep">·</span>
+    <span class="item"><span class="ico" style="background:#F59E0B"></span>attachment paste</span>
+    <span class="sep">·</span>
+    <span class="item"><span class="ico" style="background:#0EA5A0"></span>no workspace writes by default</span>
+  </div>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Side chat",
-    "description": "Open a hidden side chat beside any DSH session. It inherits the full conversation, does not write the workspace by default, and can search the web. Confirmed results are delivered one way to the main session: Inform as context, Delegate as a task with acceptance criteria, Ask as a question, Continue as context for the main task. Closing or saving keeps an archived copy; saving creates a normal top-level session.",
+    "description": "A side chat that doesn't dead-end. It opens a hidden thread beside any DSH session, inherits the full conversation, and keeps the main thread untouched. Quote, paste and attach while you think; then either save the thread as a normal top-level session, or send back only the result you confirm. Forwarding offers four intents (inform, delegate, ask, continue) and is one-way: the answer stays in the main session. Closing or saving archives the thread with a searchable transcript. No workspace writes by default.",
     "detail": "docs/DETAIL.md"
   }
 }

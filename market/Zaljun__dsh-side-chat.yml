@@ -3,5 +3,5 @@ name: Zaljun/dsh-side-chat
 category: session
 icon: https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/icon-180.png
 description:
-  en: 'A hidden, saveable side chat beside any DSH session: inherits the full conversation, does not write the workspace by default, and delivers a confirmed result one way to the main session.'
-  zh: '在任意 DSH 会话旁开一个隐藏、可保存的侧聊：继承完整对话，默认不写工作区，确认后把结果单向带回主会话。'
+  en: 'A side chat that doesn't dead-end: keep the full context, quote and attach while you think, then save it as a real session or send back only the result you confirm.'
+  zh: '不是开到一半就断掉的侧聊：继承完整上下文，引用、附件随手可用；想留下就保存成正式会话，想推进就只把确认过的结果带回主会话。'

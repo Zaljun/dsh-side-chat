@@ -3,7 +3,8 @@
 [English](README.md) · **中文**
 
 在任意 DSH 会话旁打开一条隐藏的侧边对话。它从该会话的**完整对话**起步——包括正在进行的
-那一回合（冻结为 `interrupted`）——并且可以另存为普通顶层会话。
+那一回合（冻结为 `interrupted`）——并且可以另存为普通顶层会话。和普通侧聊不同，它不会
+开到一半就断掉：想留下就保存成正式会话，想推进就只把确认过的结果带回主线程。
 
 版本 **2.6.0**；变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -20,7 +21,7 @@
 ## 一眼看懂
 
 - **是会话旁的对话，不是一个新任务。** 隐藏线程从会话的**完整对话**起步，包括进行中的
-  回合（冻结为 `interrupted`）；主线程不受影响。
+  回合（冻结为 `interrupted`）；主线程不受影响。可以引用、粘贴附件后再继续想。
 - **默认不写工作区。** 边界由 Host 用按会话限定的工具 guard 与根 guard 强制执行，不是
   一句提示词。输入区的徽标只对当前线程开启编辑；关闭、保存或重载后恢复。
 - **可另存为普通顶层会话。** 源线程会被标记为已保存并关闭，因此始终只有一份可写副本。
@@ -51,9 +52,9 @@
 
 ## 截图
 
-![主会话旁打开的侧边对话：继承历史默认折叠，保存/回传控件可见](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/zh/screenshots/01-main-session.png)
+![故事板：带完整上下文在侧聊里想；只回传确认过的结果；或保存成正式会话](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/00-storyboard-zh.png)
 
-![在侧聊面板里展开继承的对话](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/zh/screenshots/annotated/03-sidechat-inherited.png)
+![主会话旁打开的侧边对话：继承历史默认折叠，保存/回传控件可见](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/zh/screenshots/01-main-session.png)
 
 ![回传到主会话对话框的「委托」模式：任务、验收标准、摘要与确认框](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/zh/screenshots/annotated/07-forward-dialog.png)
 

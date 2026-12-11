@@ -4,7 +4,9 @@
 
 Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
-`interrupted`), and can be saved as a normal top-level session.
+`interrupted`), and can be saved as a normal top-level session. Unlike a plain
+side chat, it does not dead-end: save the thread as a real session, or forward
+only the confirmed result back to the main thread.
 
 Version **2.6.0**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
 
@@ -22,7 +24,8 @@ walkthrough of side chat, save and forward.
 
 - **A real conversation beside the session, not a new task.** A hidden thread
   starts from the session's **full conversation**, including the turn in progress
-  (frozen as `interrupted`); the main thread stays untouched.
+  (frozen as `interrupted`); the main thread stays untouched. Quote, paste and
+  attach while you think.
 - **No workspace writes by default.** The boundary is enforced by the Host with a
   scoped tool guard and a root guard, not by a prompt. The composer badge opts a
   live thread into editing; closing, saving or reloading resets it.
@@ -62,9 +65,9 @@ auto-creates the same empty thread and replaces itself with it.
 
 ## Screenshots
 
-![A side chat open beside the main session, with the inherited history folded and the save/forward controls visible](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/01-side-chat.png)
+![Storyboard: think in a side chat with the full context; forward one confirmed result; or save the thread as a real session](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/00-storyboard.png)
 
-![The inherited conversation revealed in the side chat pane](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/05-inherited-context.png)
+![A side chat open beside the main session, with the inherited history folded and the save/forward controls visible](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/01-side-chat.png)
 
 ![Forward to main session dialog in Delegate mode, with task, acceptance criteria, summary and the confirmation checkbox](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/03-forward-dialog.png)
 
