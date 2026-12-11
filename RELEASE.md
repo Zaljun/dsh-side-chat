@@ -34,7 +34,7 @@ raw 校验通过（均返回 200）：`docs/assets/icon-180.png`、根 `screensh
 `docs/assets/market/00-storyboard-zh.png`、`docs/preview.svg`。`npm publish` 已完成并审批，
 `dist-tags.latest = 2.6.0`，发布 tarball 的 `gitHead` 为 `7c69e33`。
 
-**市场 PR**：已提交 [awesome-dsh-plugin#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（更新既有条目的描述与图标，+3/−2，仅 1 个文件），等待维护者合并。**GitHub release**：可选，tag `v2.6.0` 已就位。
+**市场 PR**：已提交 [awesome-dsh-plugin#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（更新既有条目的描述与图标，+3/−2，仅 1 个文件），等待维护者合并。**GitHub Release**：已创建 [v2.6.0](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.6.0)，附 npm tarball 资产。
 
 ## 已完成（本地）
 
@@ -132,9 +132,9 @@ Approve（带 2FA）后才公开。批准前 `npm view` 返回 404、重复 `npm
   tarball 21 文件、`shasum = cf7ce2dab5264247a84925cc03959307a8d2162d`（与本地 pack 一致）、
   `unpackedSize = 2779167`；干净目录安装后版本 / 引擎 / 入口文件与 `require` 导出正常。
 - [x] 市场 PR：已提交 [#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（2026-12-11），等待合并。
-- [ ] GitHub Release `v2.6.0`：待执行。
+- [x] GitHub Release `v2.6.0`：已创建（附 npm tarball 资产）。
 
-## 待执行（市场 PR 合并与 GitHub Release）
+## 待执行（市场 PR 合并）
 
 - **市场 PR**：已提交 [#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（2026-12-11），等待维护者合并；维护者可能要求调整描述或图标。原流程备忘（仓库需在 2026-12-02 12:02 +08 之后才满 1 天）：
    fork `awesome-dsh-plugin/awesome-dsh-plugin`，把 `market/Zaljun__dsh-side-chat.yml`

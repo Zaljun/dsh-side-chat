@@ -386,4 +386,4 @@ status/save/transcript/prompt 均 403 `not-a-side-chat`。alpha4 的 401/跨域�
   `READ_ONLY_TOOLS, apply, classifyChild, inject`。
 - raw 校验（`main`）：`docs/assets/icon-180.png`、根 `screenshots.json`（方案 A 6 张）、
   `docs/assets/market/00-storyboard-zh.png`、`docs/preview.svg` 均返回 200。
-- 市场 PR：已提交 [awesome-dsh-plugin#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（更新既有条目，+3/−2，1 个文件），等待维护者合并。`n- 尚未执行：GitHub Release `v2.6.0`（可选）。
+- 市场 PR：已提交 [awesome-dsh-plugin#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（更新既有条目，+3/−2，1 个文件），等待维护者合并。`n- GitHub Release `v2.6.0`：已创建（附 npm tarball 资产）。

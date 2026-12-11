@@ -37,7 +37,7 @@ were pushed. Raw checks return 200: `docs/assets/icon-180.png`, the root `screen
 `npm publish` completed and was approved: `dist-tags.latest = 2.6.0`, and the published tarball's
 `gitHead` is `7c69e33`.
 
-**Marketplace PR**: opened [awesome-dsh-plugin#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427) (updates the existing entry description and icon, +3/-2, one file) and is waiting for a maintainer to merge. **GitHub release**: optional, tag `v2.6.0` is in place.
+**Marketplace PR**: opened [awesome-dsh-plugin#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427) (updates the existing entry description and icon, +3/-2, one file) and is waiting for a maintainer to merge. **GitHub Release**: created [v2.6.0](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.6.0) with the npm tarball attached.
 
 ## Completed (Local)
 
@@ -134,9 +134,9 @@ After the first publish, the registry leaves a `0.0.0-stage` placeholder version
   `unpackedSize = 2779167`; a clean-directory install resolves the version, engines, entry files and
   the `require` exports.
 - [x] Marketplace PR: opened as [#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427) (2026-12-11), waiting to be merged.
-- [ ] GitHub Release `v2.6.0`: pending.
+- [x] GitHub Release `v2.6.0`: created with the npm tarball attached.
 
-## Pending (Marketplace PR merge and GitHub Release)
+## Pending (Marketplace PR merge)
 
 - **Marketplace PR**
 
