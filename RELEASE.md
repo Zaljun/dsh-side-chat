@@ -1,9 +1,11 @@
 # SideChat 发布清单（@j3s5i3/dsh-side-chat）
 
+**中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/RELEASE.en.md)
+
 状态：2026-12-11，**2.6.0 发布准备完成，尚未 publish**。上一版 2.5.2 已发布
 （npm `@j3s5i3/dsh-side-chat@2.5.2`，GitHub `v2.5.2`）。2.6.0 门禁已全部通过：
 7 个 smoke、双宿主 GUI e2e 各 44/44、注入场景各 11/11、手工 24 条场景无问题、
-公开文档门禁 9/9、`npm pack` 19 文件（含两张图）。
+公开文档门禁 14/14、`npm pack` 20 文件（files 清单 19 + 自动带入 README.zh；含四张图）。
 
 ## 发布参数
 
@@ -23,9 +25,9 @@
 | 双宿主 `sidechat.e2e`（0.2.2-rc.5 / 0.2.3-alpha.4） | 各 44/44 |
 | `handoff-injection.e2e`（SC-01 / SC-11 / SC-14） | 各 11/11 |
 | 手工 `SCENARIOS-HANDOFF` 24 条 | 用户执行，无问题 |
-| `node tools/check-public-docs.cjs` | 9/9，PUBLIC DOCS OK |
-| `node tools/release-check.cjs` | RELEASE CHECK OK（19 files, 2.6.0） |
-| `npm pack --dry-run` | 19 文件（含 docs/diagrams），无内部文档/设计/测试 |
+| `node tools/check-public-docs.cjs` | 14/14，PUBLIC DOCS OK |
+| `node tools/release-check.cjs` | RELEASE CHECK OK（files 清单 19，2.6.0） |
+| `npm pack --dry-run` | 20 文件（19 + README.zh；含 docs/diagrams），无内部文档/设计/测试 |
 
 **尚未执行**（需要发布动作）：`git tag v2.6.0`、push、`npm publish`、市场 PR、GitHub release。
 发布前必须先把 `feat/2.6.0` 合入默认分支 `main`：README 的演示图 / GIF 与 market yml 的
@@ -144,4 +146,4 @@ Approve（带 2FA）后才公开。批准前 `npm view` 返回 404、重复 `npm
   但 fork `awesome-dsh-plugin/awesome-dsh-plugin` 仍需该账号的权限（或由你手动提 PR）。
 - **市场仓库年龄**：创建于 2026-12-01，2026-12-02 12:02 之后已满 1 天，当前满足门槛；gate 会自动重跑，不用重新提交。
 - **描述夸大/分类不符**：维护者可能要求修改；当前描述与代码一致，分类用 `session`。
-- **回退源**：桌面 `SideChat-2.3.2.zip`、`C:\Users\J3S5I3J\Documents\dsh-plugins\SideChat-2.3.2\dsh-side-discussion-2.3.2`。
+- **回退源**：`SideChat-2.3.2.zip` 与本地归档 `dist/SideChat-2.3.2/`。

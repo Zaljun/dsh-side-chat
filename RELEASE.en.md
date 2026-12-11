@@ -1,0 +1,150 @@
+# SideChat Release Checklist (@j3s5i3/dsh-side-chat)
+
+[English](RELEASE.en.md) · [中文](RELEASE.md)
+
+Status: 2026-12-11, **2.6.0 release preparation complete, not yet published**. The previous
+version 2.5.2 has been released (npm `@j3s5i3/dsh-side-chat@2.5.2`, GitHub `v2.5.2`).
+All 2.6.0 gates have passed: 7 smoke tests, dual-host GUI e2e 44/44 each, injection
+scenarios 11/11 each, manual 24 scenarios with no issues, public documentation gate 14/14,
+`npm pack` 20 files (19 in the `files` list + auto-included README.zh; including four images).
+
+## Release Parameters
+
+- npm: `@j3s5i3/dsh-side-chat` (the bare name `dsh-side-chat` is taken by another project and cannot be used)
+- GitHub: `Zaljun/dsh-side-chat` (public, already created, currently an empty repository)
+- License: MIT, attribution Zaljun
+- Version: **2.6.0** (package.json / README / DESIGN / CHANGELOG / RELEASE aligned)
+- UI title stays "侧边对话 / Side chat"
+- Marketplace entry: `data/plugins/Zaljun__dsh-side-chat.yml`, name `Zaljun/dsh-side-chat`, category `session`
+
+## 2.6.0 Release Gates (2026-12-11)
+
+| Check | Result |
+|---|---|
+| `node --check index.js/client.js/tools/*.cjs` | Passed |
+| 7 smoke tests (client / save / routes / handoff-queue / resources / storage / archive) | All green |
+| Dual-host `sidechat.e2e` (0.2.2-rc.5 / 0.2.3-alpha.4) | 44/44 each |
+| `handoff-injection.e2e` (SC-01 / SC-11 / SC-14) | 11/11 each |
+| Manual `SCENARIOS-HANDOFF` 24 scenarios | Executed by the user, no issues |
+| `node tools/check-public-docs.cjs` | 14/14, PUBLIC DOCS OK |
+| `node tools/release-check.cjs` | RELEASE CHECK OK (19 manifest files, 2.6.0) |
+| `npm pack --dry-run` | 20 files (19 + README.zh; including docs/diagrams), no internal docs/design/tests |
+
+**Not yet executed** (requires release actions): `git tag v2.6.0`, push, `npm publish`,
+marketplace PR, GitHub release.
+Before releasing, `feat/2.6.0` must first be merged into the default branch `main`: the
+README demo images / GIF and the market yml's `icon` use raw URLs from `main`, and the
+registry nightly task also reads the root `screenshots.json` from `main`'s HEAD.
+
+## Completed (Local)
+
+- [x] 1 Metadata: added `license`/`author`/`repository`/`homepage`/`bugs`/`keywords`/`publishConfig.access` to `package.json`; top-level `engines.dsh: ">=0.2.2-rc.2 <0.3.0-0"`; removed `private`; kept `dsh.bundle`/`dsh.client`/`files`.
+- [x] 2 Rename: `cordis.patch.yml:3`, `client.js:19` and `:30`; `KIND`, `STORAGE_KEY`, `HANDOFF_SOURCE_KIND='plugin:dsh-side-discussion'` keep their original values to preserve existing data and handoff ownership.
+- [x] LICENSE: MIT, Copyright (c) 2026 Zaljun.
+- [x] 3 Documentation: README gains Install/License sections; CHANGELOG gets "Public Release" at the top; the source-machine path in `DESIGN.md:5` is replaced with the repository URL.
+- [x] 4 2.3.3 fix: when both the live child and the in-memory mirror are missing, `save` reads the persistent log with `sessionPersistence.open(childId, 'read')` (`readStoredChild` in `index.js`); CHANGELOG/DESIGN/README updated.
+- [x] 5 Test baseline (2026-12-07, 2.5.2):
+  - `node --check` all green (index.js / client.js / tools/*.cjs);
+  - `node tools/smoke-client.cjs` → `SMOKE OK (activation)` (80 items, including draft / inline quote editor / chip atomicity assertions);
+  - `node tools/smoke-save.cjs` → `SMOKE OK (save fallback)` (37 items, including the F4 empty-thread case);
+  - `node tools/smoke-routes.cjs` → `SMOKE OK (route boundary)` (56 items, including 9 root-guard allowlist items and 14 ownership assertions);
+  - `node tools/smoke-handoff-queue.cjs` → `SMOKE OK (handoff queue)` (62 items, 2.5.2 queued handoff / in-flight continue);
+  - `node tools/release-check.cjs` → `RELEASE CHECK OK` (15 files, 2.5.2);
+  - `npm pack` → 15 files, tarball 94.2 kB / unpacked 311.9 kB; after unpacking, `node --check` and the ESM import pass.
+- [x] 6 Profile reinstall: dependencies and bundles switched to `@j3s5i3/dsh-side-chat`; the old `@local` junction has been cleaned up; `POST /side-discussion/api/nope` → 403.
+- [x] Local commit `8c80a8c`, tag `v2.3.2`, remote `origin` configured (2.3.2 history).
+- [x] Marketplace entry draft: `market/Zaljun__dsh-side-chat.yml`.
+- [x] 2.3.4 local commit `9eecfcc` (includes `tests/`, `tools/smoke-routes.cjs`, `tools/release-check.cjs`, and the four items: allowlist / drag / control unification / dark-theme text color).
+- [x] 2.3.5 composer draft: `client.js` draft storage/debounce/LRU/quota fallback + attachment memory stash; docs and `tests/RESULTS-2.3.5.md` synced; `node --check`, the three smokes, and release-check all green.
+- [x] 2.3.5 local commit `92e1e8e` (docs `4758f5c`, L6 record `9920627`).
+- [x] Local tag `v2.3.5` (2026-12-06, tagged after L6 passed; push pending GCM login).
+- [x] 2.4.0 selection quote: `client.js` gains a per-session temporary takeover of `inputActions.insertQuote`, turning the selection into a `> ` quote block inserted into the draft; docs and `tests/RESULTS-2.4.0.md` synced;
+  `node --check`, the three smokes, and release-check all green.
+- [x] 2.4.1 quote card: the `insertQuote` takeover is changed to write a quote card at the top of the input area
+  (`MAX_QUOTES=8`, `MAX_QUOTE_CHARS=8000`, in-memory stash, `×` delete), serialized into a `> ` block on send; README/DESIGN/CHANGELOG/PLAN and `tests/RESULTS-2.4.1.md`
+  synced; `node --check` 15 files, smoke-client (65 items), smoke-save (29),
+  smoke-routes (42), release-check (15 files, 2.4.1) all green.
+- [x] 2.5.0 inline quote editor (Plan A): `client.js` switched to contenteditable,
+  quote chips inserted at the caret and mixed with the body, segments draft (v2) with migration from the old plain text,
+  host-isomorphic serialization; README/DESIGN/CHANGELOG/PLAN and `tests/RESULTS-2.5.0.md`
+  synced; `node --check` 15 files, smoke-client (76 items), smoke-save (29),
+  smoke-routes (42), release-check (15 files, 2.5.0) all green.
+- [x] 2.5.1 chip atomicity fix: `contenteditable="false"` + `quoteChipOf` guards for selection /
+  insertion / Backspace; `tests/RESULTS-2.5.1.md`; smoke-client 78 items; the other gates
+  same as 2.5.0; local commit `bd83e1c`, tag `v2.5.1` (docs `10e98b7`).
+- [x] 2.5.1 F4 fix: saving an empty thread no longer creates an empty top-level session. `hasConversation` counts only
+  the child's own messages after `session/end-seed` (inherited parent history does not count), otherwise 409
+  `child-empty`; the client shows "No history to save"; smoke-save 37 items. Commit
+  `c852ef7`, tag `v2.5.1` re-tagged to that commit; user re-test PASS on 2026-12-07 02:34.
+- [x] 2.5.1 B5 fix: registered a title slot for the host `subagentchat` tab, reading the live
+  session title from `sessions.list` (falling back to `Side chat`), with the title following after the first question; the host was not modified. e2e
+  `tests/e2e/sidechat.e2e.cjs` 9/9 (including the title updating after the first question). Commits `1c466e9` /
+  `a8da591`, tag `v2.5.1` finally points to the release commit (including that e2e assertion).
+- [x] 2.5.2 G2 fix: the queued inform handoff is changed to use `setImmediate` to escape the host
+  `Session.commit()` publish window before appending, and re-checks `agentIsRunning` before the append (if a new
+  turn has already started, wait for the next `turn/end`); failures are retried a limited number of times (3 × 60ms), and if it still fails, warn + write
+  `stage:'append', ok:false` audit; no more appends after unload. Added
+  `tools/smoke-handoff-queue.cjs` (62 items) + mutation check (2/2 detected).
+- [x] 2.5.2 G7 fix: the Host records the in-flight continue by `parentSessionId + handoffId`,
+  and a second continue during queueing returns 409 `already-active` (log-scan takeover, followup error cleanup,
+  10-minute fallback); the client treats `already-active` as "already continued", and the card goes straight to completed.
+- [x] 2.5.2 gates: `node --check` all green; smoke-client 80, smoke-save 37,
+  smoke-routes 56, smoke-handoff-queue 62, release-check 31 (15 files, 2.5.2).
+- [x] 2.5.2 GUI re-test (isolated instance 9604, 2026-12-07 17:39–17:47): G2 PASS (within 30s after the turn ends,
+  a handoff card appears in the main session; audit `stage:'append' ok:true`); G7 PASS (replaying the same
+  `handoffId` returns 409 `already-active`, once while idle and once while running). Record in
+  `tests/RESULTS-2.5.2.md`; evidence `.e2e/G2fix.png`, `.e2e/G7api.png`.
+- [x] 2.5.2 J group (upgrade/rollback, isolated instance 9606, 2026-12-07 18:05–18:25): J1 (2.3.2 → 2.5.2)
+  PASS, J2 (link ↔ tarball) PASS, J3 (rollback to 2.3.2) PASS; record in
+  `tests/RESULTS-2.5.2.md` §4.
+- [x] Pre-release hardening (2026-12-08): routes gained session ownership checks — `prompt` / `stop` /
+  `set-editable` / `select-model` / `save` / `handoff` accept only side chats created by this plugin whose
+  `parentSession` matches, otherwise 403 `not-a-side-chat`; `create` rejects starting from
+  another side chat (409 `nested-side-chat`). `smoke-routes` grew to 56 items
+  (+14); the fake children in `smoke-save` / `smoke-handoff-queue` now provide header and
+  descriptor.
+- [x] Local tag `v2.5.2` (tagged on the release commit on 2026-12-07; re-tagged on 2026-12-08 to the hardening commit
+  HEAD, no further change needed before pushing).
+
+## Release Results (2026-12-08)
+
+- [x] GitHub push: remote `main` and `v2.5.2` both point to `bac83e5` (verified on 2026-12-08).
+- [x] npm publish: `@j3s5i3/dsh-side-chat@2.5.2`, `dist-tags.latest = 2.5.2`,
+  public time 2026-12-07T17:33:04Z; the package page has 15 files and `gitHead` is `bac83e5`.
+- [x] Release verification: the published tarball is downloadable (sha512 matches the local pack, 15 files);
+  `npm i @j3s5i3/dsh-side-chat@2.5.2` succeeded in a clean `.tmp/install-check` directory,
+  with `index.js` / `client.js` both present.
+
+**Release process note (npm staged publishing)**: since 2026, npm stages a version first by default;
+a successful `npm publish` only means staging is complete, and the package must be approved (with 2FA)
+in npmjs.com → **Staged Packages** before it becomes public. Before approval, `npm view` returns 404 and a repeated `npm publish` reports
+`E409 Cannot publish over previously staged version`; background/scripted processes cannot perform this step.
+After the first publish, the registry leaves a `0.0.0-stage` placeholder version (described as
+"Temporary package placeholder for staged publishing"), which is a normal artifact and does not affect installation.
+
+## Pending (Only the Marketplace PR Remains)
+
+- **Marketplace PR** (the repository only qualifies 1 day after 2026-12-02 12:02 +08):
+  fork `awesome-dsh-plugin/awesome-dsh-plugin`, put `market/Zaljun__dsh-side-chat.yml`
+  at `data/plugins/Zaljun__dsh-side-chat.yml`, and in the registry repository run
+  `npm ci && node scripts/generate-readme.mjs` as a self-check, then open a PR with the
+  `pr-body.md` template checked off. At most 3 entries per PR; if `held: author`, push to the same branch + one comment explaining.
+- Optional: icon (a GitHub-hosted 180px PNG; SVG is not accepted), `screenshots.json` (1–8 images inside the repository).
+
+## After Release
+
+- [x] npm verification (2026-12-08): `dist-tags.latest === 2.5.2`, tarball downloadable (15 files),
+  clean-directory install succeeded; `@j3s5i3/dsh-side-chat` can now be installed from the DSH plugin page.
+- [ ] GitHub Release `v2.5.2` (optionally with the tarball asset).
+- [ ] After the marketplace entry is merged, search "Side chat" in the plugin marketplace to confirm the card, version and install button.
+- [ ] Maintain the CHANGELOG per semver going forward.
+
+## Risks and Mitigations
+
+- **The npm scope is not yours**: `@j3s5i3` must belong to your npm account or organization; otherwise change the package name (e.g. `@zaljun/dsh-side-chat`) and re-run stages 1–2.
+- **Missed renames**: `cordis.patch.yml:3`, the profile dependency, and both ids in client.js are all required, otherwise the plugin does not load or the button does not appear.
+- **Marketplace repository PR credentials**: forking and opening a PR require a GitHub login; GCM can already push `Zaljun/dsh-side-chat`,
+  but forking `awesome-dsh-plugin/awesome-dsh-plugin` still requires that account's permission (or you open the PR manually).
+- **Marketplace repository age**: created on 2026-12-01, more than 1 day old after 2026-12-02 12:02, so the threshold is currently met; the gate re-runs automatically, no need to resubmit.
+- **Overstated description / wrong category**: maintainers may ask for changes; the current description matches the code, and the category is `session`.
+- **Rollback source**: `SideChat-2.3.2.zip` and the local archive `dist/SideChat-2.3.2/`.

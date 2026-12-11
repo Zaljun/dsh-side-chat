@@ -148,7 +148,7 @@
 | E-07 P1 | **locale**：`meta.description` = 一句话功能 + 使用范围 + 风险提示 + 不安装时的状态；zh/en 同步。 | 两语言一致。 |
 | E-08 P1 | **市场文案**：`.github/market.yml` 与 PR body 去内部信息，与 E-07 同步。 | 评审。 |
 | E-09 P0 | **禁用词门禁**：脚本检查 `Plan [A-Z]`、`lead/agent-N`、`跑一轮`、`你让我`、`m00`、`§`、私有路径；CI 运行。 | CI 红则阻断。 |
-| E-10 P1 | **打包审计**：19 文件（含两张图）→ 目标清单；排除内部文档/测试脚本/.work/.tmp/.e2e；tarball 安装验证。 | `dsh plugin add` 通过。 |
+| E-10 P1 | **打包审计**：20 文件（含两张图）→ 目标清单；排除内部文档/测试脚本/.work/.tmp/.e2e；tarball 安装验证。 | `dsh plugin add` 通过。 |
 | E-11 P2 | **COMPAT 内部化**：同 C-04，不提交、不发布。 | 同 C-04。 |
 | E-12 P1 | **截图资源**：`docs/screenshots/*.png`（light/dark），README/GUIDE 引用，alt 文本。 | 渲染检查。 |
 

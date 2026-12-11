@@ -16,8 +16,11 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const targets = [
   'README.md',
+  'README.zh.md',
   'DESIGN.md',
+  'DESIGN.en.md',
   'CHANGELOG.md',
+  'CHANGELOG.en.md',
   'docs/DETAIL.md',
   'docs/DETAIL.zh.md',
   'docs/guide/GUIDE.en.md',

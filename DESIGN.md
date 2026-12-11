@@ -1,5 +1,7 @@
 # PLG-SideChat 插件设计文档
 
+**中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/DESIGN.en.md)
+
 - 版本：2.6.0
 - 日期：2026-12-11（2.6.0；2.5.2 于 2026-12-07）
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）

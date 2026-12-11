@@ -451,7 +451,7 @@
 
 ### K2 包内容（P0，lead）
 - 命令：`npm pack --dry-run --cache .tmp/npm-cache`
-- 预期：17 个文件（含 `docs/diagrams/*.png`）；不含 `.work/`、`tests/`、`tools/`；解包后 `node --check` 与 import 通过。
+- 预期：20 个文件（含 `docs/diagrams/*.png`）；不含 `.work/`、`tests/`、`tools/`；解包后 `node --check` 与 import 通过。
 - 结果：`[ ] PASS  [ ] FAIL` 备注：
 
 ### K3 publish dry-run（P0，lead）

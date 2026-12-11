@@ -1,0 +1,114 @@
+# Changelog
+
+[English](CHANGELOG.en.md) · [中文](CHANGELOG.md)
+
+User-facing version changes. Incident retrospectives, verification records and internal design details are not part of this file; see `design/` in the repository for maintainer documentation.
+
+## 2.6.0 — 2026-12-11
+
+### Added
+
+- **Handoff v2**: four modes "Inform / Delegate / Ask / Continue". Ask must have an explicit question; Delegate must have a task and at least one acceptance criterion; Continue pre-fills the main task (editable), with the side-chat content used only as context; Inform does not wake the main session. The summary is editable and used only for the card, not included in the model text; preview is optional, and sending is validated by the Host; delivery is one-way, and answers and results stay in the main session.
+- **Multi-turn selector**: when handing off, context can be selected from the side chat's closed turns (at most 100 turns, 20k per field, 200k total).
+- **Pasted attachments**: screenshots or files can be pasted directly into the composer, through the same path as picking attachments; 8-item cap, with per-file and total size validation.
+- **Lifecycle and storage**: side chats have Open / Released / Closing / Closed states and support presence / close / status; closing or saving asynchronously archives the side chat's own events; the next normal start reclaims old host logs, while archives are kept; the sidebar gains a "Side chat archive" page (list, search, read-only transcript, cleanup).
+- **Offline CLI**: `dsh-side-chat-prune` (dry-run / apply / backup / restore / import / mark-closed).
+
+### Changed
+
+- The read-only badge now reads "No workspace writes"; the allowlist keeps web search and drops runtime inspection and job output.
+- Saving marks `savedAs` and closes the source side chat, ensuring there is only one writable copy; repeated saves idempotently return the existing branch.
+- Handoff dialog: four-segment tabs, summary, acceptance criteria and an optional preview; it closes automatically after a successful send and keeps a "delivered/queued" notification in the side chat.
+
+### Fixed
+
+- When an old thread's descriptor sits in the seed prefix, opening the thread now writes it back to the correct position, restoring the history and tab title.
+- Archive titles prefer the session's latest title; older archives are backfilled in the background at startup.
+- After a cold resume, side chats are identified by both header and descriptor criteria, avoiding missed detections.
+
+### Compatibility
+
+- Supports DSH `>=0.2.2-rc.2 <0.3.0-0`; the GUI suite passes on both 0.2.2-rc.5 and 0.2.3-alpha.4.
+- On 0.2.3, trust checks are handled by host route authentication; the plugin additionally validates Origin/Host, security headers and the JSON content type.
+
+## 2.5.2 — 2026-12-07
+
+- **Security**: handoff, save, stop and permission routes now validate session ownership; starting a side chat from another side chat is rejected.
+- **Security**: refreshing or closing the page revokes the edit permission granted for the current session; the Host requires an explicit `confirmed`.
+- **Fix**: Inform handoffs sent while the main session is running are no longer silently dropped; a repeated Continue returns 409.
+- Release materials and documentation aligned with the released version.
+
+## 2.5.1 — 2026-12-06
+
+- Quote chips are now atomic inline objects: not editable inside the chip, deleted as a whole by Backspace at the boundary, and the blue text no longer leaks into the body.
+- The right-pane tab title follows the first question.
+- Saving an empty thread returns 409 and no longer creates an empty session.
+
+## 2.5.0 — 2026-12-06
+
+- The composer is upgraded to an inline quote editor: selecting text creates quote chips that can be mixed with the body.
+- While the main session is running, the entry point falls back to the composer's ambient row, so there is only one entry point at any time.
+
+## 2.4.1 — 2026-12-06
+
+- Inline quote chips mix with the body, can be deleted, persist across refreshes, and render as native quote blocks after sending.
+
+## 2.4.0 — 2026-12-06
+
+- Selecting side-chat text can now insert it as a quote in the composer.
+
+## 2.3.5 — 2026-12-06
+
+- Composer drafts are kept per thread and restored after switching tabs and refreshing; they are cleared only after a successful send.
+
+## 2.3.4 — 2026-12-02
+
+- `validate_dsh_ui` / `render_ui` added to the answer output surface allowlist.
+- Files can be dragged anywhere on the panel to add attachments; tool-row control sizing and interactions are unified; the send button is readable in the dark theme.
+
+## 2.3.3 — 2026-12-01
+
+- Save falls back to the persistent session log: a side chat can still be saved as a top-level session after a refresh or restart.
+
+## 2.3.2 — 2026-11-27
+
+- Handoff bodies in inherited history are no longer displayed as local user input.
+
+## 2.3.1 — 2026-11-27
+
+- Handoff cards render only in their owning main session; the side chat's inherited history no longer shows interactive buttons.
+
+## 2.3.0 — 2026-11-27
+
+- Model selection supports reasoning effort; models without reasoning information hide that option.
+
+## 2.2.2 — 2026-11-27
+
+- Once a handoff card appears, the raw body is hidden, with a "Show body / Hide body" toggle.
+
+## 2.2.1 — 2026-11-27
+
+- Handoff messages are persisted with user source so cards render correctly in the main session; older messages remain as native context lines.
+
+## 2.2.0 — 2026-11-27
+
+- The custom composer supports attachments: images and regular files, with files handed to the model as read-only paths.
+- The request body limit is raised to 16 MiB, leaving room for encoded images.
+
+## 2.1.0 — 2026-11-27
+
+- The entry point now immediately creates an empty thread and opens the real chat interface: the composer is docked at the bottom, and the read-only/history/save/model controls are visible from the start; the first question names the thread.
+
+## 2.0.2 — 2026-11-27
+
+- Old side chats can continue after a DSH restart: cold resume prefers `agents.resume` and mounts the parent session preset.
+
+## 2.0.1 — 2026-11-27
+
+- The edit badge follows the Host state, so "Host editable but UI shows read-only" no longer occurs.
+- Fixed the read-only allowlist computation to avoid hiding `read` by mistake.
+
+## 2.0.0 — 2026-11-27
+
+- Runtime rewrite: side chats use the plugin's own hidden Session/Agent, the Host owns create/prompt/stop/save itself, the path no longer goes through the subagent manager, and no `subagent-settled` notification is delivered to the main session.
+- Retained the entry point, full history inheritance, save as a top-level session, explicit handoff and the default read-only boundary.

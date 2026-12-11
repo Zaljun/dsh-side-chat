@@ -1,5 +1,7 @@
 # Changelog
 
+**中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md)
+
 面向用户的版本变更。事故复盘、验证记录与内部设计细节不在本文件；维护者文档见仓库内 `design/`。
 
 ## 2.6.0 — 2026-12-11

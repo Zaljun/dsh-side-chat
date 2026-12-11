@@ -1,10 +1,12 @@
 # Side chat
 
+**English** · [中文](https://github.com/Zaljun/dsh-side-chat/blob/main/README.zh.md)
+
 Open a hidden side chat beside a DSH session. It starts from the session's
 **full conversation**, including the turn in progress (frozen as
 `interrupted`), and can be saved as a normal top-level session.
 
-Version **2.6.0**; see [CHANGELOG.md](CHANGELOG.md) for the change history.
+Version **2.6.0**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
 
 > This release is **2.6.0**: handoff v2, lifecycle/storage/archive, paste attachments,
 > and the dialog UX work. `package.json`, README, DESIGN, CHANGELOG, RELEASE and
@@ -15,6 +17,23 @@ Version **2.6.0**; see [CHANGELOG.md](CHANGELOG.md) for the change history.
 Read the [three-scene guide](https://github.com/Zaljun/dsh-side-chat/blob/main/docs/guide/GUIDE.en.md)
 ([中文](https://github.com/Zaljun/dsh-side-chat/blob/main/docs/guide/GUIDE.zh.md)) for a
 walkthrough of side chat, save and forward.
+
+## At a glance
+
+- **A real conversation beside the session, not a new task.** A hidden thread
+  starts from the session's **full conversation**, including the turn in progress
+  (frozen as `interrupted`); the main thread stays untouched.
+- **No workspace writes by default.** The boundary is enforced by the Host with a
+  scoped tool guard and a root guard, not by a prompt. The composer badge opts a
+  live thread into editing; closing, saving or reloading resets it.
+- **Save as a normal top-level session.** The source thread is marked saved and
+  closed, so there is only one writable copy.
+- **Forward one confirmed result.** Inform / Delegate / Ask / Continue; nothing is
+  delivered until you confirm, delivery is one-way, and answers stay in the main
+  session.
+- **Archive and revisit.** Closing or saving archives the side chat's own events
+  with a searchable transcript, metadata and a SHA-256 manifest; old host logs
+  are reclaimed on the next normal DSH start.
 
 ## Install
 
@@ -179,7 +198,7 @@ dsh-side-chat-prune --apply --yes --force --process-name "DeepSeek Harness"
 ```
 
 It skips archive-managed rows and preserves unknown state fields. See
-[DESIGN.md](DESIGN.md) for the archive layout and the CLI contract.
+[DESIGN.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/DESIGN.en.md) for the archive layout and the CLI contract.
 
 ## Forward
 
@@ -297,8 +316,8 @@ Shared behaviour:
   model-visible on the next user turn. Use the card's **Let the main session
   handle** button when you do want a turn immediately.
 
-See [DESIGN.md](DESIGN.md) for the current architecture and
-[CHANGELOG.md](CHANGELOG.md) for the change history.
+See [DESIGN.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/DESIGN.en.md) for the current architecture and
+[CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
 
 ## License
 
