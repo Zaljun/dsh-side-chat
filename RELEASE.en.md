@@ -37,7 +37,7 @@ were pushed. Raw checks return 200: `docs/assets/icon-180.png`, the root `screen
 `npm publish` completed and was approved: `dist-tags.latest = 2.6.0`, and the published tarball's
 `gitHead` is `7c69e33`.
 
-**Not yet executed** (requires release actions): marketplace PR, GitHub release.
+**Marketplace PR**: opened [awesome-dsh-plugin#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427) (updates the existing entry description and icon, +3/-2, one file) and is waiting for a maintainer to merge. **GitHub release**: optional, tag `v2.6.0` is in place.
 
 ## Completed (Local)
 
@@ -133,14 +133,14 @@ After the first publish, the registry leaves a `0.0.0-stage` placeholder version
   tarball 21 files, `shasum = cf7ce2dab5264247a84925cc03959307a8d2162d` (matches the local pack),
   `unpackedSize = 2779167`; a clean-directory install resolves the version, engines, entry files and
   the `require` exports.
-- [ ] Marketplace PR: pending.
+- [x] Marketplace PR: opened as [#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427) (2026-12-11), waiting to be merged.
 - [ ] GitHub Release `v2.6.0`: pending.
 
-## Pending (the Marketplace PR)
+## Pending (Marketplace PR merge and GitHub Release)
 
 - **Marketplace PR**
 
-- **Marketplace PR** (the repository only qualifies 1 day after 2026-12-02 12:02 +08):
+- **Marketplace PR**: opened as [#22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427) (2026-12-11), waiting for a maintainer to merge; they may ask for description or icon changes. Original process note (the repository only qualifies 1 day after 2026-12-02 12:02 +08):
   fork `awesome-dsh-plugin/awesome-dsh-plugin`, put `market/Zaljun__dsh-side-chat.yml`
   at `data/plugins/Zaljun__dsh-side-chat.yml`, and in the registry repository run
   `npm ci && node scripts/generate-readme.mjs` as a self-check, then open a PR with the

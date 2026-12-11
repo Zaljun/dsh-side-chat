@@ -1,6 +1,6 @@
 # Market submission PR body / 市场投稿 PR 正文
 
-> 用途：提交 `awesome-dsh-plugin/awesome-dsh-plugin` 的 PR 时，把下面「正文」整段粘进 PR 描述。
+> 状态：2026-12-11 已提交 [PR #22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（更新既有条目），等待维护者合并。> 用途：提交 awesome-dsh-plugin/awesome-dsh-plugin 的 PR 时，把下面「正文」整段粘进 PR 描述。
 > 投稿文件本体：本仓库 `market/Zaljun__dsh-side-chat.yml` → 市场仓库 `data/plugins/Zaljun__dsh-side-chat.yml`。
 > 正文中英各一份；按 PR 模板选择语言，或整段保留双语。
 
