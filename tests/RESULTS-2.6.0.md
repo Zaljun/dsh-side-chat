@@ -372,3 +372,18 @@ status/save/transcript/prompt 均 403 `not-a-side-chat`。alpha4 的 401/跨域�
   仍随界面语言切换。
 - 切换与重生成：`node tools/render-market-gallery.cjs --use a|b|c`；
   `node tools/render-market-gallery.cjs`。
+
+## 17. 2.6.0 发布验证（2026-12-11）
+
+- GitHub：tag `v2.6.0` = 发布提交 `7c69e33`（与 npm `gitHead` 一致）；`main` 已推送（含发布记录提交）。
+- npm：`@j3s5i3/dsh-side-chat@2.6.0`，`dist-tags.latest = 2.6.0`；tarball 由 registry 下载后
+  `shasum = cf7ce2dab5264247a84925cc03959307a8d2162d`（与本地 `npm pack` 一致），21 个文件，
+  `unpackedSize = 2779167`。
+- 解包检查：`node --check index.js / client.js / tools/prune-sidechats.cjs` 通过；21 个文件含
+  README.md / README.zh.md / DESIGN.md / CHANGELOG.md / LICENSE / docs/preview*.svg / docs/diagrams/*.png。
+- 干净目录安装：`npm i @j3s5i3/dsh-side-chat@2.6.0` 成功；版本 2.6.0、`engines.dsh`、
+  `dsh.client` / `dsh.bundle` 与主要文件齐全；`require('@j3s5i3/dsh-side-chat')` 导出
+  `READ_ONLY_TOOLS, apply, classifyChild, inject`。
+- raw 校验（`main`）：`docs/assets/icon-180.png`、根 `screenshots.json`（方案 A 6 张）、
+  `docs/assets/market/00-storyboard-zh.png`、`docs/preview.svg` 均返回 200。
+- 尚未执行：市场 PR、GitHub Release `v2.6.0`。

@@ -2,9 +2,9 @@
 
 [English](RELEASE.en.md) · [中文](RELEASE.md)
 
-Status: 2026-12-11, **2.6.0 release preparation complete; the code and tag are pushed to the public repository, npm not yet published**. The previous
-version 2.5.2 has been released (npm `@j3s5i3/dsh-side-chat@2.5.2`, GitHub `v2.5.2`).
-All 2.6.0 gates have passed: 7 smoke tests, dual-host GUI e2e 44/44 each, injection
+Status: 2026-12-11, **2.6.0 is released**: npm `@j3s5i3/dsh-side-chat@2.6.0` (latest); GitHub tag
+`v2.6.0` = `7c69e33` (matching the npm `gitHead`), and `main` contains the release commit plus the
+release record. The previous version 2.5.2 has been released. All 2.6.0 gates have passed: 7 smoke tests, dual-host GUI e2e 44/44 each, injection
 scenarios 11/11 each, manual 24 scenarios with no issues, public documentation gate 14/14,
 `npm pack` 21 files (20 in the `files` list + auto-included README.zh; including four diagrams and two detail images).
 
@@ -34,9 +34,10 @@ scenarios 11/11 each, manual 24 scenarios with no issues, public documentation g
 **Executed (2026-12-11)**: `feat/2.6.0` was fast-forwarded into `main`; tag `v2.6.0` and `main`
 were pushed. Raw checks return 200: `docs/assets/icon-180.png`, the root `screenshots.json`
 (scheme A, six images), `docs/assets/market/00-storyboard-zh.png`, `docs/preview.svg`.
+`npm publish` completed and was approved: `dist-tags.latest = 2.6.0`, and the published tarball's
+`gitHead` is `7c69e33`.
 
-**Not yet executed** (requires release actions): `npm publish` (staged publishing must be approved
-on npmjs.com), marketplace PR, GitHub release.
+**Not yet executed** (requires release actions): marketplace PR, GitHub release.
 
 ## Completed (Local)
 
@@ -124,18 +125,20 @@ in npmjs.com → **Staged Packages** before it becomes public. Before approval, 
 After the first publish, the registry leaves a `0.0.0-stage` placeholder version (described as
 "Temporary package placeholder for staged publishing"), which is a normal artifact and does not affect installation.
 
-## 2.6.0 Release Result (2026-12-11, in progress)
+## 2.6.0 Release Result (2026-12-11)
 
-- [x] GitHub push: remote `main` and tag `v2.6.0` point at the same release commit (verified 2026-12-11).
+- [x] GitHub push: remote tag `v2.6.0` = release commit `7c69e33` (matching the npm `gitHead`); `main` is pushed with the release record commit.
 - [x] Raw checks: icon / `screenshots.json` / marketplace first image / `docs/preview.svg` all return 200.
-- [ ] npm publish: pending (`npm publish`, then approve in npmjs.com -> Staged Packages).
+- [x] npm publish: `@j3s5i3/dsh-side-chat@2.6.0`, `dist-tags.latest = 2.6.0`, `gitHead = 7c69e33`;
+  tarball 21 files, `shasum = cf7ce2dab5264247a84925cc03959307a8d2162d` (matches the local pack),
+  `unpackedSize = 2779167`; a clean-directory install resolves the version, engines, entry files and
+  the `require` exports.
 - [ ] Marketplace PR: pending.
 - [ ] GitHub Release `v2.6.0`: pending.
 
-## Pending (npm publish and the Marketplace PR)
+## Pending (the Marketplace PR)
 
-- **npm publish**: run `npm publish` in the repository root, then approve with 2FA in npmjs.com -> Staged Packages.
-  The first publish leaves a `0.0.0-stage` placeholder version, which is normal.
+- **Marketplace PR**
 
 - **Marketplace PR** (the repository only qualifies 1 day after 2026-12-02 12:02 +08):
   fork `awesome-dsh-plugin/awesome-dsh-plugin`, put `market/Zaljun__dsh-side-chat.yml`
