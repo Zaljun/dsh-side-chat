@@ -28,6 +28,7 @@
 | `node tools/check-public-docs.cjs` | 14/14，PUBLIC DOCS OK |
 | `node tools/release-check.cjs` | RELEASE CHECK OK（files 清单 19，2.6.0） |
 | `npm pack --dry-run` | 20 文件（19 + README.zh；含 docs/diagrams），无内部文档/设计/测试 |
+| tarball 双宿主隔离复测（新 `DSH_HOME`，端口 9765/9766） | `sidechat.e2e` 各 44/44、`handoff-injection` 各 11/11、边界探针各 22/22 |
 
 **尚未执行**（需要发布动作）：`git tag v2.6.0`、push、`npm publish`、市场 PR、GitHub release。
 发布前必须先把 `feat/2.6.0` 合入默认分支 `main`：README 的演示图 / GIF 与 market yml 的

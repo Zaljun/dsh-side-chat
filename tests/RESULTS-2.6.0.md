@@ -269,3 +269,73 @@ E11s 双击只一条 delivery；E1–E10 全回归。
 
 宿主为隔离 `DSH_HOME` + 独立端口（9745 / 9746），插件以 `link:` 指向本仓库；
 跑完已停止实例。全量 24 条手工场景仍未执行。
+
+## 14. 2.6.0 发布前隔离复测（2026-12-11）
+
+> 目的：用**发布物本身**（npm tarball，非 `link:`）在全新隔离环境复跑发布门禁，确认
+> 2.6.0 可发布；测试会话与插件状态不写入日常 profile。
+> 环境：`.tmp/release-2.6.0/`；宿主 `0.2.2-rc.5`（本机安装版）与 `0.2.3-alpha.4`
+> （`.tmp/compat/l2/0.2.3-alpha.4`）；两套全新 `DSH_HOME`（`home-rc5` / `home-a4`）、
+> 新 profile `e2e`（`--from-default-profile web`）、独立端口 **9765 / 9766**。
+> 插件安装：`npm pack` → `j3s5i3-dsh-side-chat-2.6.0.tgz`（20 文件，1,778,934 B，
+> shasum `9e2b91f87a9d34d9b5283f09d4cdfbc013d43adc`）→
+> `dsh plugin --profile e2e add <tgz>`（pnpm 11.28.5）；安装后 `index.js` / `client.js`
+> 与仓库哈希一致，版本 2.6.0。模型凭证只复制到隔离 home，测试 profile 覆盖
+> `deepseek-account / deepseek-flash` + `locale: zh`（测试夹具，不改插件）。
+
+### 14.1 静态门禁
+
+| 门禁 | 结果 |
+|---|---|
+| `node --check`（index / client / tools 21 / e2e 4） | 27 文件全部通过 |
+| `smoke-client` / `smoke-save` / `smoke-routes` | 全部 exit 0 |
+| `smoke-handoff-queue` | exit 0，161 checks |
+| `smoke-resources` / `smoke-storage` / `smoke-archive` | 全部 exit 0 |
+| `node tools/release-check.cjs` | `RELEASE CHECK OK (19 files, version 2.6.0)` |
+| `node tools/check-public-docs.cjs` | `14/14`，`PUBLIC DOCS OK` |
+| `npm pack` | 20 文件（19 + 自动带入 `README.zh.md`），1,778,934 B |
+| 干净目录 `npm install <tgz>` | 成功；20 文件；`index.js`/`client.js`/prune 脚本 `node --check` 通过；`index.js` 哈希与仓库一致 |
+
+日志：`.tmp/release-2.6.0/gates/`、`npm-pack.json`。
+
+### 14.2 双宿主 GUI e2e（真实模型，隔离实例）
+
+| 宿主 | `sidechat.e2e` | `handoff-injection.e2e` | 证据 |
+|---|---|---|---|
+| `0.2.2-rc.5` | **44/44 PASS** | **11/11 PASS** | `.tmp/release-2.6.0/rc5-artifacts2`、`rc5-injection2` |
+| `0.2.3-alpha.4` | **44/44 PASS**（第二次；见 §14.4） | **11/11 PASS** | `.tmp/release-2.6.0/a4-artifacts2`、`a4-injection` |
+
+页面错误为 0；alpha4 的模型 chip 数 0（`/models` 返回 `available:false`）与 2.6.0 既有记录一致。
+覆盖 E1–E11s：主/侧回合、tab 标题、粘贴附件、四意图回传、预览=送达、多轮选择、保存/刷新、
+空线程 409、SC-01/SC-11/SC-14 注入语义。
+
+### 14.3 真实实例边界探针（每宿主 22/22）
+
+`probe-boundary.cjs` 对两个真实实例断言：无 cookie 401、跨域/`Origin: null` 403、缺
+`x-dsh-side-discussion` 403、GET 405、`text/plain` 415、未知方法 404、坏 JSON 400、
+null body 400；伪造 child/parent 的 prompt/status/save/transcript/set-editable/handoff
+全部拒绝（403/409，无 2xx），dryRun 预览 403 `not-a-side-chat`；真实主会话 id 的
+status/save/transcript/prompt 均 403 `not-a-side-chat`。alpha4 的 401/跨域由宿主栅栏
+返回纯文本、rc5 由插件返回 JSON，但两版本都拒绝。
+
+### 14.4 观察与判断
+
+- alpha4 **首次冷启动**时 `sidechat.e2e` 在 E2 超时（20 s 内未找到入口按钮）。原因是 E1 的
+  `waitForText(body, …)` 会先匹配到输入框里的用户原文，测试随即点「新会话」，与仍在上报的
+  主回合竞态；同实例第二次运行 **44/44**。判定为 e2e 断言/竞态弱点，不是插件行为缺陷；
+  后续可把 E1/E3 改为等待 assistant 气泡或回合结束。
+- 两宿主日志无插件 error/warn；无页面错误；未发现阻断发布的问题。
+
+### 14.5 隔离证据
+
+- 插件、宿主进程、凭证副本、会话与归档全部位于 `.tmp/release-2.6.0/`；e2e 仅监听
+  9765/9766（隔离探针另起 9767，已停止）。日常 `~/.dsh/side-discussion` 在测试窗口内无变化（最后写入 12:54:24，
+  早于测试启动）；日常 `~/.dsh/sessions` 的 13:08 写入来自当前发布会话自身，不是隔离实例；
+  13:05 的 `~/.dsh/llm-deepseek/files-v3.json` 刷新来自当前会话/GUI，另起隔离实例复测
+  启动前后该文件 mtime/大小不变，确认测试实例不写全局模型缓存。
+- 准备阶段一次误设 `DSH_HOME` 生成了仓库外的 `C:\Users\J3S5I3J\profiles\e2e`，已当场删除，
+  未写入日常 `.dsh`；正式运行改用仓库内隔离 home。
+
+**结论**：2.6.0 打包物在双宿主隔离环境通过全部门禁，未发现阻断问题；可以按 RELEASE.md
+执行合入 `main`、`git tag v2.6.0`、push、`npm publish` 与市场 PR。全量 24 条手工场景
+仍未在本轮重跑（沿用 §13 之前用户执行结果）。

@@ -29,6 +29,7 @@ scenarios 11/11 each, manual 24 scenarios with no issues, public documentation g
 | `node tools/check-public-docs.cjs` | 14/14, PUBLIC DOCS OK |
 | `node tools/release-check.cjs` | RELEASE CHECK OK (19 manifest files, 2.6.0) |
 | `npm pack --dry-run` | 20 files (19 + README.zh; including docs/diagrams), no internal docs/design/tests |
+| Tarball re-run on both hosts in isolation (fresh `DSH_HOME`, ports 9765/9766) | `sidechat.e2e` 44/44 each, `handoff-injection` 11/11 each, boundary probes 22/22 each |
 
 **Not yet executed** (requires release actions): `git tag v2.6.0`, push, `npm publish`,
 marketplace PR, GitHub release.
