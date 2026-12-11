@@ -42,7 +42,8 @@
 
 ### Screenshots, icon and diagrams / 截图、图标与图
 
-- The marketplace entry carries an `icon` URL; the repository root `screenshots.json` declares six static PNGs under `docs/assets/market/` in story order: storyboard → side-chat form → forward dialog → handoff card → saved session → the main session acting. 1600×1000, English UI, account chip masked.
+- The gallery has no caption API, so every image carries its own Chinese explanation. The active scheme (A) is a Chinese storyboard plus five captioned screenshots (1600×1160: title bar + 1600×1000 UI) under docs/assets/market/variants/a/; the root screenshots.json lists six images in story order: storyboard → side chat → forward dialog → handoff card → saved session → main-session execution.
+- Alternative schemes are checked in: screenshots.b.json (4 storyboard-style composites) and screenshots.c.json (4 images: storyboard + side chat + forward + save); see docs/assets/market/variants/README.md. The description still switches with the UI language (description.en / description.zh); only the gallery is Chinese-only.
 - The storyboard (`00-storyboard.png`) leads the gallery and shows the two exits plus quote/attachment details; the Chinese counterpart (`00-storyboard-zh.png`) is used by README.zh.
 - Motion stays out of the gallery: three English and three Chinese GIFs live under `docs/assets/{en,zh}/gifs/` for the README.
 - Lifecycle and save/close/forward diagrams: `docs/diagrams/` (English and Chinese). Manual: `docs/guide/`.

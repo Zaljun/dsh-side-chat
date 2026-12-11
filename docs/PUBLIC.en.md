@@ -14,7 +14,7 @@
 | User documentation | `README.md`, `DESIGN.md`, `CHANGELOG.md`, `docs/DETAIL*.md`, `docs/preview.svg`, `docs/preview.zh.svg`, `docs/diagrams/*.png`, `locale/*.json` | Yes | Describes only delivered / frozen behavior |
 | Bilingual docs | `README.zh.md`, `DESIGN.en.md`, `CHANGELOG.en.md`, `RELEASE.en.md`, `docs/PUBLIC.en.md`, `docs/guide/`, `docs/DETAIL.zh.md` | No (repository); the Chinese README/DESIGN/CHANGELOG originals ship with npm | Every public document has an English/Chinese counterpart, with a language switcher under the title |
 | Repository guide | `docs/guide/GUIDE.en.md`, `docs/guide/GUIDE.zh.md`, `docs/assets/en/`, `docs/assets/zh/` | No (repository) | Long guides and illustrations; images are referenced by repository-relative paths |
-| Marketplace assets | `screenshots.json`, `docs/assets/market/`, `docs/assets/icon-180.png` | No (repository) | The registry nightly task reads the root manifest; the icon is used by the market yml |
+| Marketplace assets | `screenshots.json`, `screenshots.{a,b,c}.json`, `docs/assets/market/` (including `variants/`), `docs/assets/icon-180.png` | No (repository) | The registry nightly task reads the root manifest; the icon is used by the market yml; A/B/C are gallery alternatives |
 | Runtime | `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`, `tools/prune-sidechats.cjs` | Yes | As defined by `files` in `package.json` |
 | Marketplace materials | `market/*.yml`, `market/PR-BODY.md` | No (for the marketplace repository) | Aimed at marketplace reviewers, still needs sanitizing |
 | Internal plans | `PLAN.md`, `PLAN-2.6.md`, `PRODUCT.zh.md` | No | Evolution, trade-offs, open items |

@@ -71,6 +71,8 @@ auto-creates the same empty thread and replaces itself with it.
 
 ![Forward to main session dialog in Delegate mode, with task, acceptance criteria, summary and the confirmation checkbox](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/03-forward-dialog.png)
 
+> The marketplace gallery is Chinese-only (the gallery has no caption or per-language variant); the screenshots above are the English UI used by this README.
+
 ## Diagrams
 
 Lifecycle of a side chat (open → closing → closed, plus release, cold resume,

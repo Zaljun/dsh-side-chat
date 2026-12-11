@@ -12,7 +12,7 @@
 | 用户文档 | `README.md`、`DESIGN.md`、`CHANGELOG.md`、`docs/DETAIL*.md`、`docs/preview.svg`、`docs/preview.zh.svg`、`docs/diagrams/*.png`、`locale/*.json` | 是 | 只描述已交付/已冻结的行为 |
 | 双语文档 | `README.zh.md`、`DESIGN.en.md`、`CHANGELOG.en.md`、`RELEASE.en.md`、`docs/PUBLIC.en.md`、`docs/guide/`、`docs/DETAIL.zh.md` | 否（仓库）；README/DESIGN/CHANGELOG 中文原文随包 | 每份公开文档都有中英对应，标题下有语言切换 |
 | 仓库指南 | `docs/guide/GUIDE.en.md`、`docs/guide/GUIDE.zh.md`、`docs/assets/en/`、`docs/assets/zh/` | 否（仓库） | 长指引与配图；图片按仓库相对路径引用 |
-| 市场素材 | `screenshots.json`、`docs/assets/market/`、`docs/assets/icon-180.png` | 否（仓库） | registry 夜间任务读根清单；图标供市场 yml |
+| 市场素材 | `screenshots.json`、`screenshots.{a,b,c}.json`、`docs/assets/market/`（含 `variants/`）、`docs/assets/icon-180.png` | 否（仓库） | registry 夜间任务读根清单；图标供市场 yml；A/B/C 为画廊备选 |
 | 运行时 | `index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、`tools/prune-sidechats.cjs` | 是 | `package.json` 的 `files` 为准 |
 | 市场物料 | `market/*.yml`、`market/PR-BODY.md` | 否（市场仓库用） | 面向市场审核者，仍需脱敏 |
 | 内部计划 | `PLAN.md`、`PLAN-2.6.md`、`PRODUCT.zh.md` | 否 | 演进、取舍、未决项 |
