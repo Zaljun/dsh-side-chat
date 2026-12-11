@@ -360,3 +360,15 @@ status/save/transcript/prompt 均 403 `not-a-side-chat`。alpha4 的 401/跨域�
 - 功能图格式：自包含 640×300 SVG，内嵌 base64 PNG（无字体、`text`、脚本、样式或远程资源）；
   由 `tools/render-preview.cjs` 从 `docs/assets/preview-collage*.html` 生成。
 - 证据：`.tmp/e2e-preview/detail-{en,zh}-{light,dark,narrow}.png`。
+
+## 16. 市场画廊定稿（2026-12-11）
+
+- 选定方案 A：根 `screenshots.json` = 6 张（中文故事板 + 5 张「160px 中文标题栏 + 真实截图」），
+  尺寸 1600×1000 / 1600×1160；B/C 作为归档备选保留在 `screenshots.{b,c}.json`。
+- 校验：`node tools/render-market-gallery.cjs --check` → `GALLERY CHECK OK`；按 dshmarket 1.73.1
+  的 `previewDimensionScore()` 复算，四份清单每张图均为 90 分（满分档）；A 总 1.03 MB。
+- 市场端事实（源码核对）：`MAX_SCREENSHOTS=6`、卡片缩略 3 张、仅 https GitHub 位图、SVG 拒收、
+  画廊无 caption / 语言字段；说明已做进图片。中文画廊是全局的，`description.en` / `description.zh`
+  仍随界面语言切换。
+- 切换与重生成：`node tools/render-market-gallery.cjs --use a|b|c`；
+  `node tools/render-market-gallery.cjs`。

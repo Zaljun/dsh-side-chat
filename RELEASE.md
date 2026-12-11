@@ -129,7 +129,7 @@ Approve（带 2FA）后才公开。批准前 `npm view` 返回 404、重复 `npm
    放到 `data/plugins/Zaljun__dsh-side-chat.yml`，在 registry 仓库跑
    `npm ci && node scripts/generate-readme.mjs` 自查，按 `pr-body.md` 模板勾选提 PR。
    一个 PR 最多 3 条；被 `held: author` 时同分支推送 + 一条评论说明。
-- 可选：图标（GitHub 托管的 180px PNG，SVG 不收）、`screenshots.json`（1–8 张仓库内图片）。
+- 图标（GitHub 托管的 180×180 PNG）与根 `screenshots.json` 已就位：方案 A，6 张中文标题栏图（1600×1000 / 1600×1160），`description.en` / `description.zh` 保留。
 
 ## 发布后
 

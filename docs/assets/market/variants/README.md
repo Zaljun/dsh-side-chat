@@ -16,8 +16,8 @@
 
 ## 文件与切换
 
-- 当前启用：`screenshots.json` = 方案 A（6 张）。
-- 备选清单：`screenshots.b.json`（4 张）、`screenshots.c.json`（4 张）。
+- 当前启用（已选定）：`screenshots.json` = 方案 A（6 张）。
+- 归档备选：`screenshots.b.json`（4 张）、`screenshots.c.json`（4 张），保留供以后调整。
 - 切换：`node tools/render-market-gallery.cjs --use b`（或 `c` / `a`）会把对应清单复制为仓库根 `screenshots.json`；registry 夜间任务从默认分支
   HEAD 读取根清单。
 - 图片：A 的标题栏图在 `docs/assets/market/variants/a/`；B 的复合图在

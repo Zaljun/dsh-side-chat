@@ -130,7 +130,7 @@ After the first publish, the registry leaves a `0.0.0-stage` placeholder version
   at `data/plugins/Zaljun__dsh-side-chat.yml`, and in the registry repository run
   `npm ci && node scripts/generate-readme.mjs` as a self-check, then open a PR with the
   `pr-body.md` template checked off. At most 3 entries per PR; if `held: author`, push to the same branch + one comment explaining.
-- Optional: icon (a GitHub-hosted 180px PNG; SVG is not accepted), `screenshots.json` (1–8 images inside the repository).
+- Icon (GitHub-hosted 180x180 PNG) and the root `screenshots.json` are in place: scheme A, six Chinese captioned images (1600x1000 / 1600x1160); `description.en` / `description.zh` are kept.
 
 ## After Release
 
