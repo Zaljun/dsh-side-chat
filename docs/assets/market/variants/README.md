@@ -18,7 +18,7 @@
 
 - 当前启用：`screenshots.json` = 方案 A（6 张）。
 - 备选清单：`screenshots.b.json`（4 张）、`screenshots.c.json`（4 张）。
-- 切换：把对应文件复制为仓库根 `screenshots.json` 即可；registry 夜间任务从默认分支
+- 切换：`node tools/render-market-gallery.cjs --use b`（或 `c` / `a`）会把对应清单复制为仓库根 `screenshots.json`；registry 夜间任务从默认分支
   HEAD 读取根清单。
 - 图片：A 的标题栏图在 `docs/assets/market/variants/a/`；B 的复合图在
   `docs/assets/market/variants/b/`；C 复用 A 的侧聊/回传/保存三张；三套的第一张都是
@@ -45,6 +45,7 @@
 
 ```bash
 node tools/render-market-gallery.cjs --check
+node tools/render-market-gallery.cjs --use b   # 切换启用方案：a / b / c
 ```
 
 检查四份清单：路径存在、PNG 签名、尺寸/比例、张数，并按 dsh-market 的

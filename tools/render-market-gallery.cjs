@@ -202,6 +202,17 @@ if (process.argv.includes('--check')) {
   process.exit(0);
 }
 
+if (process.argv.includes('--use')) {
+  const name = process.argv[process.argv.indexOf('--use') + 1];
+  if (!['a', 'b', 'c'].includes(name)) {
+    console.error('usage: node tools/render-market-gallery.cjs --use a|b|c');
+    process.exit(1);
+  }
+  fs.copyFileSync(path.join(root, `screenshots.${name}.json`), path.join(root, 'screenshots.json'));
+  console.log(`ok   screenshots.json = scheme ${name.toUpperCase()}`);
+  process.exit(0);
+}
+
 function dataUrl(rel) {
   const bytes = fs.readFileSync(path.join(root, rel));
   return `data:image/png;base64,${bytes.toString('base64')}`;
