@@ -5,7 +5,7 @@
 状态：2026-12-11，**2.6.0 发布准备完成，尚未 publish**。上一版 2.5.2 已发布
 （npm `@j3s5i3/dsh-side-chat@2.5.2`，GitHub `v2.5.2`）。2.6.0 门禁已全部通过：
 7 个 smoke、双宿主 GUI e2e 各 44/44、注入场景各 11/11、手工 24 条场景无问题、
-公开文档门禁 14/14、`npm pack` 20 文件（files 清单 19 + 自动带入 README.zh；含四张图）。
+公开文档门禁 14/14、`npm pack` 21 文件（files 清单 20 + 自动带入 README.zh；含四张流程图与两张详情页功能图）。
 
 ## 发布参数
 
@@ -26,8 +26,8 @@
 | `handoff-injection.e2e`（SC-01 / SC-11 / SC-14） | 各 11/11 |
 | 手工 `SCENARIOS-HANDOFF` 24 条 | 用户执行，无问题 |
 | `node tools/check-public-docs.cjs` | 14/14，PUBLIC DOCS OK |
-| `node tools/release-check.cjs` | RELEASE CHECK OK（files 清单 19，2.6.0） |
-| `npm pack --dry-run` | 20 文件（19 + README.zh；含 docs/diagrams），无内部文档/设计/测试 |
+| `node tools/release-check.cjs` | RELEASE CHECK OK（files 清单 20，2.6.0） |
+| `npm pack --dry-run` | 21 文件（20 + README.zh；含 docs/diagrams 与 preview*.svg），无内部文档/设计/测试 |
 | tarball 双宿主隔离复测（新 `DSH_HOME`，端口 9765/9766） | `sidechat.e2e` 各 44/44、`handoff-injection` 各 11/11、边界探针各 22/22 |
 
 **尚未执行**（需要发布动作）：`git tag v2.6.0`、push、`npm publish`、市场 PR、GitHub release。

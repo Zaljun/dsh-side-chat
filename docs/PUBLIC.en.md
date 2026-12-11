@@ -11,7 +11,7 @@
 
 | Layer | Location | Shipped with npm | Description |
 | --- | --- | --- | --- |
-| User documentation | `README.md`, `DESIGN.md`, `CHANGELOG.md`, `docs/DETAIL*.md`, `docs/preview.svg`, `docs/diagrams/*.png`, `locale/*.json` | Yes | Describes only delivered / frozen behavior |
+| User documentation | `README.md`, `DESIGN.md`, `CHANGELOG.md`, `docs/DETAIL*.md`, `docs/preview.svg`, `docs/preview.zh.svg`, `docs/diagrams/*.png`, `locale/*.json` | Yes | Describes only delivered / frozen behavior |
 | Bilingual docs | `README.zh.md`, `DESIGN.en.md`, `CHANGELOG.en.md`, `RELEASE.en.md`, `docs/PUBLIC.en.md`, `docs/guide/`, `docs/DETAIL.zh.md` | No (repository); the Chinese README/DESIGN/CHANGELOG originals ship with npm | Every public document has an English/Chinese counterpart, with a language switcher under the title |
 | Repository guide | `docs/guide/GUIDE.en.md`, `docs/guide/GUIDE.zh.md`, `docs/assets/en/`, `docs/assets/zh/` | No (repository) | Long guides and illustrations; images are referenced by repository-relative paths |
 | Marketplace assets | `screenshots.json`, `docs/assets/market/`, `docs/assets/icon-180.png` | No (repository) | The registry nightly task reads the root manifest; the icon is used by the market yml |
@@ -53,7 +53,7 @@ node tools/release-check.cjs                         # after bumping to 2.6.0
 `check-public-docs` scans README, DESIGN, CHANGELOG, `docs/`, `locale/` and `market/` (including
 the English/Chinese counterparts and guides);
 a hit fails the check and prints line numbers. `npm pack --dry-run` confirms that the release
-artifact contains the 19 files listed in `files`; npm also auto-includes `README.zh.md`, so the
-actual tarball has 20 files. `SIDECHAT_ALLOW_DEV=1` only relaxes the
+artifact contains the 20 files listed in `files`; npm also auto-includes `README.zh.md`, so the
+actual tarball has 21 files. `SIDECHAT_ALLOW_DEV=1` only relaxes the
 `-dev` tag matching for DESIGN/CHANGELOG; 2.6.0 has already been version-bumped, so the release
 gate should no longer carry that variable.

@@ -245,7 +245,10 @@ E11s 双击只一条 delivery；E1–E10 全回归。
 - 冒烟：`node --check client.js`；五条 smoke 全绿。
 - e2e：rc.5/alpha4 各 **44/44**（原选择器/属性/文案未变）；E9 断言 inform 三按钮
   “主→打开→显示”左对齐，E11i 断言 delegate 两按钮左对齐且从卡片左侧开始。
-- 证据：`.tmp/e2e-align/artifacts/results.json`、`.tmp/e2e-align/artifacts-alpha4/results.json`。
+- 对比度修复（2026-12-11）：`.sd-dialog` 新增 control tokens；未选中 Tab/选择器/预览按钮
+  共用 28% 边框+6% 背景；active Tab 14% + 内描边；删除无引用 `.sd-tool-button`。
+  E11a 用 getComputedStyle 断言背景非透明/不等于对话框、边框 >=1px、active 边框不同。
+- 证据：`.tmp/e2e-contrast/artifacts/results.json`、`.tmp/e2e-contrast/artifacts-alpha4/results.json`。
 - 手工：窄屏 2×2、对话框滚动/footer、卡片两种状态截图未单独跑。
 
 ## 13. S7 双宿主复跑与最小回传场景（2026-12-11）
@@ -339,3 +342,21 @@ status/save/transcript/prompt 均 403 `not-a-side-chat`。alpha4 的 401/跨域�
 **结论**：2.6.0 打包物在双宿主隔离环境通过全部门禁，未发现阻断问题；可以按 RELEASE.md
 执行合入 `main`、`git tag v2.6.0`、push、`npm publish` 与市场 PR。全量 24 条手工场景
 仍未在本轮重跑（沿用 §13 之前用户执行结果）。
+
+## 15. 详情页功能图验证（2026-12-11）
+
+> 目的：功能图从手绘示意图换成真实截图拼贴后，在真实 DSH 详情页确认中英两版、明暗主题与窄屏都正常。
+
+| 检查 | 英文（`docs/preview.svg`） | 中文（`docs/preview.zh.svg`） |
+|---|---|---|
+| 图片加载 | 640×300，显示 640×300 | 640×300，显示 640×300 |
+| alt 文本 | 英文 alt 生效 | 中文 alt 生效 |
+| 暗色主题 | 可读（图片自带浅色底） | 可读 |
+| 390px 窄屏 | 345×162，无横向溢出 | 345×162，无横向溢出 |
+| 页面错误 | 0 | 0 |
+
+- 宿主：0.2.2-rc.5 隔离实例（`.e2e/home` + 端口 9745，插件 `link:` 指向本仓库），Playwright 驱动；验证后实例已停止。
+- 英文页通过把隔离 profile 的 `locale.preference` 临时改为 `en` 验证，验证后已恢复为 `zh`。
+- 功能图格式：自包含 640×300 SVG，内嵌 base64 PNG（无字体、`text`、脚本、样式或远程资源）；
+  由 `tools/render-preview.cjs` 从 `docs/assets/preview-collage*.html` 生成。
+- 证据：`.tmp/e2e-preview/detail-{en,zh}-{light,dark,narrow}.png`。

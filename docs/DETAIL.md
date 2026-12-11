@@ -1,1 +1,1 @@
-![A side chat beside a main session: inherited history is dimmed; the composer holds a quote chip, an attachment chip and a paperclip; a purple dashed arrow leads to a handoff card with four intent colours, while a teal arrow leads to a saved top-level session highlight](preview.svg)
+![Real screenshots: a side chat beside the main session, with its forward control and Save badge highlighted; a purple dashed arrow leads to the handoff card in the main session, and a teal arrow leads to the saved top-level session in the session list](preview.svg)

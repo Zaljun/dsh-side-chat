@@ -630,7 +630,9 @@ mainTaskBusy 禁用发送。验收“删除”不换行；限制条件为轻卡�
 **视觉降噪**：对话框改为 head/body/footer 五区（600px、body 滚动、footer sticky、
 1px 分隔线）；textarea/input 用 layer-2；选择器入口并入「侧聊内容」标签行 ghost 按钮；
 预览按钮降为 28px ghost；限制条件改透明虚线 32px 折叠行。卡片次要按钮改可见 ghost
-（描边/layer-1/主色/图标、靠右），主按钮 28px 品牌浅底，完成态 success 小徽标。
+（描边/layer-1/主色/图标、左对齐），主按钮 28px 品牌浅底，完成态 success 小徽标。
+控制按钮共用 dialog 的 `--sd-control-border/bg`（label-primary 28%/6%）；未选中 Tab/
+选择器/预览按钮有可见边框+浅底，active Tab 品牌 14%+内描边。
 
 ### 5.9 Handoff 卡片
 
@@ -903,7 +905,8 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 | `locale/zh.json` | 插件市场显示信息（中文） |
 | `icon.svg` | 插件图标 |
 | `README.md` | 用户使用说明 |
-| `docs/diagrams/*.png` | 生命周期图与使用路径图（中/英，随包发布） |
+| docs/diagrams/*.png | 生命周期图与使用路径图（中/英，随包发布） |
+| docs/preview.svg、docs/preview.zh.svg | 详情页功能图（真实截图拼贴，中/英；源文件 docs/assets/preview-collage*.html，由 	ools/render-preview.cjs 生成） |
 | `docs/guide/`、`docs/assets/` | 三场景使用指引与演示图/动图（仓库内，不随 npm 发布） |
 | `screenshots.json` | 市场画廊清单（仓库根，registry 夜间任务读取） |
 | `DESIGN.md` | 本文档 |

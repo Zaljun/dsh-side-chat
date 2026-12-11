@@ -6,7 +6,7 @@ Status: 2026-12-11, **2.6.0 release preparation complete, not yet published**. T
 version 2.5.2 has been released (npm `@j3s5i3/dsh-side-chat@2.5.2`, GitHub `v2.5.2`).
 All 2.6.0 gates have passed: 7 smoke tests, dual-host GUI e2e 44/44 each, injection
 scenarios 11/11 each, manual 24 scenarios with no issues, public documentation gate 14/14,
-`npm pack` 20 files (19 in the `files` list + auto-included README.zh; including four images).
+`npm pack` 21 files (20 in the `files` list + auto-included README.zh; including four diagrams and two detail images).
 
 ## Release Parameters
 
@@ -27,8 +27,8 @@ scenarios 11/11 each, manual 24 scenarios with no issues, public documentation g
 | `handoff-injection.e2e` (SC-01 / SC-11 / SC-14) | 11/11 each |
 | Manual `SCENARIOS-HANDOFF` 24 scenarios | Executed by the user, no issues |
 | `node tools/check-public-docs.cjs` | 14/14, PUBLIC DOCS OK |
-| `node tools/release-check.cjs` | RELEASE CHECK OK (19 manifest files, 2.6.0) |
-| `npm pack --dry-run` | 20 files (19 + README.zh; including docs/diagrams), no internal docs/design/tests |
+| `node tools/release-check.cjs` | RELEASE CHECK OK (20 manifest files, 2.6.0) |
+| `npm pack --dry-run` | 21 files (20 + README.zh; including docs/diagrams and preview*.svg), no internal docs/design/tests |
 | Tarball re-run on both hosts in isolation (fresh `DSH_HOME`, ports 9765/9766) | `sidechat.e2e` 44/44 each, `handoff-injection` 11/11 each, boundary probes 22/22 each |
 
 **Not yet executed** (requires release actions): `git tag v2.6.0`, push, `npm publish`,

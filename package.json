@@ -43,6 +43,7 @@
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "docs/preview.svg",
+    "docs/preview.zh.svg",
     "docs/diagrams/*.png",
     "icon.svg",
     "README.md",

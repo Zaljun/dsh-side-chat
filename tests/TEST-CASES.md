@@ -367,6 +367,7 @@
 - 预期：对话框 head/body/footer 分区、body 滚动、footer 常驻；输入框 layer-2；选择器入口
   在标签行、展开才有面板；预览为次级 ghost；限制条件透明虚线行；卡片次要按钮有可见描边/
   主色/图标；所有卡片按钮左对齐、次要按钮在主按钮右侧（无主按钮的卡片从左侧排列）。
+  未选中 Tab/选择器/预览按钮有可见边框+浅底，不与对话框背景融为一体；active Tab 品牌底+内描边。
 - 结果：`[ ] PASS  [ ] FAIL  [ ] N/A` 备注：
 
 ---
@@ -451,7 +452,7 @@
 
 ### K2 包内容（P0，lead）
 - 命令：`npm pack --dry-run --cache .tmp/npm-cache`
-- 预期：20 个文件（含 `docs/diagrams/*.png`）；不含 `.work/`、`tests/`、`tools/`；解包后 `node --check` 与 import 通过。
+- 预期：21 个文件（files 清单 20 + README.zh.md；含 `docs/diagrams/*.png` 与 `docs/preview*.svg`）；不含 `.work/`、`tests/`、`tools/`；解包后 `node --check` 与 import 通过。
 - 结果：`[ ] PASS  [ ] FAIL` 备注：
 
 ### K3 publish dry-run（P0，lead）

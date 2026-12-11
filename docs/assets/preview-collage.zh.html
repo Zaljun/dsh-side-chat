@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>侧边对话功能图源文件（中文）</title>
+<!--
+  docs/preview.zh.svg 的源文件。渲染：node tools/render-preview.cjs
+  工具以 1280x600 截图本页，并把 PNG 以 base64 data URL 嵌入自包含的 640x300 SVG
+  （DSH 插件详情页要求的格式）。裁切来自 docs/assets/zh/screenshots/ 的真实产品截图。
+-->
+<style>
+  :root { --purple: #7C5CFC; --teal: #0EA5A0; --muted: #5B6779; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 600px; }
+  body {
+    position: relative;
+    font-family: "Segoe UI", "Segoe UI Variable", "Microsoft YaHei UI", "Microsoft YaHei", Arial, sans-serif;
+    background:
+      radial-gradient(760px 340px at 94% -10%, rgba(124,92,252,.14), transparent 62%),
+      radial-gradient(680px 340px at -4% 108%, rgba(14,165,160,.12), transparent 60%),
+      #F3F6FC;
+    overflow: hidden;
+  }
+  .shot {
+    position: absolute; border-radius: 14px; border: 1px solid #CBD6E8;
+    background-color: #fff; background-repeat: no-repeat;
+    box-shadow: 0 14px 30px rgba(16,24,40,.11); overflow: hidden;
+  }
+  /* zh/screenshots/04-sidechat-answer.png, crop x=880 y=348 w=720 h=652 */
+  .left  { left: 32px; top: 40px; width: 580px; height: 525px;
+           background-image: url("zh/screenshots/04-sidechat-answer.png");
+           background-size: 1288.89px 805.56px; background-position: -708.89px -280.33px; }
+  /* zh/screenshots/09-handoff-card.png, crop x=336 y=586 w=560 h=200 */
+  .card  { left: 782px; top: 40px; width: 466px; height: 166px;
+           background-image: url("zh/screenshots/09-handoff-card.png");
+           background-size: 1331.43px 832.14px; background-position: -279.64px -487.64px; }
+  /* zh/screenshots/05-save-result.png, crop x=0 y=10 w=486 h=350 */
+  .saved { left: 782px; top: 240px; width: 466px; height: 336px;
+           background-image: url("zh/screenshots/05-save-result.png");
+           background-size: 1534.16px 958.85px; background-position: 0 -9.59px; }
+
+  .tag {
+    position: absolute; font-size: 13px; font-weight: 700; color: #2B3A55;
+    background: #fff; border: 1px solid #CBD6E8; border-radius: 999px;
+    padding: 3px 10px; box-shadow: 0 2px 6px rgba(16,24,40,.07);
+  }
+  .tag.t-left  { left: 32px;  top: 12px; }
+  .tag.t-card  { left: 782px; top: 12px; }
+  .tag.t-saved { left: 782px; top: 212px; }
+
+  .ring { position: absolute; border-radius: 9px; pointer-events: none; }
+  .ring.r-forward { left: 162px; top: 412px; width: 34px; height: 34px; border: 2.6px solid var(--purple); box-shadow: 0 0 0 4px rgba(124,92,252,.18); }
+  .ring.r-save    { left: 159px; top: 535px; width: 53px; height: 27px; border: 2.6px solid var(--teal); box-shadow: 0 0 0 4px rgba(14,165,160,.18); }
+
+  svg.wires { position: absolute; left: 0; top: 0; width: 1280px; height: 600px; pointer-events: none; }
+
+  .chip {
+    position: absolute; width: 160px; text-align: center; background: #fff;
+    border-radius: 13px; padding: 8px 6px 10px; box-shadow: 0 8px 18px rgba(16,24,40,.12);
+  }
+  .chip b { display: block; font-size: 25px; line-height: 1.08; }
+  .chip span { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.25; color: var(--muted); font-weight: 600; }
+  .chip.c-forward { left: 617px; top: 242px; border: 1.8px solid var(--purple); }
+  .chip.c-forward b { color: var(--purple); }
+  .chip.c-save    { left: 617px; top: 444px; border: 1.8px solid var(--teal); }
+  .chip.c-save b { color: var(--teal); }
+</style>
+</head>
+<body>
+  <div class="shot left"></div>
+  <div class="shot card"></div>
+  <div class="shot saved"></div>
+
+  <span class="tag t-left">侧边对话</span>
+  <span class="tag t-card">主会话 · 回传卡片</span>
+  <span class="tag t-saved">保存出的顶层会话</span>
+
+  <div class="ring r-forward"></div>
+  <div class="ring r-save"></div>
+
+  <svg class="wires" viewBox="0 0 1280 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M612 429C676 429 718 123 770 123" stroke="#7C5CFC" stroke-width="3.2" stroke-dasharray="8 7" stroke-linecap="round"/>
+    <path d="M768 115 783 123l-15 8Z" fill="#7C5CFC"/>
+    <path d="M612 548C676 548 718 408 770 408" stroke="#0EA5A0" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M768 400 783 408l-15 8Z" fill="#0EA5A0"/>
+  </svg>
+
+  <div class="chip c-forward"><b>回传</b><span>只带回确认过的结果</span></div>
+  <div class="chip c-save"><b>保存</b><span>成为普通顶层会话</span></div>
+</body>
+</html>

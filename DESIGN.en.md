@@ -988,7 +988,8 @@ This file no longer keeps a per-version verification diary.
 | `locale/zh.json` | plugin marketplace display info (Chinese) |
 | `icon.svg` | plugin icon |
 | `README.md` | user documentation |
-| `docs/diagrams/*.png` | lifecycle diagrams and usage-path diagrams (Chinese/English, shipped with the package) |
+| docs/diagrams/*.png | lifecycle diagrams and usage-path diagrams (Chinese/English, shipped with the package) |
+| docs/preview.svg, docs/preview.zh.svg | detail-page feature images (real-screenshot collage, EN/ZH; sources docs/assets/preview-collage*.html, built by 	ools/render-preview.cjs) |
 | `docs/guide/`, `docs/assets/` | three-scene guide and demo images/GIFs (in the repository, not shipped with npm) |
 | `screenshots.json` | marketplace gallery manifest (repository root, read by the registry nightly task) |
 | `DESIGN.md` | this document |
