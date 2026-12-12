@@ -8,12 +8,31 @@ release record. The previous version 2.5.2 has been released. All 2.6.0 gates ha
 scenarios 11/11 each, manual 24 scenarios with no issues, public documentation gate 14/14,
 `npm pack` 21 files (20 in the `files` list + auto-included README.zh; including four diagrams and two detail images).
 
+## 2.7.0 Release Gates (2026-12-13, pending release)
+
+DSH 0.3 compatibility release. Host: local DSH Desktop **0.3.0-rc.1**; `engines.dsh: "^0.3.0-rc.1"`.
+
+| Check | Result |
+|---|---|
+| Version gate (`plugin_manager`) | Passed: `incompatible-version` is gone, the bundle has rows, `include:side-discussion` is `fiberPhase=active` |
+| Smoke (routes / client / save / handoff-queue / archive / resources) | All green; the `smoke-storage` CLI child-process case cannot finish under the sandbox |
+| `sidechat.e2e` (isolated `DSH_HOME`, 0.3.0-rc.1, port 9604) | **44/44 PASS** (`.e2e/artifacts-030/results.json`) |
+| `node tools/check-public-docs.cjs` | PUBLIC DOCS OK (14/14) |
+| `node tools/release-check.cjs` | RELEASE CHECK OK (files list 20, 2.7.0) |
+| Record | [tests/RESULTS-2.7.0.md](tests/RESULTS-2.7.0.md) |
+
+Behavior change: the side chat inherits only the main session's **completed turns** (the 0.3 host cuts
+the prefix at `turn/end`; a provider cannot supply its own seed). The "save as a top-level session"
+path is unchanged.
+
+**Not released yet**: npm still serves 2.6.0; no GitHub tag or Release has been created.
+
 ## Release Parameters
 
 - npm: `@j3s5i3/dsh-side-chat` (the bare name `dsh-side-chat` is taken by another project and cannot be used)
 - GitHub: `Zaljun/dsh-side-chat` (public; `main` and `v2.6.0` pushed)
 - License: MIT, attribution Zaljun
-- Version: **2.6.0** (package.json / README / DESIGN / CHANGELOG / RELEASE aligned)
+- Version: **2.7.0** (package.json / README / DESIGN / CHANGELOG / RELEASE aligned; npm still serves 2.6.0)
 - UI title stays "侧边对话 / Side chat"
 - Marketplace entry: `data/plugins/Zaljun__dsh-side-chat.yml`, name `Zaljun/dsh-side-chat`, category `session`
 

@@ -1,0 +1,107 @@
+# SideChat 2.7.0 兼容性验证记录（DSH 0.3.0-rc.1）
+
+> 日期：2026-12-13。宿主：本机 DSH Desktop **0.3.0-rc.1**（`app.asar/dsh`，版本取自
+> `Runtime.getVersion`）。插件通过 `link:` 指向本仓库，源码改动即时生效。
+> 说明：本文件是内部记录，不随包发布。
+
+## 1. 阻断与判定
+
+| 项 | 值 |
+| --- | --- |
+| 阻断形态 | `plugin_manager.list_bundles` 报 `error.code = incompatible-version`，`rows: []`，整包被跳过 |
+| 2.6.0 声明 | `engines.dsh: ">=0.2.2-rc.2 <0.3.0-0"`（`0.3.0-rc.1` 高于上界 `0.3.0-0`） |
+| 0.3 声明 | `engines.dsh: "^0.3.0-rc.1"`（`>=0.3.0-rc.1 <0.4.0-0`；含 0.3.0/0.3.x，不含 0.2.x） |
+| 判定 | **变更面**，不是单纯的过期声明（见 §2） |
+
+## 2. 命中的升级指南
+
+安装版 `docs/upgrade-guide/README.md` 中，起点取 2.6.0 的实测基线 `0.2.3-alpha.4`，目标
+`0.3.0-rc.1`，需读 `v0.2.3-alpha.4` 与 `v0.3.0-alpha.1` 两节。
+
+| 指南项 | 结论 |
+| --- | --- |
+| `subagent-continuable-provider` | **命中**。`SubagentProvider.prepareContinuable()`、`ContinuableCreateRequest`、`ContinuableCreateSpec` 已移除；本地提供方改为 `continuable: true`，由管理器按 `inheritsParentContext` 选继承前缀并创建子级，提供方不再返回 `seed` |
+| `agent-creation-registry` | 已满足（2.6.0 起用 `ctx.agents.create/resume`，未调 `ctx.agentLoop.createAgent`） |
+| `deepseek-chat-import-bundle-retired`、`exec-host-rename`、`forge-*`、`pi-ai`、`cua-*`、`projection-cache-cached-snapshot-options`、`session-data-*`、`session-panel-activities`、`working-directory-context` | 不涉及（插件不 import 这些包，也不读写对应字段） |
+| `v0.3.0-alpha.1/client-ui-rewind-removed` | 不涉及（插件未用 `ctx.rewind`） |
+
+补充静态核对（0.3.0-rc.1 包内实证）：
+
+- `dsh-subagent/src/types.ts`：`SubagentProvider` 现有 `inheritsParentContext: boolean`、
+  `continuable?: true`、`start?()`，无 `prepareContinuable`。
+- `dsh-subagent/src/manager.ts:1013-1061`：管理器以 `forkAt = 最后一个 turn/end` 切继承前缀，
+  以 `agents.create({ seed, inheritedEventCount, meta: { isSeeded: true } })` 建档，并在 setup 里
+  追加 `subagent/descriptor`。
+- `dsh-session/src/types.ts:92`：`SESSION_FORMAT_VERSION = 4`，插件读取的
+  `session.v4.jsonl.zstd` 与目录布局未变；`session/end-seed { inherited: true }` 标记仍在。
+- `dsh-session/src/session.ts`：`append(type, data, opts?)` 重载仍存在，插件的三处调用不需改。
+
+## 3. 代码改动
+
+- `index.js`：`SideDiscussionProvider` 去掉 `prepareContinuable()`，加 `continuable = true`，
+  保留 `inheritsParentContext = true` 与全 false 的 `capabilities`。
+- `index.js` / `client.js` 注释：继承来源改为「subagent 管理器 fork 的已完成回合」。
+- `client.js`：`launcher.description`、`launcher.fullHistory`（完整历史 → 已完成历史）、
+  `launcher.running` 的中英文案与宿主语义对齐。
+- `package.json`：`version 2.7.0`，`engines.dsh: "^0.3.0-rc.1"`。
+- 文档：README / docs/guide / DESIGN / PRODUCT / CHANGELOG 的版本与继承描述同步。
+
+## 4. 自动冒烟（本地，Node 24）
+
+| 命令 | 结果 |
+|---|---|
+| `node --input-type=module -e "import('./index.js')"` | OK（导出 `READ_ONLY_TOOLS/apply/classifyChild/inject`） |
+| `node --check client.js` | OK |
+| `node tools/smoke-routes.cjs` | ✅ SMOKE OK (route boundary) |
+| `node tools/smoke-client.cjs` | ✅ SMOKE OK (activation) |
+| `node tools/smoke-save.cjs` | ✅ SMOKE OK (save fallback) |
+| `node tools/smoke-handoff-queue.cjs` | ✅ SMOKE OK — 161 checks |
+| `node tools/smoke-archive.cjs` | ✅ SMOKE OK (archive) |
+| `node tools/smoke-resources.cjs` | ✅ SMOKE OK (resources) |
+| `node tools/smoke-storage.cjs` | ⚠️ 未跑完：CLI 子进程用例在受限沙箱下 `spawnSync` 取管道失败（`status=null`），与插件代码无关；需在放行子进程的环境复跑 |
+
+## 5. GUI e2e（隔离 `DSH_HOME` + 真实 0.3.0-rc.1 宿主）
+
+实例：`DSH_HOME=.e2e/home`、profile `e2e`、`--port 9604`，插件 `link:` 本仓库。
+命令：`node tests/e2e/sidechat.e2e.cjs --url "http://127.0.0.1:9604/?token=…" --out .e2e/artifacts-030`
+
+**结果：44/44 PASS**（`.e2e/artifacts-030/results.json`，10 张截图）。
+
+覆盖：E1 主会话回合、E2 侧聊面板（`composer/readonly/history/save/send` 均在，模型 chip 0 为宿主
+未提供 catalog 的既有差异）、E2 tab 标题、E3 侧聊首问与回复、E3b 粘贴图片→附件 chip、E4 保存为
+顶层会话、E5 刷新持久、E6 空线程 409、E7–E11s 回传 v2 全链路（含预览/多轮/失败保持/去重）、
+无页面错误。
+
+## 6. 结构证据
+
+跑完后扫描 `.e2e/home/sessions` 中带 `subagent/descriptor {provider: side-discussion}` 的会话：
+全部满足 `session/end-seed { inherited: true }` 在 descriptor **之前**，`header.isSeeded = true`，
+继承前缀 19–24 个事件（空主会话的用例为 4）。这与插件 `classifyChild()` 的 `ours-native` 判据一致，
+说明 0.3 的宿主接管了描述符落位，不再需要插件侧补写。
+
+## 7. 行为变化与风险
+
+- **继承范围收窄**：侧聊不再包含主会话「进行中的回合」。宿主按 `turn/end` 切前缀，这是 0.3 的
+  契约（提供方不能自带 seed）；如需保留该能力，只能等宿主重新开放 seed 钩子。
+- `buildSeed` / `openTurnClosers` 仍被「保存为顶层会话」使用，保存路径行为不变。
+- `docs/guide` 的截图来自 2.6.0，徽标文案已改为「已完成历史」，截图待重拍。
+- 同一 profile 里还有与 0.3 不兼容的**其他**插件（`dsh-better-sidebar` 0.33.0 因
+  `dsh-session/surface` 未导出而 import 失败；`dshmarket`、`@changfenhuang/dsh-genui`、
+  `dsh-connect-workbuddy`、`dsh-pet`、`dsh-ops` 仍被版本门禁拒绝）。它们不是本插件的问题，
+  但 `sidebarRightTabs` 服务来自 better-sidebar：本插件用可选 `ctx.inject` 降级，侧聊主链路正常。
+
+## 8. 复现
+
+```powershell
+# 1) 隔离宿主
+$env:DSH_HOME = "<repo>\.e2e\home"; $env:ELECTRON_RUN_AS_NODE = "1"
+Start-Process "<DSH>\DeepSeek Harness.exe" -ArgumentList `
+  '--profile e2e --no-open --port 9604 --host 127.0.0.1'  # 参数里带 bin.js 路径，见 tests/e2e/README.md
+Get-Content <repo>\.e2e\out-030.log    # 取 token URL
+
+# 2) 跑套件
+node tests\e2e\sidechat.e2e.cjs --url "http://127.0.0.1:9604/?token=…" --out .e2e\artifacts-030
+
+# 3) 收工
+Get-NetTCPConnection -LocalPort 9604 | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+```

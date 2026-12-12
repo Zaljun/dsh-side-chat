@@ -2,10 +2,9 @@
  * Browser half of the side-discussion bundle.
  *
  * A side discussion is a managed, continuable sub-session started from the
- * first message in the launcher. The Host provider seeds it with the main
- * session's complete durable history (including the live turn, frozen as
- * interrupted); the shipped subagent chat tab renders it, and the normal
- * continuable composer routes follow-ups through `subagents/prompt`.
+ * first message in the launcher. The subagent manager forks the main session's
+ * completed turns into it; the shipped subagent chat tab renders it, and the
+ * normal continuable composer routes follow-ups through `subagents/prompt`.
  *
  * This module only adds the entry points and the explicit forwarding dialog:
  *  - a composer button in the main session that opens the launcher;
@@ -53,10 +52,10 @@ window.__ModuleLoader__.load({
       'tab.chatTitle': 'Side chat',
       'entry.label': '侧边对话',
       'launcher.title': '开启侧边对话',
-      'launcher.description': '从当前会话的完整历史开始，包含正在进行中的回合（冻结为 interrupted）。它不会自动把回复带回主会话。',
+      'launcher.description': '从当前会话已完成的历史开始（进行中的回合不计入）。它不会自动把回复带回主会话。',
       'launcher.thisSession': '当前会话',
       'launcher.from': '来自 {title}',
-      'launcher.fullHistory': '完整历史',
+      'launcher.fullHistory': '已完成历史',
       'launcher.continuable': '可继续',
       'launcher.placeholder': '在这里问一个侧边问题…',
       'launcher.send': '开始',
@@ -65,7 +64,7 @@ window.__ModuleLoader__.load({
       'launcher.retry': '重试',
       'launcher.hint': 'Enter 开始 · Shift+Enter 换行',
       'launcher.note': '侧边对话是隐藏的可继续子会话，默认不写工作区：不能编辑文件、运行终端、向主会话发消息或创建子代理；可以读文件、检索会话与联网搜索。需要保留或编辑时，保存为顶层会话；回传必须由你点击「回传到主会话」并确认。',
-      'launcher.running': '主会话正在进行中：快照会包含当前进度，并把进行中的回合冻结为 interrupted。',
+      'launcher.running': '主会话正在进行中：侧聊从最后一个已完成的回合开始，进行中的回合不会带入。',
       'launcher.blank': '当前会话还没有历史，侧边对话将从空白开始。',
       'launcher.error': '无法开启侧边对话，请稍后重试。',
       'launcher.depth': '侧边对话不能再次开启侧边对话；请回到顶层会话使用。',
@@ -259,10 +258,10 @@ window.__ModuleLoader__.load({
       'tab.chatTitle': 'Side chat',
       'entry.label': 'Side chat',
       'launcher.title': 'Start a side chat',
-      'launcher.description': 'Start from this session’s full history, including the turn in progress (frozen as interrupted). Replies never return to the main session automatically.',
+      'launcher.description': 'Start from this session’s completed history (the turn in progress is not carried over). Replies never return to the main session automatically.',
       'launcher.thisSession': 'this session',
       'launcher.from': 'From {title}',
-      'launcher.fullHistory': 'Full history',
+      'launcher.fullHistory': 'Completed history',
       'launcher.continuable': 'Continuable',
       'launcher.placeholder': 'Ask a side question…',
       'launcher.send': 'Start',
@@ -271,7 +270,7 @@ window.__ModuleLoader__.load({
       'launcher.retry': 'Retry',
       'launcher.hint': 'Enter to start · Shift+Enter for a new line',
       'launcher.note': 'The side chat is a hidden, continuable sub-session and is read-only by default: it cannot edit files, run terminals, message the main session, or spawn subagents. Save it as a top-level session to keep or edit it; a reply reaches the main session only when you choose "Forward to main session" and confirm it.',
-      'launcher.running': 'The main session is running: this snapshot includes its current progress and freezes the open turn as interrupted.',
+      'launcher.running': 'The main session is running: the side chat starts from the last completed turn; the open turn is not carried over.',
       'launcher.blank': 'This session has no history yet, so the side chat starts empty.',
       'launcher.error': 'Could not start the side chat. Try again.',
       'launcher.depth': 'A side chat cannot start another side chat. Use it from a top-level session.',

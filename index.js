@@ -2,9 +2,9 @@
  * Host half of the side-discussion bundle.
  *
  * A side discussion is a managed, continuable sub-session:
- *  - a `side-discussion` subagent provider seeds the child with the parent's
- *    ENTIRE durable log (including the in-progress turn) and closes the open
- *    tail with `interrupted` synthetic events;
+ *  - a `side-discussion` subagent provider declares `continuable` with
+ *    `inheritsParentContext`, so the subagent manager forks the parent's
+ *    completed turns into the child and owns that child's Agent;
  *  - a small same-origin JSON route starts that activation from the first
  *    message and can save the sub-session as a normal top-level session.
  *
@@ -168,21 +168,20 @@ function hasConversation(events) {
     (event.type === 'user/message' || event.type === 'assistant/message'))
 }
 
-/** Model-facing seed provider registered on the subagent service. */
+/**
+ * Model-facing provider registered on the subagent service.
+ *
+ * DSH 0.3 owns local continuable children: a provider declares `continuable`
+ * together with `inheritsParentContext`, and the subagent manager itself picks
+ * the inherited prefix (the parent's completed turns), creates the Agent, and
+ * delivers the first prompt. `prepareContinuable()` no longer exists, and a
+ * provider can no longer return its own `seed`.
+ */
 class SideDiscussionProvider {
   name = 'side-discussion'
   capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }
   inheritsParentContext = true
-
-  /**
-   * @param request - the manager's creation request carrying the live parent.
-   * @returns the full-history seed, or no seed for an empty parent.
-   */
-  async prepareContinuable(request) {
-    const events = request.parent.session.snapshotEvents()
-    const seed = buildSeed(events)
-    return seed === undefined ? {} : { seed }
-  }
+  continuable = true
 }
 
 /** A simple HTTP error with a status and stable code. */

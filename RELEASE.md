@@ -6,12 +6,30 @@
 7 个 smoke、双宿主 GUI e2e 各 44/44、注入场景各 11/11、手工 24 条场景无问题、
 公开文档门禁 14/14、`npm pack` 21 文件（files 清单 20 + 自动带入 README.zh；含四张流程图与两张详情页功能图）。
 
+## 2.7.0 发布门禁（2026-12-13，待发布）
+
+DSH 0.3 兼容版。宿主：本机 DSH Desktop **0.3.0-rc.1**；`engines.dsh: "^0.3.0-rc.1"`。
+
+| 检查 | 结果 |
+|---|---|
+| 版本门禁（`plugin_manager`） | 通过：`incompatible-version` 消失，bundle 有 rows，`include:side-discussion` `fiberPhase=active` |
+| smoke（routes / client / save / handoff-queue / archive / resources） | 全绿；`smoke-storage` 的 CLI 子进程用例受沙箱限制未跑完 |
+| `sidechat.e2e`（隔离 `DSH_HOME`，0.3.0-rc.1，端口 9604） | **44/44 PASS**（`.e2e/artifacts-030/results.json`） |
+| `node tools/check-public-docs.cjs` | PUBLIC DOCS OK（14/14） |
+| `node tools/release-check.cjs` | RELEASE CHECK OK（files 清单 20，2.7.0） |
+| 记录 | [tests/RESULTS-2.7.0.md](tests/RESULTS-2.7.0.md) |
+
+行为变化：侧聊只继承主会话**已完成回合**（0.3 宿主按 `turn/end` 切前缀，提供方不能自带 seed）；
+保存为顶层会话的路径不变。
+
+**未发布**：npm 仍为 2.6.0；GitHub tag 与 Release 尚未创建。
+
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
 - GitHub：`Zaljun/dsh-side-chat`（public，已推送 `main` 与 `v2.6.0`）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.6.0**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐）
+- 版本：**2.7.0**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐；npm 上仍是 2.6.0）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
 

@@ -1,5 +1,9 @@
 # SideChat 2.6.0 发布测试计划
 
+> **2.7.0（2026-12-13，DSH 0.3 兼容版）**：门禁沿用本计划；本轮新增项与结果见
+> [RESULTS-2.7.0.md](RESULTS-2.7.0.md)（版本门禁、宿主 0.3.0-rc.1 下 GUI e2e 44/44、
+> 继承范围收窄为已完成回合）。`engines.dsh` 变为 `^0.3.0-rc.1`，不再覆盖 0.2.x。
+
 > 版本口径（2026-12-11）：本文件原为 2.5.2 发布计划，2.6.0 复用同一门禁；handoff v2 用例见
 > [TEST-CASES.md](TEST-CASES.md) 的 G9–G16 与 [SCENARIOS-HANDOFF.md](SCENARIOS-HANDOFF.md)。
 > 适用版本：`@j3s5i3/dsh-side-chat` **2.6.0**（上一版 2.5.2）

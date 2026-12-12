@@ -4,6 +4,33 @@
 
 User-facing version changes. Incident retrospectives, verification records and internal design details are not part of this file; see `design/` in the repository for maintainer documentation.
 
+## 2.7.0 — 2026-12-13
+
+### Compatibility
+
+- **Supports DSH `^0.3.0-rc.1`** (0.3.0-rc.1 and later 0.3.x, not 0.2.x). 2.6.0 remains the last
+  release for DSH 0.2.x; installing 2.6.0 on 0.3 rejects the whole bundle with
+  `incompatible-version`.
+- The subagent provider now declares `continuable = true`: 0.3 removed `prepareContinuable()`,
+  `ContinuableCreateRequest` and `ContinuableCreateSpec`, and the subagent manager creates and
+  owns local continuable children (`ctx.agents.create()` plus a manager-selected inherited
+  prefix). A provider no longer returns its own `seed`.
+
+### Changed
+
+- **Inheritance range**: the side chat inherits the main session's **completed turns** and no
+  longer carries the turn in progress. The host cuts the inherited prefix at `turn/end`
+  (`inheritsParentContext = true`), so the last unfinished turn is excluded; the launcher copy,
+  the "full history" badge (now "completed history") and the running hint are updated to match.
+- The child descriptor (`subagent/descriptor`) is now written by the host after the inherited
+  prefix instead of by the plugin; the legacy-thread repair stays for threads created by 2.6 and
+  earlier.
+
+### Fixed
+
+- On DSH 0.3 the whole plugin bundle was rejected by the version gate, so the side-chat entry
+  never appeared.
+
 ## 2.6.0 — 2026-12-11
 
 ### Added

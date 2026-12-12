@@ -2,14 +2,15 @@
 
 [English](README.md) · **中文**
 
-在任意 DSH 会话旁打开一条隐藏的侧边对话。它从该会话的**完整对话**起步——包括正在进行的
-那一回合（冻结为 `interrupted`）——并且可以另存为普通顶层会话。和普通侧聊不同，它不会
+在任意 DSH 会话旁打开一条隐藏的侧边对话。它从该会话**已完成的对话**起步——宿主 fork 父会话
+已结束的回合，正在进行的回合不计入——并且可以另存为普通顶层会话。和普通侧聊不同，它不会
 开到一半就断掉：想留下就保存成正式会话，想推进就只把确认过的结果带回主线程。
 
-版本 **2.6.0**；变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+版本 **2.7.0**；变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-> 本版为 **2.6.0**：handoff v2、生命周期/存储/归档、粘贴附件，以及回传对话框的交互收尾。
-> `package.json`、README、DESIGN、CHANGELOG、RELEASE 与 TEST-PLAN 均已是 2.6.0。
+> 本版为 **2.7.0**：DSH 0.3 兼容（subagent 提供方改为 `continuable`），入口文案与
+> 「已完成回合」的继承语义对齐。`package.json`、README、DESIGN、CHANGELOG、RELEASE 与
+> TEST-PLAN 均已是 2.7.0。
 
 ![动图：打开侧边对话、展开继承历史、提问并得到回答](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/zh/gifs/sidechat.gif)
 
@@ -32,8 +33,8 @@
 
 ## 安装
 
-需要 DSH Desktop **0.2.2-rc.2** 或更新，且低于 **0.3.0**。2.6.0 在 0.2.2-rc.5 与
-0.2.3-alpha.4 上验证过。
+需要 DSH Desktop **0.3.0-rc.1** 或更新，且低于 **0.4.0**。2.6.0 是面向 DSH 0.2.x 的
+最后一个版本。
 
 - **npm**：打开 Plugins → Add plugin，输入 `@j3s5i3/dsh-side-chat`。裸名
   `dsh-side-chat` 属于另一个项目。
@@ -113,7 +114,7 @@ Host 要求 `confirmed: true`，之后只对这个 child 解除默认只读，�
 - 2.0 之前创建的旧线程仍走 legacy managed-subagent composer，并保留其 settlement-delivery
   限制。
 
-2.6.0 由 7 个 smoke 套件与 GUI 套件在 0.2.2-rc.5 / 0.2.3-alpha.4 上验证（各 44/44）。
+2.7.0 由 smoke 套件与 GUI 套件在 DSH 0.3.0-rc.1 上验证（44/44）。
 composer 不提供技能选择（child 的技能目录经常为空；模型仍可通过 `skill` 工具使用）。
 
 ## 保存

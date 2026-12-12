@@ -1,7 +1,7 @@
 {
   "name": "@j3s5i3/dsh-side-chat",
-  "version": "2.6.0",
-  "description": "A hidden, saveable side chat beside a DSH session, seeded from its full conversation.",
+  "version": "2.7.0",
+  "description": "A hidden, saveable side chat beside a DSH session, continuing from its completed history.",
   "license": "MIT",
   "author": {
     "name": "Zaljun",
@@ -24,7 +24,7 @@
   ],
   "type": "module",
   "engines": {
-    "dsh": ">=0.2.2-rc.2 <0.3.0-0"
+    "dsh": "^0.3.0-rc.1"
   },
   "exports": {
     ".": "./index.js",

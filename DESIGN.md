@@ -2,15 +2,16 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/DESIGN.en.md)
 
-- 版本：2.6.0
-- 日期：2026-12-11（2.6.0；2.5.2 于 2026-12-07）
+- 版本：2.7.0
+- 日期：2026-12-13（2.7.0；2.6.0 于 2026-12-11，2.5.2 于 2026-12-07）
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 相关文档：[README.md](README.md)、[CHANGELOG.md](CHANGELOG.md)
 
 ## 1. 概述
 
 PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话从主会话的
-**完整 durable 历史**开始，包含正在进行中的回合（冻结为 `interrupted`），
+**已完成 durable 历史**开始（继承前缀由 DSH 的 subagent 管理器选定，停在最后一个
+`turn/end`；进行中的回合不计入），
 默认不进入普通工作区列表；它可以在用户主动保存后成为普通顶层会话。
 侧边对话的后续对话由 Host 自己驱动，不会自动回到主会话；只有用户
 点击「回传到主会话」并在确认框中发送后，文本才会作为一条新消息进入主会话。
@@ -137,9 +138,13 @@ Provider：`SideDiscussionProvider`
 
 - `name = 'side-discussion'`
 - `inheritsParentContext = true`
+- `continuable = true`（0.3 起由 subagent 管理器创建并托管子级）
 - `capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }`
-- `prepareContinuable(request)` 读取 `request.parent.session.snapshotEvents()`，
-  用 `buildSeed` 生成完整 seed。
+
+DSH 0.3 移除了 `prepareContinuable()`：provider 不再返回自己的 `seed`，
+管理器按 `inheritsParentContext` 自行 fork 父级**已完成回合**（`forkAt` = 最后一个
+`turn/end`）并通过 `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })`
+建档。`buildSeed` / `openTurnClosers` 现在只用于「保存为顶层会话」这条路径。
 
 `buildSeed(events)`：
 

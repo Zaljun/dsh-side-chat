@@ -3,16 +3,17 @@
 **English** · [中文](https://github.com/Zaljun/dsh-side-chat/blob/main/README.zh.md)
 
 Open a hidden side chat beside a DSH session. It starts from the session's
-**full conversation**, including the turn in progress (frozen as
-`interrupted`), and can be saved as a normal top-level session. Unlike a plain
+**completed history** (the harness forks the parent's finished turns; the turn
+in progress is not carried over), and can be saved as a normal top-level
+session. Unlike a plain
 side chat, it does not dead-end: save the thread as a real session, or forward
 only the confirmed result back to the main thread.
 
-Version **2.6.0**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
+Version **2.7.0**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
 
-> This release is **2.6.0**: handoff v2, lifecycle/storage/archive, paste attachments,
-> and the dialog UX work. `package.json`, README, DESIGN, CHANGELOG, RELEASE and
-> TEST-PLAN all carry 2.6.0.
+> This release is **2.7.0**: DSH 0.3 compatibility (the subagent provider declares
+> `continuable`) and launcher copy that matches the completed-turn inheritance.
+> `package.json`, README, DESIGN, CHANGELOG, RELEASE and TEST-PLAN all carry 2.7.0.
 
 ![Animated demo: open a side chat, reveal the inherited history, ask a question and get an answer](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/en/gifs/sidechat.gif)
 
@@ -40,8 +41,8 @@ walkthrough of side chat, save and forward.
 
 ## Install
 
-Requires DSH Desktop **0.2.2-rc.2** or newer, below **0.3.0**. 2.6.0 is
-tested on 0.2.2-rc.5 and 0.2.3-alpha.4.
+Requires DSH Desktop **0.3.0-rc.1** or newer, below **0.4.0**. 2.6.0 stays the
+release for DSH 0.2.x profiles.
 
 - **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
   The unscoped name `dsh-side-chat` belongs to a different project.
@@ -145,8 +146,8 @@ managed-subagent path:
 - older threads created before 2.0 still use the legacy managed-subagent
   composer and its settlement-delivery limitation.
 
-2.6.0 is exercised by seven smoke suites and the GUI suite on 0.2.2-rc.5 and
-0.2.3-alpha.4 (44/44). Skill selection is not offered in the composer (the child
+2.7.0 is exercised by the smoke suites and the GUI suite on DSH 0.3.0-rc.1
+(44/44). Skill selection is not offered in the composer (the child
 skill catalog is often empty; the `skill` tool remains available to the model).
 
 ## Save

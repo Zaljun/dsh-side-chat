@@ -2,16 +2,17 @@
 
 **English** · [中文](DESIGN.md)
 
-- Version: 2.6.0
-- Date: 2026-12-11 (2.6.0; 2.5.2 on 2026-12-07)
+- Version: 2.7.0
+- Date: 2026-12-13 (2.7.0; 2.6.0 on 2026-12-11, 2.5.2 on 2026-12-07)
 - Scope: current implementation (repository https://github.com/Zaljun/dsh-side-chat)
 - Related docs: [README.md](README.md), [CHANGELOG.en.md](CHANGELOG.en.md)
 
 ## 1. Overview
 
 PLG-SideChat opens a hidden side chat beside the main session. The side chat starts from the
-main session's **complete durable history**, including the turn in progress (frozen as
-`interrupted`), and does not appear in the normal workspace list by default; the user can save
+main session's **completed durable history** (the subagent manager picks the inherited prefix,
+which stops at the last `turn/end`; the turn in progress is not carried over), and does not
+appear in the normal workspace list by default; the user can save
 it as a normal top-level session. Further turns in the side chat are driven by the Host and do
 not automatically return to the main session; only after the user clicks "Forward to main
 session" and sends in the confirmation dialog does text enter the main session as a new
@@ -152,9 +153,13 @@ Provider: `SideDiscussionProvider`
 
 - `name = 'side-discussion'`
 - `inheritsParentContext = true`
+- `continuable = true` (0.3 creates and owns the child through the subagent manager)
 - `capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }`
-- `prepareContinuable(request)` reads `request.parent.session.snapshotEvents()` and uses
-  `buildSeed` to build the complete seed.
+
+DSH 0.3 removes `prepareContinuable()`: a provider no longer returns its own `seed`, and the
+manager forks the parent's **completed turns** itself (`forkAt` = the last `turn/end`) and
+creates the child through `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })`.
+`buildSeed` / `openTurnClosers` now serve only the "save as a top-level session" path.
 
 `buildSeed(events)`:
 
