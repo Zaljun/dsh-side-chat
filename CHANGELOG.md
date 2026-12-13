@@ -8,9 +8,11 @@
 
 ### 兼容
 
+- **过渡版**：2.7.0 是**最后一个支持 DSH 0.2.x 的版本**。2.8.0 起只支持 0.3.x；0.2.x 用户
+  停在 2.7.x（发布时同时提供 `legacy` dist-tag）。
 - **一份包同时支持 DSH 0.2.2 与 0.3.x**：`engines.dsh` 为
   `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`。隔离宿主上的 GUI 套件各 **44/44**：
-  `0.2.2-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.1`。
+  `0.2.2-rc.2`、`0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.1`。
 - subagent 提供方同时声明两代契约：0.2.x 走 `prepareContinuable()`（返回含进行中回合的种子；
   0.2.2 的 `registerProvider` 要求 `start` 或 `prepareContinuable`），0.3 走 `continuable = true`
   （管理器按 `turn/end` 切已完成回合并创建子级）。0.3 忽略多余的 `prepareContinuable()`。

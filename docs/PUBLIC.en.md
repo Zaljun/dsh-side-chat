@@ -46,8 +46,8 @@
 ```bash
 node tools/check-public-docs.cjs
 npm pack --dry-run
-SIDECHAT_ALLOW_DEV=1 node tools/release-check.cjs   # 2.6.0 before release (dev tag)
-node tools/release-check.cjs                         # after bumping to 2.6.0
+SIDECHAT_ALLOW_DEV=1 node tools/release-check.cjs   # 2.7.0 before release (dev tag)
+node tools/release-check.cjs                         # after bumping to 2.7.0
 ```
 
 `check-public-docs` scans README, DESIGN, CHANGELOG, `docs/`, `locale/` and `market/` (including
@@ -55,5 +55,5 @@ the English/Chinese counterparts and guides);
 a hit fails the check and prints line numbers. `npm pack --dry-run` confirms that the release
 artifact contains the 20 files listed in `files`; npm also auto-includes `README.zh.md`, so the
 actual tarball has 21 files. `SIDECHAT_ALLOW_DEV=1` only relaxes the
-`-dev` tag matching for DESIGN/CHANGELOG; 2.6.0 has already been version-bumped, so the release
+`-dev` tag matching for DESIGN/CHANGELOG; 2.7.0 has already been version-bumped, so the release
 gate should no longer carry that variable.

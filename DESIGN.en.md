@@ -87,7 +87,7 @@ unreliable during a streaming turn), the action-row entry does not appear. Then:
 - Tab type id: `@j3s5i3/dsh-side-chat`
 - Right-sidebar guide entry: order 60, title "侧边对话 / Side chat"
 - Launcher body is registered on `sidebar.right.pane.tab`, keyed by the tab type id.
-- The launcher contains: an explanation of full history / continuation, running/blank hints,
+- The launcher contains: an explanation of the inherited history / continuation, running/blank hints,
   a question input, Enter/Shift+Enter shortcuts, a start button and error text.
 - After success the launcher tab is replaced by the built-in subagent chat tab, with resource
   address:

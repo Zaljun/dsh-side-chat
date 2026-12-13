@@ -42,7 +42,7 @@
 - `index.js`：`SideDiscussionProvider` 去掉 `prepareContinuable()`，加 `continuable = true`，
   保留 `inheritsParentContext = true` 与全 false 的 `capabilities`。
 - `index.js` / `client.js` 注释：继承来源改为「subagent 管理器 fork 的已完成回合」。
-- `client.js`：`launcher.description`、`launcher.fullHistory`（完整历史 → 已完成历史）、
+- `client.js`：`launcher.description`、`launcher.fullHistory`（完整历史 → 会话历史）、
   `launcher.running` 的中英文案与宿主语义对齐。
 - `package.json`：`version 2.7.0`，`engines.dsh: "^0.3.0-rc.1"`。
 - 文档：README / docs/guide / DESIGN / PRODUCT / CHANGELOG 的版本与继承描述同步。
@@ -127,7 +127,8 @@ Get-NetTCPConnection -LocalPort 9604 | ForEach-Object { Stop-Process -Id $_.Owni
 
 ## 10. 双兼容（0.2.2 + 0.3.0）
 
-2.7.0 收口为一份包同时支持两代：`engines.dsh = ">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`，
+2.7.0 是**过渡版**（最后一个支持 0.2.x 的版本），收口为一份包同时支持两代：
+`engines.dsh = ">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`，
 provider 同时声明 `prepareContinuable()`（0.2.x 的 `registerProvider` 要求 `start` 或它，
 种子含进行中的回合）与 `continuable = true`（0.3 由管理器切已完成回合；多余方法被忽略）。
 

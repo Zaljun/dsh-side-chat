@@ -8,9 +8,11 @@ User-facing version changes. Incident retrospectives, verification records and i
 
 ### Compatibility
 
+- **Bridge release**: 2.7.0 is the **last version that supports DSH 0.2.x**. 2.8.0 and later
+  target 0.3.x only, so 0.2.x users stay on 2.7.x (also published under the `legacy` dist-tag).
 - **One package supports DSH 0.2.2 and 0.3.x**: `engines.dsh` is
   `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`. The GUI suite passes **44/44** on isolated hosts
-  for `0.2.2-rc.2`, `0.2.2-rc.5` and `0.3.0-rc.1`.
+  for `0.2.2-rc.2`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-rc.1`.
 - The subagent provider declares both generations' contracts: 0.2.x calls `prepareContinuable()`
   (the seed includes the in-progress turn; 0.2.2's `registerProvider` requires `start` or
   `prepareContinuable`), while 0.3 reads `continuable = true` (the manager cuts completed turns

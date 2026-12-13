@@ -2,9 +2,10 @@
 
 **English** · [中文](GUIDE.zh.md)
 
-[Side chat](https://github.com/Zaljun/dsh-side-chat) (`@j3s5i3/dsh-side-chat` 2.6.0)
+[Side chat](https://github.com/Zaljun/dsh-side-chat) (`@j3s5i3/dsh-side-chat` 2.7.0)
 opens a hidden, saveable conversation beside a running DSH session. It starts from
-that session's **full conversation**, is read-only by default, and can hand a
+that session's **history** (the complete log on 0.2.x; completed turns from 0.3),
+is read-only by default, and can hand a
 confirmed result back to the main session.
 
 This guide covers the three things it is for — **side chat**, **save** and
@@ -22,8 +23,9 @@ to the main session as a task.
 
 ## Before you start
 
-- **Requirement:** DSH Desktop **0.2.2-rc.2** or newer (the 0.2.2 line) **or 0.3.x**
-  (tested on `0.2.2-rc.2`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-rc.1`).
+- **Requirement:** DSH Desktop on the **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`) **or 0.3.x**
+  (tested on `0.2.2-rc.2`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-rc.1`). 2.7.x is the last
+  release that supports 0.2.x, so 0.2.x users should stay there.
 - **Install:** Plugins → Add plugin → enter `@j3s5i3/dsh-side-chat`.
 - **Where the control is:** every finalized reply's action row has a **Side chat**
   button, immediately left of *Branch into a new conversation* above the composer.
@@ -55,13 +57,14 @@ The main conversation stays focused on the draft.
    run commands, message the main session or spawn subagents unless you explicitly
    opt in. Click the badge to change that for the live thread.
 
-### Step 3 — it starts from the full conversation
+### Step 3 — it starts from the session history
 
 ![Inherited history revealed in the side chat pane](../assets/en/screenshots/annotated/03-sidechat-inherited.png)
 
 1. **History** now reads **Hide** — click again to fold the inherited turns away.
-2. **The inherited turns** — the whole main conversation is already here. The side
-   chat answers with that context; it just does not flood the pane with it.
+2. **The inherited turns** — the main conversation's inherited content is already here
+   (the complete log on 0.2.x; completed turns from 0.3). The side chat answers with
+   that context; it just does not flood the pane with it.
 
 The first question names the thread, so the tab becomes `Side: …` right away.
 
@@ -193,6 +196,7 @@ working on the material itself, **Save** the side chat as a top-level session.
 ## About this guide
 
 The screenshots were captured with Side chat 2.6.0 on DSH 0.2.2-rc.5, light theme,
-1600×1000. The UI may differ slightly on newer DSH releases. This guide is also
+1600×1000 (2.7.0 changed the entry and guide copy; the layout is unchanged). The UI
+may differ slightly on newer DSH releases. This guide is also
 available in [Chinese](GUIDE.zh.md), and the main [README](../../README.md) covers
 install, compatibility and the full behaviour reference.

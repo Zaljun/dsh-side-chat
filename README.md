@@ -3,17 +3,18 @@
 **English** · [中文](https://github.com/Zaljun/dsh-side-chat/blob/main/README.zh.md)
 
 Open a hidden side chat beside a DSH session. It starts from the session's
-**completed history** (the harness forks the parent's finished turns; the turn
-in progress is not carried over), and can be saved as a normal top-level
-session. Unlike a plain
+visible history — on DSH 0.2.x the complete log, including the turn in progress
+(frozen as `interrupted`); on 0.3.x the completed turns the host forks — and can
+be saved as a normal top-level session. Unlike a plain
 side chat, it does not dead-end: save the thread as a real session, or forward
 only the confirmed result back to the main thread.
 
 Version **2.7.0**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
 
-> This release is **2.7.0**: DSH 0.3 compatibility (the subagent provider declares
-> `continuable`) and launcher copy that matches the completed-turn inheritance.
-> `package.json`, README, DESIGN, CHANGELOG, RELEASE and TEST-PLAN all carry 2.7.0.
+> This release is **2.7.0**, the **bridge release**: the last version that supports
+> DSH 0.2.x while also serving 0.3.x. 2.8.0 and later target 0.3.x only, and 0.2.x
+> users stay on 2.7.x. `package.json`, README, DESIGN, CHANGELOG, RELEASE and
+> TEST-PLAN all carry 2.7.0.
 
 ![Animated demo: open a side chat, reveal the inherited history, ask a question and get an answer](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/en/gifs/sidechat.gif)
 
@@ -21,12 +22,24 @@ Read the [three-scene guide](https://github.com/Zaljun/dsh-side-chat/blob/main/d
 ([中文](https://github.com/Zaljun/dsh-side-chat/blob/main/docs/guide/GUIDE.zh.md)) for a
 walkthrough of side chat, save and forward.
 
+## Compatibility
+
+| DSH | Plugin | Status |
+| --- | --- | --- |
+| 0.2.2 line (≥0.2.2-rc.2, <0.3.0) | 2.7.x (2.6.x also works) | Final support: 2.7.0 is the last release |
+| 0.3.0-rc.1 – 0.3.x | 2.7.0 and later | Current line |
+
+`engines.dsh` is `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`. The GUI suite passes
+44/44 on 0.2.2-rc.2, 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1. Once 2.8.0 ships,
+install 2.7.x explicitly on 0.2.x: `npm i @j3s5i3/dsh-side-chat@2.7` (also
+published under the `legacy` dist-tag).
+
 ## At a glance
 
 - **A real conversation beside the session, not a new task.** A hidden thread
-  starts from the session's **full conversation**, including the turn in progress
-  (frozen as `interrupted`); the main thread stays untouched. Quote, paste and
-  attach while you think.
+  starts from the session's history (the complete log on 0.2.x, completed turns
+  from 0.3); the main thread stays untouched. Quote, paste and attach while you
+  think.
 - **No workspace writes by default.** The boundary is enforced by the Host with a
   scoped tool guard and a root guard, not by a prompt. The composer badge opts a
   live thread into editing; closing, saving or reloading resets it.
@@ -41,8 +54,8 @@ walkthrough of side chat, save and forward.
 
 ## Install
 
-Requires DSH Desktop **0.2.2-rc.2** or newer (the 0.2.2 line) **or 0.3.x**. The
-GUI suite passes 44/44 on 0.2.2-rc.2, 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1.
+Requires DSH Desktop on the **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`) **or 0.3.x** — see
+[Compatibility](#compatibility). On 0.2.x, stay on 2.7.x once 2.8 ships.
 
 - **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
   The unscoped name `dsh-side-chat` belongs to a different project.
@@ -66,7 +79,7 @@ auto-creates the same empty thread and replaces itself with it.
 
 ## Screenshots
 
-![Storyboard: think in a side chat with the full context; forward one confirmed result; or save the thread as a real session](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/00-storyboard.png)
+![Storyboard: think in a side chat with the session context; forward one confirmed result; or save the thread as a real session](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/00-storyboard.png)
 
 ![A side chat open beside the main session, with the inherited history folded and the save/forward controls visible](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/01-side-chat.png)
 
@@ -113,8 +126,9 @@ New side chats use an independent runtime owned by this plugin, not the
 managed-subagent path:
 
 - the Host creates a normal hidden Session/Agent (`origin: "subagent"` plus
-  `parentSession`) seeded from the full conversation, with its own
-  `subagent/descriptor` appended after the inherited boundary;
+  `parentSession`) seeded from the inherited history prefix (the complete log on
+  0.2.x; completed turns on 0.3), with its own `subagent/descriptor` appended
+  after the inherited boundary;
 - the Host owns **create/prompt/stop/save/models/set-editable**, the lifecycle
   routes (**presence/close/status**), the read-only **transcript** route, and the
   **archive** routes, and calls the child Agent directly; completion never
@@ -146,9 +160,10 @@ managed-subagent path:
 - older threads created before 2.0 still use the legacy managed-subagent
   composer and its settlement-delivery limitation.
 
-2.7.0 is exercised by eight smoke suites and the GUI suite (44/44) on DSH 0.3.0-rc.1,
-plus feature probes for the model selector, the blank-session entry, the archive page and the
-read-only/editable boundary. Skill selection is not offered in the composer (the child
+2.7.0 is exercised by eight smoke suites and the GUI suite (44/44 on 0.2.2-rc.2,
+0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1), plus feature probes for the model
+selector, the blank-session entry, the archive page and the read-only/editable
+boundary. Skill selection is not offered in the composer (the child
 skill catalog is often empty; the `skill` tool remains available to the model).
 
 ## Save

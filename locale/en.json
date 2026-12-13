@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Side chat",
-    "description": "A side chat that doesn't dead-end. It opens a hidden thread beside any DSH session, inherits the full conversation, and keeps the main thread untouched. Quote, paste and attach while you think; then either save the thread as a normal top-level session, or send back only the result you confirm. Forwarding offers four intents (inform, delegate, ask, continue) and is one-way: the answer stays in the main session. Closing or saving archives the thread with a searchable transcript. No workspace writes by default.",
+    "description": "A side chat that doesn't dead-end. It opens a hidden thread beside any DSH session, inherits the conversation history, and keeps the main thread untouched. Quote, paste and attach while you think; then either save the thread as a normal top-level session, or send back only the result you confirm. Forwarding offers four intents (inform, delegate, ask, continue) and is one-way: the answer stays in the main session. Closing or saving archives the thread with a searchable transcript. No workspace writes by default. Supports DSH 0.2.2–0.3.x; 2.7.x is the last release for 0.2.x.",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -74,7 +74,7 @@ Sidebar 或其他输入框控件争位置。
 - tab type id：`@j3s5i3/dsh-side-chat`
 - 右栏 guide 入口：order 60，标题「侧边对话 / Side chat」
 - launcher body 注册在 `sidebar.right.pane.tab`，key 为 tab type id。
-- launcher 内包含：完整历史/可继续说明、运行中/空白提示、问题输入框、
+- launcher 内包含：继承说明/可继续、运行中/空白提示、问题输入框、
   Enter/Shift+Enter 快捷键、开始按钮、错误提示。
 - 成功后 launcher tab 被替换为内置 subagent chat tab，资源地址为：
 

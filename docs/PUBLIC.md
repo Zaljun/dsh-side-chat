@@ -45,11 +45,11 @@
 ```bash
 node tools/check-public-docs.cjs
 npm pack --dry-run
-SIDECHAT_ALLOW_DEV=1 node tools/release-check.cjs   # 2.6.0 发布前（dev 标签）
-node tools/release-check.cjs                         # 升到 2.6.0 后
+SIDECHAT_ALLOW_DEV=1 node tools/release-check.cjs   # 2.7.0 发布前（dev 标签）
+node tools/release-check.cjs                         # 升到 2.7.0 后
 ```
 
 `check-public-docs` 扫描 README、DESIGN、CHANGELOG、`docs/`、`locale/`、`market/`（含中英译本与指南）；
 命中即失败并输出行号。`npm pack --dry-run` 用于确认发布物只有 `files` 清单的 20 个文件；
 npm 还会自动追加 `README.zh.md`，所以实际打包为 21 个。
-`SIDECHAT_ALLOW_DEV=1` 只放宽 DESIGN/CHANGELOG 的 `-dev` 标签匹配；2.6.0 已升版，发布门禁不应再带该变量。
+`SIDECHAT_ALLOW_DEV=1` 只放宽 DESIGN/CHANGELOG 的 `-dev` 标签匹配；2.7.0 已升版，发布门禁不应再带该变量。

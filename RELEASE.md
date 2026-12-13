@@ -27,6 +27,14 @@
 行为差异：0.2.x 的种子包含进行中的回合（冻结为 `interrupted`）；0.3 起宿主按 `turn/end`
 切前缀，只继承**已完成回合**。保存为顶层会话的路径两代一致。
 
+**过渡计划**：2.7.0 是最后一个支持 0.2.x 的版本。发布 2.8.0（0.3-only）时：
+
+1. `latest` 移到 2.8.0；
+2. 执行 `npm dist-tag add @j3s5i3/dsh-side-chat@2.7.0 legacy`；
+3. README/市场描述保留「0.2.x 请装 2.7.x」；
+4. 2.8.0 可删：provider 的 `prepareContinuable()`、`modelCatalog` 回退、0.2 文案与 0.2 e2e 矩阵；
+   **保留** `buildSeed`/`openTurnClosers`（保存路径）与 Plan B 的 Agent 通道。
+
 **未发布**：npm 仍为 2.6.0；GitHub tag 与 Release 尚未创建。
 
 ## 发布参数

@@ -2,15 +2,16 @@
 
 [English](README.md) · **中文**
 
-在任意 DSH 会话旁打开一条隐藏的侧边对话。它从该会话**已完成的对话**起步——宿主 fork 父会话
-已结束的回合，正在进行的回合不计入——并且可以另存为普通顶层会话。和普通侧聊不同，它不会
+在任意 DSH 会话旁打开一条隐藏的侧边对话。它从该会话可见的历史起步——0.2.x 上是完整日志
+（含进行中的回合，冻结为 `interrupted`），0.3.x 上由宿主 fork 出已完成的回合——并且可以
+另存为普通顶层会话。和普通侧聊不同，它不会
 开到一半就断掉：想留下就保存成正式会话，想推进就只把确认过的结果带回主线程。
 
 版本 **2.7.0**；变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-> 本版为 **2.7.0**：DSH 0.3 兼容（subagent 提供方改为 `continuable`），入口文案与
-> 「已完成回合」的继承语义对齐。`package.json`、README、DESIGN、CHANGELOG、RELEASE 与
-> TEST-PLAN 均已是 2.7.0。
+> 本版为 **2.7.0**，即**过渡版**：它是最后一个同时支持 DSH 0.2.x 与 0.3.x 的版本；
+> 2.8.0 起只服务 0.3.x，0.2.x 用户停在 2.7.x。`package.json`、README、DESIGN、
+> CHANGELOG、RELEASE 与 TEST-PLAN 均已是 2.7.0。
 
 ![动图：打开侧边对话、展开继承历史、提问并得到回答](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/zh/gifs/sidechat.gif)
 
@@ -19,10 +20,21 @@
 （[English](https://github.com/Zaljun/dsh-side-chat/blob/main/docs/guide/GUIDE.en.md)），
 逐步演示侧边对话、保存与回传。
 
+## 兼容性
+
+| DSH | 插件 | 状态 |
+| --- | --- | --- |
+| 0.2.2 线（≥0.2.2-rc.2，<0.3.0） | 2.7.x（2.6.x 也可用） | 支持到 2.7.0 为止 |
+| 0.3.0-rc.1 – 0.3.x | 2.7.0 及以后 | 当前主线 |
+
+`engines.dsh` 为 `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`；GUI 套件在 0.2.2-rc.2、
+0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.1 上各 44/44。2.8.0 发布后，0.2.x 用户请显式安装
+2.7.x：`npm i @j3s5i3/dsh-side-chat@2.7`（同时发布在 `legacy` dist-tag 上）。
+
 ## 一眼看懂
 
-- **是会话旁的对话，不是一个新任务。** 隐藏线程从会话的**完整对话**起步，包括进行中的
-  回合（冻结为 `interrupted`）；主线程不受影响。可以引用、粘贴附件后再继续想。
+- **是会话旁的对话，不是一个新任务。** 隐藏线程从会话历史起步（0.2.x 是完整日志，
+  0.3 起是已完成的回合）；主线程不受影响。可以引用、粘贴附件后再继续想。
 - **默认不写工作区。** 边界由 Host 用按会话限定的工具 guard 与根 guard 强制执行，不是
   一句提示词。输入区的徽标只对当前线程开启编辑；关闭、保存或重载后恢复。
 - **可另存为普通顶层会话。** 源线程会被标记为已保存并关闭，因此始终只有一份可写副本。
@@ -33,8 +45,8 @@
 
 ## 安装
 
-需要 DSH Desktop **0.2.2-rc.2** 或更新（0.2.2 线）**或 0.3.x**。GUI 套件在
-0.2.2-rc.2、0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.1 上各 44/44。
+需要 DSH Desktop 的 **0.2.2 线**（`>=0.2.2-rc.2`，`<0.3.0`）**或 0.3.x**，详见
+[兼容性](#兼容性)。0.2.x 用户在 2.8 发布后请停在 2.7.x。
 
 - **npm**：打开 Plugins → Add plugin，输入 `@j3s5i3/dsh-side-chat`。裸名
   `dsh-side-chat` 属于另一个项目。
@@ -53,7 +65,7 @@
 
 ## 截图
 
-![故事板：带完整上下文在侧聊里想；只回传确认过的结果；或保存成正式会话](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/00-storyboard-zh.png)
+![故事板：带会话上下文在侧聊里想；只回传确认过的结果；或保存成正式会话](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/market/00-storyboard-zh.png)
 
 ![主会话旁打开的侧边对话：继承历史默认折叠，保存/回传控件可见](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/zh/screenshots/01-main-session.png)
 
@@ -93,7 +105,8 @@ Host 要求 `confirmed: true`，之后只对这个 child 解除默认只读，�
 新侧聊使用本插件自有的独立运行时，不走 managed subagent 路径：
 
 - Host 创建普通隐藏 Session/Agent（`origin: "subagent"` 加 `parentSession`），seed 来自
-  完整对话，并在继承边界之后 append 自己的 `subagent/descriptor`；
+  继承前缀（0.2.x 是完整日志，0.3 是已完成的回合），并在继承边界之后 append 自己的
+  `subagent/descriptor`；
 - Host 拥有 **create/prompt/stop/save/models/set-editable**、生命周期路由
   （**presence/close/status**）、只读 **transcript** 路由与 **archive** 路由，直接调用
   child Agent；完成不会变成主会话里的 `subagent-settled` 通知；
@@ -114,8 +127,9 @@ Host 要求 `confirmed: true`，之后只对这个 child 解除默认只读，�
 - 2.0 之前创建的旧线程仍走 legacy managed-subagent composer，并保留其 settlement-delivery
   限制。
 
-2.7.0 由 8 个 smoke 套件与 GUI 套件（44/44）在 DSH 0.3.0-rc.1 上验证，另有模型选择器、
-空白会话入口、归档页与只读/可编辑边界的功能面探针。
+2.7.0 由 8 个 smoke 套件与 GUI 套件（在 0.2.2-rc.2、0.2.2-rc.5、0.2.3-alpha.4、
+0.3.0-rc.1 上各 44/44）验证，另有模型选择器、空白会话入口、归档页与只读/可编辑边界的
+功能面探针。
 composer 不提供技能选择（child 的技能目录经常为空；模型仍可通过 `skill` 工具使用）。
 
 ## 保存

@@ -30,6 +30,14 @@ Behavior difference: on 0.2.x the seed includes the in-progress turn (frozen as 
 0.3 the host cuts the prefix at `turn/end`, so only **completed turns** are inherited. The "save as a
 top-level session" path is identical on both.
 
+**Transition plan**: 2.7.0 is the last release that supports 0.2.x. When 2.8.0 (0.3-only) ships:
+
+1. move `latest` to 2.8.0;
+2. run `npm dist-tag add @j3s5i3/dsh-side-chat@2.7.0 legacy`;
+3. keep "0.2.x stays on 2.7.x" in the README and the market description;
+4. 2.8.0 may drop the provider's `prepareContinuable()`, the `modelCatalog` fallback, the 0.2 copy and
+   the 0.2 e2e matrix; **keep** `buildSeed`/`openTurnClosers` (save path) and the Plan B Agent seam.
+
 **Not released yet**: npm still serves 2.6.0; no GitHub tag or Release has been created.
 
 ## Release Parameters
