@@ -8,17 +8,20 @@
 
 ### 兼容
 
-- **支持 DSH `^0.3.0-rc.1`**（0.3.0-rc.1 及之后的 0.3.x，不含 0.2.x）。2.6.0 是面向 DSH 0.2.x 的
-  最后一个版本；在 0.3 上装 2.6.0 会被 `incompatible-version` 整包拒绝。
-- subagent 提供方改为 `continuable = true`：0.3 移除了 `prepareContinuable()`、`ContinuableCreateRequest`
-  与 `ContinuableCreateSpec`，本地可继续子级改由 subagent 管理器创建并托管（`ctx.agents.create()` +
-  管理器选定继承前缀），提供方不再返回自己的 `seed`。
+- **一份包同时支持 DSH 0.2.2 与 0.3.x**：`engines.dsh` 为
+  `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`。隔离宿主上的 GUI 套件各 **44/44**：
+  `0.2.2-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.1`。
+- subagent 提供方同时声明两代契约：0.2.x 走 `prepareContinuable()`（返回含进行中回合的种子；
+  0.2.2 的 `registerProvider` 要求 `start` 或 `prepareContinuable`），0.3 走 `continuable = true`
+  （管理器按 `turn/end` 切已完成回合并创建子级）。0.3 忽略多余的 `prepareContinuable()`。
+- 模型目录与切换维持双通道：0.2.2 用 `sessionController.modelCatalog()` + `agent.model.select()`，
+  0.3 用 `modelController.catalog()` + `ctx.subagents.selectModelByUser()`，按能力探测选择。
 
 ### 变更
 
-- **继承范围**：侧聊继承主会话**已完成的回合**，不再带入进行中的回合。宿主按 `turn/end` 切出
-  继承前缀（`inheritsParentContext = true`），最后一个未结束的回合不计入；入口说明、
-  “完整历史”徽标（改为“已完成历史”）与运行中提示同步更新。
+- **继承范围（0.3 起）**：0.3 的宿主契约只允许 subagent 管理器切出**已完成的回合**，所以 0.3 上
+  侧聊不再带入进行中的回合；0.2.x 仍由插件提供完整种子，包含进行中的回合（冻结为 `interrupted`）。
+  入口说明与徽标改为中性措辞（“会话历史”）。
 - 子级描述符（`subagent/descriptor`）改由宿主在继承前缀之后写入，插件不再手工补写；
   旧的 legacy 线程修复逻辑保留，用于 2.6 及更早创建的线程。
 

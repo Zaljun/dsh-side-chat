@@ -10,8 +10,9 @@
 ## 1. Overview
 
 PLG-SideChat opens a hidden side chat beside the main session. The side chat starts from the
-main session's **completed durable history** (the subagent manager picks the inherited prefix,
-which stops at the last `turn/end`; the turn in progress is not carried over), and does not
+session's durable history: on 0.2.x the plugin supplies the complete seed (including the turn in
+progress, frozen as `interrupted`); from 0.3 the subagent manager cuts **completed turns** at
+`turn/end`, so the open turn is not carried over. It does not
 appear in the normal workspace list by default; the user can save
 it as a normal top-level session. Further turns in the side chat are driven by the Host and do
 not automatically return to the main session; only after the user clicks "Forward to main
@@ -20,8 +21,8 @@ message. Legacy managed-subagent threads are still subject to their settlement d
 
 Goals:
 
-1. Inherit the main session's completed model-visible history (from 0.3 the subagent manager
-   cuts the prefix at `turn/end`, so an unfinished turn is not carried over; see §1 and §4.8).
+1. Inherit the main session's model-visible history (on 0.2.x it includes an unfinished turn;
+   from 0.3 the subagent manager cuts the prefix at `turn/end`, so it does not; see §1 and §4.2).
 2. Keep the side chat hidden and saveable as a top-level session.
 3. Return side-chat replies only through explicit confirmation.
 4. Coexist with the installed `dsh-better-sidebar`, without taking over its tab kind, resources
@@ -154,13 +155,17 @@ Provider: `SideDiscussionProvider`
 
 - `name = 'side-discussion'`
 - `inheritsParentContext = true`
-- `continuable = true` (0.3 creates and owns the child through the subagent manager)
+- `continuable = true` (0.3 contract: the subagent manager creates and owns the child)
+- `prepareContinuable(request)` (0.2 contract: returns the complete seed; 0.3 never calls it, and
+  0.2.2's `registerProvider` requires `start` or it)
 - `capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }`
 
-DSH 0.3 removes `prepareContinuable()`: a provider no longer returns its own `seed`, and the
-manager forks the parent's **completed turns** itself (`forkAt` = the last `turn/end`) and
-creates the child through `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })`.
-`buildSeed` / `openTurnClosers` now serve only the "save as a top-level session" path.
+The two host generations demand mutually exclusive provider shapes, so one object declares both:
+0.2.x calls `prepareContinuable()` for the `buildSeed` seed; 0.3 removed that method and instead
+forks the parent's **completed turns** itself (`forkAt` = the last `turn/end`) and creates the
+child through `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })`.
+`buildSeed` / `openTurnClosers` therefore serve both the 0.2 seed and the "save as a top-level
+session" path.
 
 `buildSeed(events)`:
 

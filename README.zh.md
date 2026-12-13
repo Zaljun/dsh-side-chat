@@ -33,8 +33,8 @@
 
 ## 安装
 
-需要 DSH Desktop **0.3.0-rc.1** 或更新，且低于 **0.4.0**。2.6.0 是面向 DSH 0.2.x 的
-最后一个版本。
+需要 DSH Desktop **0.2.2-rc.2** 或更新（0.2.2 线）**或 0.3.x**。GUI 套件在
+0.2.2-rc.2、0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.1 上各 44/44。
 
 - **npm**：打开 Plugins → Add plugin，输入 `@j3s5i3/dsh-side-chat`。裸名
   `dsh-side-chat` 属于另一个项目。

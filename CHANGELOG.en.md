@@ -8,20 +8,23 @@ User-facing version changes. Incident retrospectives, verification records and i
 
 ### Compatibility
 
-- **Supports DSH `^0.3.0-rc.1`** (0.3.0-rc.1 and later 0.3.x, not 0.2.x). 2.6.0 remains the last
-  release for DSH 0.2.x; installing 2.6.0 on 0.3 rejects the whole bundle with
-  `incompatible-version`.
-- The subagent provider now declares `continuable = true`: 0.3 removed `prepareContinuable()`,
-  `ContinuableCreateRequest` and `ContinuableCreateSpec`, and the subagent manager creates and
-  owns local continuable children (`ctx.agents.create()` plus a manager-selected inherited
-  prefix). A provider no longer returns its own `seed`.
+- **One package supports DSH 0.2.2 and 0.3.x**: `engines.dsh` is
+  `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`. The GUI suite passes **44/44** on isolated hosts
+  for `0.2.2-rc.2`, `0.2.2-rc.5` and `0.3.0-rc.1`.
+- The subagent provider declares both generations' contracts: 0.2.x calls `prepareContinuable()`
+  (the seed includes the in-progress turn; 0.2.2's `registerProvider` requires `start` or
+  `prepareContinuable`), while 0.3 reads `continuable = true` (the manager cuts completed turns
+  at `turn/end` and creates the child). 0.3 ignores the extra `prepareContinuable()`.
+- The model catalog and switch keep both paths: `sessionController.modelCatalog()` +
+  `agent.model.select()` on 0.2.2, `modelController.catalog()` + `ctx.subagents.selectModelByUser()`
+  on 0.3, selected by capability probing.
 
 ### Changed
 
-- **Inheritance range**: the side chat inherits the main session's **completed turns** and no
-  longer carries the turn in progress. The host cuts the inherited prefix at `turn/end`
-  (`inheritsParentContext = true`), so the last unfinished turn is excluded; the launcher copy,
-  the "full history" badge (now "completed history") and the running hint are updated to match.
+- **Inheritance range (0.3 and later)**: the 0.3 host contract lets only the subagent manager cut
+  **completed turns**, so on 0.3 the side chat no longer carries the turn in progress; on 0.2.x the
+  plugin still supplies the complete seed including the in-progress turn (frozen as `interrupted`).
+  The launcher copy and badge now use neutral wording ("session history").
 - The child descriptor (`subagent/descriptor`) is now written by the host after the inherited
   prefix instead of by the plugin; the legacy-thread repair stays for threads created by 2.6 and
   earlier.

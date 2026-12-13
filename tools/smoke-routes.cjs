@@ -79,6 +79,7 @@ async function main() {
   let registration;
   let rejection;
   let rootGuard;
+  let registeredProvider;
   const warnings = [];
 
   const services = new Map();
@@ -96,7 +97,12 @@ async function main() {
       },
       restrict: () => () => {},
     },
-    subagents: { registerProvider: () => () => {} },
+    subagents: {
+      registerProvider: (provider) => {
+        registeredProvider = provider;
+        return () => {};
+      },
+    },
     webServer: {
       register(options) {
         registration = options;
@@ -114,6 +120,12 @@ async function main() {
   equal(registration.kind, 'prefix', 'route registers a prefix handler');
   equal(registration.path, PREFIX, 'route registers the documented prefix');
   const route = registration.handler;
+  // The two host generations disagree about local continuable providers, so the
+  // plugin must satisfy both: 0.2.x requires prepareContinuable(), 0.3 reads
+  // `continuable` and never calls it.
+  assert(registeredProvider !== undefined, 'the subagent provider registers');
+  equal(registeredProvider.continuable, true, 'the provider declares the 0.3 continuable contract');
+  assert(typeof registeredProvider.prepareContinuable === 'function', 'the provider keeps the 0.2 prepareContinuable contract');
 
   const call = async (options) => {
     const res = fakeResponse();

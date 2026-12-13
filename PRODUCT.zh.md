@@ -259,7 +259,7 @@ flowchart TB
 | NFR-01 | 安全 | 默认拒绝；只读由 Host 强制；编辑/回传/继续必须显式确认 | guard 三层；`confirmed:true`；403/400 |
 | NFR-02 | 可靠性 | 刷新/重启后尽量可恢复；保存不因内存镜像丢失而失败；运行中 inform 排队投递不丢失 | 冷恢复；`sessionPersistence.open` 回退；2.5.2 `setImmediate` + 重查 + 3×60ms 重试 |
 | NFR-03 | 性能与容量 | 大历史不刷屏；大附件可传；草稿与引用有上限 | CSS 折叠；16 MiB body；8 个附件；草稿 50/256K/1M；引用 8/8000/64000 |
-| NFR-04 | 兼容 | DSH ≥ 0.2.2-rc.5；Better Sidebar 开/关；明暗主题；中英文 | 用例 I/J；locale 与 token |
+| NFR-04 | 兼容 | DSH 0.2.2-rc.2–0.2.9 或 0.3.x；Better Sidebar 开/关；明暗主题；中英文 | 用例 I/J；locale 与 token |
 | NFR-05 | 可观测 | 拒绝、回传、排队 append 可追溯；日志不记正文 | `%TEMP%` 两份日志；handoff 含 `stage:'append'` |
 | NFR-06 | 可维护 | 路由与 descriptor 版本化；测试与发布门禁 | `version: 3`；A–L 用例；release-check |
 | NFR-07 | 隐私 | 草稿只在本机浏览器；回传内容只在用户确认后写入主会话 | localStorage；审计仅元数据 |

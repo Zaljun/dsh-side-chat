@@ -171,17 +171,31 @@ function hasConversation(events) {
 /**
  * Model-facing provider registered on the subagent service.
  *
- * DSH 0.3 owns local continuable children: a provider declares `continuable`
- * together with `inheritsParentContext`, and the subagent manager itself picks
- * the inherited prefix (the parent's completed turns), creates the Agent, and
- * delivers the first prompt. `prepareContinuable()` no longer exists, and a
- * provider can no longer return its own `seed`.
+ * The two host generations disagree about local continuable providers, so this
+ * object carries both contracts:
+ *  - 0.2.x calls `prepareContinuable()` and expects the child's seed; it also
+ *    rejects a provider that has neither `start` nor `prepareContinuable`.
+ *  - 0.3 drops `prepareContinuable()`: declaring `continuable` lets the subagent
+ *    manager pick the inherited prefix (the parent's completed turns), create
+ *    the Agent, and deliver the first prompt. The extra method is ignored.
  */
 class SideDiscussionProvider {
   name = 'side-discussion'
   capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }
   inheritsParentContext = true
   continuable = true
+
+  /**
+   * 0.2.x only. Seed the child from the parent's complete durable log, freezing
+   * the in-progress turn as `interrupted`; 0.3 never calls this.
+   * @param request - the manager's creation request carrying the live parent.
+   * @returns the full-history seed, or no seed for an empty parent.
+   */
+  async prepareContinuable(request) {
+    const events = request.parent.session.snapshotEvents()
+    const seed = buildSeed(events)
+    return seed === undefined ? {} : { seed }
+  }
 }
 
 /** A simple HTTP error with a status and stable code. */

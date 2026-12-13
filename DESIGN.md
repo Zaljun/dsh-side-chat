@@ -9,9 +9,9 @@
 
 ## 1. 概述
 
-PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话从主会话的
-**已完成 durable 历史**开始（继承前缀由 DSH 的 subagent 管理器选定，停在最后一个
-`turn/end`；进行中的回合不计入），
+PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话从主会话的 durable 历史开始：
+0.2.x 由插件提供完整种子（含进行中的回合，冻结为 `interrupted`）；0.3 起由 subagent
+管理器按 `turn/end` 切出**已完成回合**，进行中的回合不计入。
 默认不进入普通工作区列表；它可以在用户主动保存后成为普通顶层会话。
 侧边对话的后续对话由 Host 自己驱动，不会自动回到主会话；只有用户
 点击「回传到主会话」并在确认框中发送后，文本才会作为一条新消息进入主会话。
@@ -19,8 +19,8 @@ PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话�
 
 目标：
 
-1. 继承主会话已完成的模型可见历史（0.3 起由 subagent 管理器按 `turn/end` 切前缀，
-   未结束的回合不计入；见 §1 与 §4.8）。
+1. 继承主会话的模型可见历史（0.2.x 含未结束的回合；0.3 起由 subagent 管理器按
+   `turn/end` 切前缀，未结束的回合不计入；见 §1 与 §4.2）。
 2. 侧边对话隐藏、可保存为顶层会话。
 3. 侧边对话的回复只通过显式确认回传。
 4. 与已安装的 `dsh-better-sidebar` 共存，不占用其 tab kind、资源或槽位。
@@ -139,13 +139,16 @@ Provider：`SideDiscussionProvider`
 
 - `name = 'side-discussion'`
 - `inheritsParentContext = true`
-- `continuable = true`（0.3 起由 subagent 管理器创建并托管子级）
+- `continuable = true`（0.3 契约：由 subagent 管理器创建并托管子级）
+- `prepareContinuable(request)`（0.2 契约：返回完整种子；0.3 不会调用，且 0.2.2 的
+  `registerProvider` 要求 `start` 或它）
 - `capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }`
 
-DSH 0.3 移除了 `prepareContinuable()`：provider 不再返回自己的 `seed`，
-管理器按 `inheritsParentContext` 自行 fork 父级**已完成回合**（`forkAt` = 最后一个
-`turn/end`）并通过 `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })`
-建档。`buildSeed` / `openTurnClosers` 现在只用于「保存为顶层会话」这条路径。
+两代宿主对 provider 的要求互斥，所以同一个对象同时声明两者：0.2.x 调
+`prepareContinuable()` 拿 `buildSeed` 生成的完整种子；0.3 移除了该方法，改为按
+`inheritsParentContext` 自行 fork 父级**已完成回合**（`forkAt` = 最后一个 `turn/end`）
+并通过 `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })` 建档。
+`buildSeed` / `openTurnClosers` 因此同时服务 0.2 的种子与「保存为顶层会话」。
 
 `buildSeed(events)`：
 

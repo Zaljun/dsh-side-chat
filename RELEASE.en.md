@@ -10,21 +10,25 @@ scenarios 11/11 each, manual 24 scenarios with no issues, public documentation g
 
 ## 2.7.0 Release Gates (2026-12-13, pending release)
 
-DSH 0.3 compatibility release. Host: local DSH Desktop **0.3.0-rc.1**; `engines.dsh: "^0.3.0-rc.1"`.
+Dual-compatibility release: one package serves DSH **0.2.2** (0.2.2-rc.2–0.2.9) and **0.3.x**;
+`engines.dsh` is `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`.
 
 | Check | Result |
 |---|---|
-| Version gate (`plugin_manager`) | Passed: `incompatible-version` is gone, the bundle has rows, `include:side-discussion` is `fiberPhase=active` |
+| Version gate | 0.2.2-rc.2 and 0.2.2-rc.5 start from their cached hosts with an empty stderr; on 0.3.0-rc.1 `plugin_manager` reports `include:side-discussion` as `fiberPhase=active` |
 | Smoke (routes / client / save / models / handoff-queue / archive / resources) | All green; the `smoke-storage` CLI child-process case cannot finish under the sandbox |
-| `sidechat.e2e` (isolated `DSH_HOME`, 0.3.0-rc.1, port 9604) | **44/44 PASS** (`.e2e/artifacts-030/results.json`) |
-| Feature probes (model selector / model applied / read-only+editable / display audit) | 10/10, 7/7, 7/7, 11/11 |
+| `sidechat.e2e` 0.2.2-rc.2 | **44/44** (`.tmp/dual-e2e-rc2/`) |
+| `sidechat.e2e` 0.2.2-rc.5 | **44/44** (`.tmp/dual-e2e-rc5b/`) |
+| `sidechat.e2e` 0.2.3-alpha.4 | **44/44** (`.tmp/dual-e2e-a4/`) |
+| `sidechat.e2e` 0.3.0-rc.1 | **44/44** (`.tmp/dual-e2e-030/`) |
+| Feature probes | 0.2.2-rc.5: selector 10/10, applied 7/7, cold 4/4, read-only+editable 7/7, display audit 11/11; 0.2.3-alpha.4 and 0.3.0-rc.1: selector 10/10 each |
 | `node tools/check-public-docs.cjs` | PUBLIC DOCS OK (14/14) |
 | `node tools/release-check.cjs` | RELEASE CHECK OK (files list 20, 2.7.0) |
 | Record | [tests/RESULTS-2.7.0.md](tests/RESULTS-2.7.0.md) |
 
-Behavior change: the side chat inherits only the main session's **completed turns** (the 0.3 host cuts
-the prefix at `turn/end`; a provider cannot supply its own seed). The "save as a top-level session"
-path is unchanged.
+Behavior difference: on 0.2.x the seed includes the in-progress turn (frozen as `interrupted`); from
+0.3 the host cuts the prefix at `turn/end`, so only **completed turns** are inherited. The "save as a
+top-level session" path is identical on both.
 
 **Not released yet**: npm still serves 2.6.0; no GitHub tag or Release has been created.
 

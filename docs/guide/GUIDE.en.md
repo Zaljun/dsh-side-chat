@@ -22,8 +22,8 @@ to the main session as a task.
 
 ## Before you start
 
-- **Requirement:** DSH Desktop **0.3.0-rc.1** or newer, below **0.4.0**
-  (tested on `0.3.0-rc.1`).
+- **Requirement:** DSH Desktop **0.2.2-rc.2** or newer (the 0.2.2 line) **or 0.3.x**
+  (tested on `0.2.2-rc.2`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-rc.1`).
 - **Install:** Plugins → Add plugin → enter `@j3s5i3/dsh-side-chat`.
 - **Where the control is:** every finalized reply's action row has a **Side chat**
   button, immediately left of *Branch into a new conversation* above the composer.

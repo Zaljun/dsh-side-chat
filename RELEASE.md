@@ -8,20 +8,24 @@
 
 ## 2.7.0 发布门禁（2026-12-13，待发布）
 
-DSH 0.3 兼容版。宿主：本机 DSH Desktop **0.3.0-rc.1**；`engines.dsh: "^0.3.0-rc.1"`。
+双兼容版：一份包同时支持 DSH **0.2.2**（0.2.2-rc.2–0.2.9）与 **0.3.x**；
+`engines.dsh` 为 `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`。
 
 | 检查 | 结果 |
 |---|---|
-| 版本门禁（`plugin_manager`） | 通过：`incompatible-version` 消失，bundle 有 rows，`include:side-discussion` `fiberPhase=active` |
+| 版本门禁 | 0.2.2-rc.2 / 0.2.2-rc.5 用各自缓存宿主启动成功（stderr 为空）；0.3.0-rc.1 `plugin_manager` 报 `include:side-discussion` `fiberPhase=active` |
 | smoke（routes / client / save / models / handoff-queue / archive / resources） | 全绿；`smoke-storage` 的 CLI 子进程用例受沙箱限制未跑完 |
-| `sidechat.e2e`（隔离 `DSH_HOME`，0.3.0-rc.1，端口 9604） | **44/44 PASS**（`.e2e/artifacts-030/results.json`） |
-| 功能面探针（模型选择 / 模型生效 / 只读+可编辑 / 显示审计） | 10/10、7/7、7/7、11/11 |
+| `sidechat.e2e` 0.2.2-rc.2 | **44/44**（`.tmp/dual-e2e-rc2/`） |
+| `sidechat.e2e` 0.2.2-rc.5 | **44/44**（`.tmp/dual-e2e-rc5b/`） |
+| `sidechat.e2e` 0.2.3-alpha.4 | **44/44**（`.tmp/dual-e2e-a4/`） |
+| `sidechat.e2e` 0.3.0-rc.1 | **44/44**（`.tmp/dual-e2e-030/`） |
+| 功能面探针 | 0.2.2-rc.5：模型选择 10/10、生效 7/7、冷恢复 4/4、只读+可编辑 7/7、显示审计 11/11；0.2.3-alpha.4 与 0.3.0-rc.1：模型选择各 10/10 |
 | `node tools/check-public-docs.cjs` | PUBLIC DOCS OK（14/14） |
 | `node tools/release-check.cjs` | RELEASE CHECK OK（files 清单 20，2.7.0） |
 | 记录 | [tests/RESULTS-2.7.0.md](tests/RESULTS-2.7.0.md) |
 
-行为变化：侧聊只继承主会话**已完成回合**（0.3 宿主按 `turn/end` 切前缀，提供方不能自带 seed）；
-保存为顶层会话的路径不变。
+行为差异：0.2.x 的种子包含进行中的回合（冻结为 `interrupted`）；0.3 起宿主按 `turn/end`
+切前缀，只继承**已完成回合**。保存为顶层会话的路径两代一致。
 
 **未发布**：npm 仍为 2.6.0；GitHub tag 与 Release 尚未创建。
 

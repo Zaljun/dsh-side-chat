@@ -41,8 +41,8 @@ walkthrough of side chat, save and forward.
 
 ## Install
 
-Requires DSH Desktop **0.3.0-rc.1** or newer, below **0.4.0**. 2.6.0 stays the
-release for DSH 0.2.x profiles.
+Requires DSH Desktop **0.2.2-rc.2** or newer (the 0.2.2 line) **or 0.3.x**. The
+GUI suite passes 44/44 on 0.2.2-rc.2, 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1.
 
 - **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
   The unscoped name `dsh-side-chat` belongs to a different project.

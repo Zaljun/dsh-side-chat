@@ -1,7 +1,8 @@
-# SideChat 2.7.0 兼容性验证记录（DSH 0.3.0-rc.1）
+# SideChat 2.7.0 兼容性验证记录（DSH 0.2.2 / 0.3.0）
 
 > 日期：2026-12-13。宿主：本机 DSH Desktop **0.3.0-rc.1**（`app.asar/dsh`，版本取自
-> `Runtime.getVersion`）。插件通过 `link:` 指向本仓库，源码改动即时生效。
+> `Runtime.getVersion`），以及 `.tmp/compat/l2/` 缓存的 **0.2.2-rc.2 / 0.2.2-rc.5** 宿主
+> （`.tmp/dual/rc2`、`.tmp/dual/rc5` 各自独立 `DSH_HOME`）。插件通过 `link:` 指向本仓库。
 > 说明：本文件是内部记录，不随包发布。
 
 ## 1. 阻断与判定
@@ -10,7 +11,7 @@
 | --- | --- |
 | 阻断形态 | `plugin_manager.list_bundles` 报 `error.code = incompatible-version`，`rows: []`，整包被跳过 |
 | 2.6.0 声明 | `engines.dsh: ">=0.2.2-rc.2 <0.3.0-0"`（`0.3.0-rc.1` 高于上界 `0.3.0-0`） |
-| 0.3 声明 | `engines.dsh: "^0.3.0-rc.1"`（`>=0.3.0-rc.1 <0.4.0-0`；含 0.3.0/0.3.x，不含 0.2.x） |
+| 0.3 声明（中间态） | `engines.dsh: "^0.3.0-rc.1"`（只覆盖 0.3，0.2 用户被拒；见 §10 的双兼容收口） |
 | 判定 | **变更面**，不是单纯的过期声明（见 §2） |
 
 ## 2. 命中的升级指南
@@ -123,3 +124,23 @@ node tests\e2e\sidechat.e2e.cjs --url "http://127.0.0.1:9604/?token=…" --out .
 # 3) 收工
 Get-NetTCPConnection -LocalPort 9604 | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
+
+## 10. 双兼容（0.2.2 + 0.3.0）
+
+2.7.0 收口为一份包同时支持两代：`engines.dsh = ">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`，
+provider 同时声明 `prepareContinuable()`（0.2.x 的 `registerProvider` 要求 `start` 或它，
+种子含进行中的回合）与 `continuable = true`（0.3 由管理器切已完成回合；多余方法被忽略）。
+
+| 宿主 | 隔离 home | `sidechat.e2e` | 备注 |
+|---|---|---|---|
+| 0.2.2-rc.2 | `.tmp/dual/rc2/home` | **44/44**（`.tmp/dual-e2e-rc2/`） | 声明区间下界 |
+| 0.2.2-rc.5 | `.tmp/dual/rc5/home` | **44/44**（`.tmp/dual-e2e-rc5b/`） | 模型 chip 2 个（`sessionController.modelCatalog()` 回退） |
+| 0.2.3-alpha.4 | `.tmp/dual/a4/home` | **44/44**（`.tmp/dual-e2e-a4/`） | 模型 chip 2 个（`modelController` + `selectModelByUser`） |
+| 0.3.0-rc.1 | `.e2e/home` | **44/44**（`.tmp/dual-e2e-030/`） | provider 走 `continuable` |
+
+0.2.2-rc.5 的功能面探针：模型选择 10/10、下一回合生效 7/7、冷恢复 4/4、只读+可编辑 7/7、
+显示审计 11/11（空会话入口 1 个，无重复）；0.2.3-alpha.4 与 0.3.0-rc.1 上模型选择各 10/10。
+
+0.2.x 宿主的跑法：用 `.tmp/compat/l2/<ver>/pkg/node_modules/@deepseek-ai/dsh/lib/bin.js`
+配独立 `DSH_HOME` 启动；profile 里的 `node_modules/@j3s5i3/dsh-side-chat` 必须指向本仓库
+（缓存里的 `plug/` 是 2.5.2 快照，不能拿来验证 2.7.0）。
