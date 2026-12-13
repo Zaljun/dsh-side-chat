@@ -14,3 +14,5 @@ node_modules/
 .archify/
 # demo recording kit (local; publish selected docs/assets instead)
 demo/
+# maintainer review notes (local only; never part of the published repo)
+project/
