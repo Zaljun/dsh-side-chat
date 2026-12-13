@@ -30,6 +30,17 @@ User-facing version changes. Incident retrospectives, verification records and i
 
 - On DSH 0.3 the whole plugin bundle was rejected by the version gate, so the side-chat entry
   never appeared.
+- **The model selector did not render on 0.3**: DSH moved the catalog from
+  `sessionController.modelCatalog()` to `modelController.catalog()`. The catalog now uses the new
+  service (with the old one as a fallback); switching routes by child ownership — a child this
+  plugin created uses `agent.model.select()`, a manager-owned child uses
+  `ctx.subagents.selectModelByUser()`, and a manager refusal for an older thread falls back to the
+  Agent seam. The choice lands in `model/selection` and applies to the next turn.
+- **A blank new session had no side-chat entry**: 0.3's welcome composer does not render
+  `conversation.composer.dock`, so the entry is also registered on `conversation.input.left`
+  (shown only while the session has no reply and is idle).
+- **The tab guide listed two identically named "Side chat" cards**: 0.3 ships a page with that
+  name, so the plugin's launcher page is now titled "Start a side chat".
 
 ## 2.6.0 — 2026-12-11
 

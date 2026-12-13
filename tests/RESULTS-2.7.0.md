@@ -88,9 +88,27 @@
 - 同一 profile 里还有与 0.3 不兼容的**其他**插件（`dsh-better-sidebar` 0.33.0 因
   `dsh-session/surface` 未导出而 import 失败；`dshmarket`、`@changfenhuang/dsh-genui`、
   `dsh-connect-workbuddy`、`dsh-pet`、`dsh-ops` 仍被版本门禁拒绝）。它们不是本插件的问题，
-  但 `sidebarRightTabs` 服务来自 better-sidebar：本插件用可选 `ctx.inject` 降级，侧聊主链路正常。
+  `sidebarRightTabs` 在 0.3 已由内置 `dsh-client-ui-sidebar-right` 提供，所以即使 better-sidebar
+  挂掉，插件的启动页与归档页仍能注册（本轮实测归档页列出 92 条）。
 
-## 8. 复现
+## 8. 0.3 功能面审计（隔离宿主 + 真实 GUI）
+
+跑法：`.tmp/audit-ui.cjs`、`.tmp/probe-models-e2e.cjs`、`.tmp/probe-model-turn.cjs`、
+`.tmp/probe-readonly.cjs`（均为一次性探针，未进仓库）。结论与修复：
+
+| 面 | 0.3 上的现象 | 处置 | 证据 |
+|---|---|---|---|
+| 模型选择 | composer 里没有模型/思考强度下拉：`/models` 返回 `available:false`、`catalog:null`（0.3 移除了 `sessionController.modelCatalog()`） | 目录改读 `modelController.catalog()`；切换按子级归属走 `selectModelByUser()` 或 `agent.model.select()`，并带旧线程回退 | `/models` 200、2 个模型；chip 渲染 2 个下拉；切换 200；刷新后仍读到新选择（10/10） |
+| 模型生效 | — | 选择写入 `model/selection` | 第二回合 `request/header.config = deepseek-account/deepseek-v4-pro`（7/7） |
+| 模型选择（冷恢复） | 刷新后子级不在内存 | 未改代码：`models` 改读 durable `model/selection` | 整页刷新后 chip 仍是切换后的模型（4/4） |
+| 空白会话入口 | 新建会话（欢迎页）没有任何侧聊入口：0.3 的欢迎页 composer 不渲染 `conversation.composer.dock` | 入口同时登记到 `conversation.input.left`（仅无回复且空闲时渲染） | 空会话 `[data-side-discussion-entry]=1`（修复前 0） |
+| 页签指南重名 | 指南里两条「侧边对话」：宿主 `sidechat` 页签 + 插件启动页 | 插件启动页改名「开启侧边对话」 | 指南条目：`sidechat:侧边对话`、`side-discussion:开启侧边对话`、`side-discussion-archive:搜索已关闭侧聊` |
+| 归档页 | 依赖 `sidebarRightTabs`，担心 0.3 不再由 better-sidebar 提供 | 0.3 内置提供，注册成功 | 归档页渲染、搜索框、92 条、`archive-list` 200 |
+| 只读栅栏 | — | 未改代码 | 侧聊里请求 `write` → 工具结果带只读理由，磁盘无文件（4/4） |
+| 可编辑提升 | — | 未改代码 | 点徽标（确认后）变「可编辑」，`write` 真的落盘，再点回「不写工作区」（7/7） |
+| 其余控件 | — | 未改 | 只读徽标/历史/保存/发送/附件/模型+强度 全部渲染（11/11） |
+
+## 9. 复现
 
 ```powershell
 # 1) 隔离宿主

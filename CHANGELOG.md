@@ -25,6 +25,13 @@
 ### 修复
 
 - 宿主 0.3 上插件整包被版本门禁拒绝、侧聊入口完全不出现的问题。
+- **0.3 上模型选择器不显示**：0.3 把模型目录从 `sessionController.modelCatalog()` 移到
+  `modelController.catalog()`。目录改用新服务（保留旧回退）；切换按子级归属分流——插件自建的
+  子级走 `agent.model.select()`，管理器托管的子级走 `ctx.subagents.selectModelByUser()`，
+  管理器不认识旧线程时回退到 Agent 通道。选择写入 `model/selection`，下一回合生效。
+- **空白新会话没有侧聊入口**：0.3 的欢迎页输入框不渲染 `conversation.composer.dock`，
+  入口同时登记到 `conversation.input.left`（仅在无回复且空闲时显示）。
+- **页签指南两条「侧边对话」重名**：宿主 0.3 自带同名页签，插件启动页改为「开启侧边对话」。
 
 ## 2.6.0 — 2026-12-11
 

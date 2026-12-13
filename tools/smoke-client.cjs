@@ -141,7 +141,7 @@ assert(typeof localeRegistration.dict.zh['tab.title'] === 'string', 'zh dictiona
 assert(typeof localeRegistration.dict.en['tab.title'] === 'string', 'en dictionary carries tab.title');
 equal(localeRegistration.dict.zh['tab.chatTitle'], 'Side chat', 'zh host chat tab title is Side chat');
 equal(localeRegistration.dict.en['tab.chatTitle'], 'Side chat', 'en host chat tab title is Side chat');
-equal(effects.length, 16, 'activation registers sixteen effects');
+equal(effects.length, 17, 'activation registers seventeen effects');
 equal(refreshCalls, 1, 'startup refreshes the session list once');
 assert(tabTypes.some((type) => type.id === '@j3s5i3/dsh-side-chat-archive'), 'registers the archive tab type');
 
@@ -438,7 +438,13 @@ assert(
   chatTitle !== undefined && chatTitle.options.key === '@deepseek-ai/dsh-client-ui-subagent',
   'host subagent chat title slot is overridden',
 );
-equal(slotEntries.length, 12, 'activation registers twelve slots');
+equal(slotEntries.length, 13, 'activation registers thirteen slots');
+
+// 0.3's welcome composer renders `conversation.input.left` but not the dock
+// list, so the blank-session fallback needs this row to stay reachable.
+const blankEntry = slotEntries.find((entry) =>
+  entry.options.name === 'conversation.input.left' && entry.options.id === 'side-discussion-entry-blank');
+assert(blankEntry !== undefined, 'blank-session entry rides the composer input row');
 
 equal(tabTypes.length, 2, 'registers exactly two sidebar tab types');
 const tab = tabTypes.find((candidate) => candidate.id === '@j3s5i3/dsh-side-chat');
@@ -452,6 +458,7 @@ equal(typeof tab.title(), 'string', 'tab title resolves');
 equal(tab.guide.length, 1, 'tab guide carries one entry');
 equal(tab.guide[0].id, 'new', 'guide entry id is new');
 equal(tab.guide[0].order, 60, 'guide entry keeps order 60');
+equal(tab.guide[0].title(), '开启侧边对话', 'guide title differs from the host sidechat page');
 assert(
   typeof tab.guide[0].title() === 'string' && typeof tab.guide[0].description() === 'string',
   'guide labels resolve',

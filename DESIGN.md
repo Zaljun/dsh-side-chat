@@ -19,7 +19,8 @@ PLG-SideChat 在主会话旁边开启一个隐藏的侧边对话。侧边对话�
 
 目标：
 
-1. 完整继承主会话的模型可见历史，包括未结束的回合。
+1. 继承主会话已完成的模型可见历史（0.3 起由 subagent 管理器按 `turn/end` 切前缀，
+   未结束的回合不计入；见 §1 与 §4.8）。
 2. 侧边对话隐藏、可保存为顶层会话。
 3. 侧边对话的回复只通过显式确认回传。
 4. 与已安装的 `dsh-better-sidebar` 共存，不占用其 tab kind、资源或槽位。
@@ -429,6 +430,17 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 ```json
 { "ok": false, "error": { "code": "string", "message": "string" } }
 ```
+
+- 模型选择（0.3 适配）：
+  - 目录：`ctx.get('modelController').catalog()`（0.3 的服务 `modelController`，namespace `models`）；
+    0.2 回退 `sessionController.modelCatalog()`。两者同形：
+    `{ default, groups: [{ id, name, models: [{ id, name, reasoning }] }] }`，composer 直接渲染。
+  - 切换：本插件自己 `agents.create()` 的子级走 `agent.model.select()`（追加 durable
+    `model/selection`）；subagent 管理器托管的子级走 `ctx.subagents.selectModelByUser()`（目录校验 +
+    持久化屏障）；管理器以 `subagent/unauthorized` / `not-resumable` 拒绝时回退到 Agent 通道，
+    兼容 2.6 及更早创建、管理器不认识的旧线程。
+  - 生效：子级 `model/selection` 是投影源，下一回合的 `request/header.config` 采用新路由
+    （`tests/e2e` 之外的回合级探针验证）。
 
 ### 4.9 生命周期、存储与归档
 

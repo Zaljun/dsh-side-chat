@@ -2216,6 +2216,55 @@ export function apply(ctx) {
     return { childSessionId, parentSessionId, accepted: true }
   }
 
+  /** Timeout for one model switch, which may restore a cold child first. */
+  const MODEL_SELECT_TIMEOUT_MS = 15000
+
+  /**
+   * The service that lists routable models, in either host generation.
+   *
+   * 0.3 moved the catalog from `sessionController.modelCatalog()` to the
+   * `modelController` service (`ctx.modelController.catalog()`); both return the
+   * same `{ default, groups: [{ id, name, models: [{ id, name, reasoning }] }] }`
+   * shape the composer already renders.
+   */
+  function modelCatalogSource() {
+    const modelController = ctx.get('modelController')
+    if (typeof modelController?.catalog === 'function') return modelController
+    const controller = ctx.get('sessionController')
+    if (typeof controller?.modelCatalog === 'function') return controller
+    return undefined
+  }
+
+  /** The last durable `model/selection` in one child log, if any. */
+  function modelSelectionOf(events) {
+    if (!Array.isArray(events)) return undefined
+    let selection
+    for (const event of events) {
+      if (event !== null && event.type === 'model/selection' && event.data !== undefined) selection = event.data
+    }
+    return selection
+  }
+
+  /**
+   * Whether one durable log was created by this plugin's own `agents.create()`
+   * path instead of a subagent activation.
+   *
+   * The plugin's descriptor records the child's model route (`agentProvider` /
+   * `agentModel`); the subagent manager's descriptor does not. Only the managed
+   * child is addressable through `subagents.selectModelByUser()`.
+   */
+  function isPluginCreatedChild(events) {
+    if (!Array.isArray(events)) return false
+    let created = false
+    for (const event of events) {
+      if (event !== null && event.type === 'subagent/descriptor'
+        && event.data !== undefined && event.data.provider === 'side-discussion') {
+        created = event.data.agentProvider !== undefined || event.data.agentModel !== undefined
+      }
+    }
+    return created
+  }
+
   /** Model catalog for the custom composer's selector. */
   async function modelsThread(body) {
     const childSessionId = stringField(body, 'childSessionId')
@@ -2223,42 +2272,94 @@ export function apply(ctx) {
     const identity = await cachedChildIdentity(childSessionId)
     requireCachedSideChat(identity, parentSessionId)
     touch(childSessionId)
-    const controller = ctx.get('sessionController')
+    const source = modelCatalogSource()
     let catalog = null
     try {
-      catalog = await controller?.modelCatalog?.()
+      if (typeof source?.catalog === 'function') catalog = await source.catalog()
+      else if (typeof source?.modelCatalog === 'function') catalog = await source.modelCatalog()
     } catch (error) {
       ctx.logger?.warn?.(`side-discussion: could not read the model catalog: ${String(error)}`)
     }
+    // The live Agent owns the current choice; a cold child is not resumed just
+    // to paint a chip, so its durable `model/selection` is read instead.
     let selection
-    const agent = ctx.get('agents')?.get?.(childSessionId)
     try {
-      selection = agent?.model?.current?.()
+      selection = ctx.get('agents')?.get?.(childSessionId)?.model?.current?.()
     } catch {
       selection = undefined
     }
+    if (selection === undefined || selection === null) {
+      const stored = await readStoredChild(childSessionId)
+      selection = modelSelectionOf(stored?.events)
+    }
     return {
-      available: controller?.modelCatalog !== undefined,
-      catalog,
+      available: source !== undefined,
+      catalog: catalog ?? null,
       ...(selection === undefined ? {} : { selection }),
     }
   }
 
-  /** Switch one live custom child's model through the agent-owned selection seam. */
+  /** Switch one custom child's model through the subagent-owned selection seam. */
   async function selectThreadModel(body) {
     const childSessionId = stringField(body, 'childSessionId')
     const parentSessionId = stringField(body, 'parentSessionId')
     const provider = stringField(body, 'provider')
     const model = stringField(body, 'model')
+    const selection = {
+      provider,
+      model,
+      ...(typeof body.reasoningEffort === 'string' && body.reasoningEffort !== ''
+        ? { reasoningEffort: body.reasoningEffort }
+        : {}),
+    }
+    const identity = await childIdentity(childSessionId)
+    const entry = identity === undefined
+      ? undefined
+      : { header: identity.header, ours: classifyChild(identity.header, identity.events, identity.inheritedEventCount) !== 'not-ours' }
+    requireCachedSideChat(entry, parentSessionId)
+    const subagents = ctx.subagents
+    // The composer's own child is a plain Agent this plugin created, so it has
+    // no manager activation: its own Agent-owned seam records the durable
+    // `model/selection`, exactly as before 0.3.
+    if (isPluginCreatedChild(identity?.events)) {
+      const live = ctx.get('agents')?.get?.(childSessionId)
+      const agent = live ?? await ensureChildAgent(childSessionId, parentSessionId)
+      try {
+        agent.model.select(selection)
+      } catch (error) {
+        throw new RouteError(400, 'model-unavailable', error && error.message ? error.message : 'could not select the model')
+      }
+      return { childSessionId, ...selection }
+    }
+    // 0.3 owns a continuable child's model: the manager validates the choice
+    // against the catalog, records `model/selection`, and restores a cold child
+    // for the switch. Older hosts and legacy threads fall back to the Agent.
+    if (typeof subagents?.selectModelByUser === 'function') {
+      try {
+        const receipt = await subagents.selectModelByUser(
+          { childSessionId, ...selection },
+          AbortSignal.timeout(MODEL_SELECT_TIMEOUT_MS),
+        )
+        const selected = receipt?.selected ?? selection
+        return {
+          childSessionId,
+          provider: selected.provider,
+          model: selected.model,
+          ...(typeof selected.reasoningEffort === 'string' ? { reasoningEffort: selected.reasoningEffort } : {}),
+        }
+      } catch (error) {
+        // A thread the manager does not own (an old plugin-created child whose
+        // descriptor predates the Agent route fields) can still be resumed and
+        // switched through its own Agent.
+        const code = typeof error?.code === 'string' ? error.code : ''
+        if (code !== 'subagent/unauthorized' && code !== 'subagent/not-resumable') {
+          throw new RouteError(400, 'model-unavailable', error && error.message ? error.message : 'could not select the model')
+        }
+      }
+    }
     const agent = await ensureChildAgent(childSessionId, parentSessionId)
     try {
-      agent.model.select({
-        provider,
-        model,
-        ...(typeof body.reasoningEffort === 'string' && body.reasoningEffort !== ''
-          ? { reasoningEffort: body.reasoningEffort }
-          : {}),
-      })
+      agent.model.select(selection)
     } catch (error) {
       throw new RouteError(400, 'model-unavailable', error && error.message ? error.message : 'could not select the model')
     }

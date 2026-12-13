@@ -15,8 +15,9 @@ DSH 0.3 compatibility release. Host: local DSH Desktop **0.3.0-rc.1**; `engines.
 | Check | Result |
 |---|---|
 | Version gate (`plugin_manager`) | Passed: `incompatible-version` is gone, the bundle has rows, `include:side-discussion` is `fiberPhase=active` |
-| Smoke (routes / client / save / handoff-queue / archive / resources) | All green; the `smoke-storage` CLI child-process case cannot finish under the sandbox |
+| Smoke (routes / client / save / models / handoff-queue / archive / resources) | All green; the `smoke-storage` CLI child-process case cannot finish under the sandbox |
 | `sidechat.e2e` (isolated `DSH_HOME`, 0.3.0-rc.1, port 9604) | **44/44 PASS** (`.e2e/artifacts-030/results.json`) |
+| Feature probes (model selector / model applied / read-only+editable / display audit) | 10/10, 7/7, 7/7, 11/11 |
 | `node tools/check-public-docs.cjs` | PUBLIC DOCS OK (14/14) |
 | `node tools/release-check.cjs` | RELEASE CHECK OK (files list 20, 2.7.0) |
 | Record | [tests/RESULTS-2.7.0.md](tests/RESULTS-2.7.0.md) |

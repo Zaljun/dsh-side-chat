@@ -114,7 +114,8 @@ Host 要求 `confirmed: true`，之后只对这个 child 解除默认只读，�
 - 2.0 之前创建的旧线程仍走 legacy managed-subagent composer，并保留其 settlement-delivery
   限制。
 
-2.7.0 由 smoke 套件与 GUI 套件在 DSH 0.3.0-rc.1 上验证（44/44）。
+2.7.0 由 8 个 smoke 套件与 GUI 套件（44/44）在 DSH 0.3.0-rc.1 上验证，另有模型选择器、
+空白会话入口、归档页与只读/可编辑边界的功能面探针。
 composer 不提供技能选择（child 的技能目录经常为空；模型仍可通过 `skill` 工具使用）。
 
 ## 保存

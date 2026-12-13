@@ -146,8 +146,9 @@ managed-subagent path:
 - older threads created before 2.0 still use the legacy managed-subagent
   composer and its settlement-delivery limitation.
 
-2.7.0 is exercised by the smoke suites and the GUI suite on DSH 0.3.0-rc.1
-(44/44). Skill selection is not offered in the composer (the child
+2.7.0 is exercised by eight smoke suites and the GUI suite (44/44) on DSH 0.3.0-rc.1,
+plus feature probes for the model selector, the blank-session entry, the archive page and the
+read-only/editable boundary. Skill selection is not offered in the composer (the child
 skill catalog is often empty; the `skill` tool remains available to the model).
 
 ## Save

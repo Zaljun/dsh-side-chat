@@ -13,8 +13,9 @@ DSH 0.3 兼容版。宿主：本机 DSH Desktop **0.3.0-rc.1**；`engines.dsh: "
 | 检查 | 结果 |
 |---|---|
 | 版本门禁（`plugin_manager`） | 通过：`incompatible-version` 消失，bundle 有 rows，`include:side-discussion` `fiberPhase=active` |
-| smoke（routes / client / save / handoff-queue / archive / resources） | 全绿；`smoke-storage` 的 CLI 子进程用例受沙箱限制未跑完 |
+| smoke（routes / client / save / models / handoff-queue / archive / resources） | 全绿；`smoke-storage` 的 CLI 子进程用例受沙箱限制未跑完 |
 | `sidechat.e2e`（隔离 `DSH_HOME`，0.3.0-rc.1，端口 9604） | **44/44 PASS**（`.e2e/artifacts-030/results.json`） |
+| 功能面探针（模型选择 / 模型生效 / 只读+可编辑 / 显示审计） | 10/10、7/7、7/7、11/11 |
 | `node tools/check-public-docs.cjs` | PUBLIC DOCS OK（14/14） |
 | `node tools/release-check.cjs` | RELEASE CHECK OK（files 清单 20，2.7.0） |
 | 记录 | [tests/RESULTS-2.7.0.md](tests/RESULTS-2.7.0.md) |

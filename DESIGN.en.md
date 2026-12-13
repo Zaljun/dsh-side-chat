@@ -20,7 +20,8 @@ message. Legacy managed-subagent threads are still subject to their settlement d
 
 Goals:
 
-1. Inherit the main session's full model-visible history, including an unfinished turn.
+1. Inherit the main session's completed model-visible history (from 0.3 the subagent manager
+   cuts the prefix at `turn/end`, so an unfinished turn is not carried over; see §1 and §4.8).
 2. Keep the side chat hidden and saveable as a top-level session.
 3. Return side-chat replies only through explicit confirmation.
 4. Coexist with the installed `dsh-better-sidebar`, without taking over its tab kind, resources
@@ -475,6 +476,18 @@ origin/parentSession and is not restricted by the read-only guard.
 ```json
 { "ok": false, "error": { "code": "string", "message": "string" } }
 ```
+
+- Model selection (0.3 adaptation):
+  - Catalog: `ctx.get('modelController').catalog()` (the 0.3 `modelController` service, namespace
+    `models`); on 0.2 it falls back to `sessionController.modelCatalog()`. Both return
+    `{ default, groups: [{ id, name, models: [{ id, name, reasoning }] }] }`, which the composer renders directly.
+  - Switch: a child this plugin created through `agents.create()` uses `agent.model.select()`
+    (which appends the durable `model/selection`); a child the subagent manager owns uses
+    `ctx.subagents.selectModelByUser()` (catalog check plus a persistence barrier). A manager
+    refusal with `subagent/unauthorized` / `not-resumable` falls back to the Agent seam, which
+    keeps threads created by 2.6 and earlier working even though the manager does not know them.
+  - Effect: the child's `model/selection` is the projection source; the next turn's
+    `request/header.config` carries the new route (verified by a turn-level probe outside `tests/e2e`).
 
 ### 4.9 Lifecycle, storage and archive
 

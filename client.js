@@ -46,7 +46,9 @@ window.__ModuleLoader__.load({
     const BASELINE_LIMIT = 512;
 
     const zh = {
-      'guide.title': '侧边对话',
+      // Distinct from the host's own `sidechat` page, which is titled the same
+      // on 0.3; this card starts a new thread from the current session.
+      'guide.title': '开启侧边对话',
       'guide.description': '基于完整会话开启可继续的子会话',
       'tab.title': '侧边对话',
       'tab.chatTitle': 'Side chat',
@@ -252,7 +254,7 @@ window.__ModuleLoader__.load({
     };
 
     const en = {
-      'guide.title': 'Side chat',
+      'guide.title': 'Start a side chat',
       'guide.description': 'Discuss in a continuable sub-session from the full conversation',
       'tab.title': 'Side chat',
       'tab.chatTitle': 'Side chat',
@@ -1955,7 +1957,9 @@ window.__ModuleLoader__.load({
     }
 
     /** Composer entry button in the main session. */
-    function createEntry(ctx, t) {
+    function createEntry(ctx, t, options = {}) {
+      /** The composer-row copy only covers a session that has no reply yet. */
+      const blankOnly = options.blankOnly === true;
       return function SideDiscussionEntry({ messageId, sessionId, useSession, useChat, t: injectedT }) {
         const tt = injectedT || t;
         const subagent = useSession((state) => state.subagent);
@@ -1970,7 +1974,9 @@ window.__ModuleLoader__.load({
         // turn is streaming), so keep the entry reachable on the composer dock
         // instead of hiding both.
         if (messageId === undefined) {
-          if (latest !== undefined && !running) return null;
+          if (blankOnly) {
+            if (latest !== undefined || running) return null;
+          } else if (latest !== undefined && !running) return null;
         } else if (running || latest !== messageId) {
           return null;
         }
@@ -4327,6 +4333,16 @@ window.__ModuleLoader__.load({
           order: 2,
           locale: NS,
         }, createEntry(ctx, t))), 'side-discussion: composer dock entry');
+
+        // Blank-session fallback on the composer's left row. 0.3's welcome
+        // composer renders this row but not the dock list, so without this copy
+        // a session with no reply yet has no side-chat entry at all.
+        ctx.effect(() => ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+          name: 'conversation.input.left',
+          id: `${ENTRY_ID}-blank`,
+          order: 27,
+          locale: NS,
+        }, createEntry(ctx, t, { blankOnly: true }))), 'side-discussion: blank-session entry');
 
         // Sub-session composer save control.
         ctx.effect(() => ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
