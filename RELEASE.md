@@ -2,11 +2,16 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/RELEASE.en.md)
 
-状态：2026-12-11，**2.6.0 已发布**：npm `@j3s5i3/dsh-side-chat@2.6.0`（latest）；GitHub tag `v2.6.0` = `7c69e33`（与 npm `gitHead` 一致），`main` 含发布提交与发布记录。上一版 2.5.2 已发布。2.6.0 门禁已全部通过：
+状态：2026-12-14，**2.7.0 已发布**：npm `@j3s5i3/dsh-side-chat@2.7.0`（`latest`，
+`engines.dsh` 双区间，与本地 tarball 的 `dist.integrity` 一致）；GitHub tag `v2.7.0` = `39945ed`，
+Release [v2.7.0](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.7.0) 已创建并附
+`j3s5i3-dsh-side-chat-2.7.0.tgz`（2,178,579 B）；市场 PR
+[#22829](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22829) 已提交待合并。
+上一版 2.6.0 于 2026-12-11 发布。2.6.0 门禁已全部通过：
 7 个 smoke、双宿主 GUI e2e 各 44/44、注入场景各 11/11、手工 24 条场景无问题、
 公开文档门禁 14/14、`npm pack` 21 文件（files 清单 20 + 自动带入 README.zh；含四张流程图与两张详情页功能图）。
 
-## 2.7.0 发布门禁（2026-12-13，待发布）
+## 2.7.0 发布门禁（2026-12-13 门禁，2026-12-14 发布）
 
 双兼容版：一份包同时支持 DSH **0.2.2 线**（`>=0.2.2-rc.2`，`<0.3.0`）与 **0.3.x**；
 `engines.dsh` 为 `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`。
@@ -56,7 +61,8 @@ DSH 实际如此，且 0.2.3-alpha.4 已在本机实测通过。）
 | 文档 | README / CHANGELOG / DESIGN / RELEASE / `tests/RESULTS-2.7.0.md` | 已对齐 |
 | 图片资产 | `screenshots.json` 6 张 + `icon.svg` + 4 张流程图 + 2 张预览 SVG | 文件均在 |
 
-**未发布**：npm 仍为 2.6.0；GitHub tag 与 Release 尚未创建。
+**已发布（2026-12-14）**：npm `2.7.0`（`latest`）、tag `v2.7.0`、GitHub Release（含 tarball 资产）、
+市场 PR #22829 均已就位；分支 `compat/2.7.0-dsh-0.3` 已 fast-forward 合入 `main` 并推送。
 
 ## 发布参数
 

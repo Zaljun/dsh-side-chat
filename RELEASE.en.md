@@ -2,13 +2,18 @@
 
 [English](RELEASE.en.md) · [中文](RELEASE.md)
 
-Status: 2026-12-11, **2.6.0 is released**: npm `@j3s5i3/dsh-side-chat@2.6.0` (latest); GitHub tag
+Status: 2026-12-14, **2.7.0 is released**: npm `@j3s5i3/dsh-side-chat@2.7.0` (`latest`, dual
+`engines.dsh`, `dist.integrity` matching the local tarball); GitHub tag `v2.7.0` = `39945ed`;
+Release [v2.7.0](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.7.0) created with
+`j3s5i3-dsh-side-chat-2.7.0.tgz` (2,178,579 B); market PR
+[#22829](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22829) submitted. The
+previous 2.6.0 shipped on 2026-12-11; its gates all passed: npm `@j3s5i3/dsh-side-chat@2.6.0` (latest); GitHub tag
 `v2.6.0` = `7c69e33` (matching the npm `gitHead`), and `main` contains the release commit plus the
 release record. The previous version 2.5.2 has been released. All 2.6.0 gates have passed: 7 smoke tests, dual-host GUI e2e 44/44 each, injection
 scenarios 11/11 each, manual 24 scenarios with no issues, public documentation gate 14/14,
 `npm pack` 21 files (20 in the `files` list + auto-included README.zh; including four diagrams and two detail images).
 
-## 2.7.0 Release Gates (2026-12-13, pending release)
+## 2.7.0 Release Gates (2026-12-13 gates, published 2026-12-14)
 
 Dual-compatibility release: one package serves the DSH **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`) and **0.3.x**;
 `engines.dsh` is `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`.
@@ -61,7 +66,9 @@ top-level session" path is identical on both.
 | Docs | README / CHANGELOG / DESIGN / RELEASE / `tests/RESULTS-2.7.0.md` | Aligned |
 | Image assets | six `screenshots.json` images + `icon.svg` + four diagrams + two preview SVGs | All present |
 
-**Not released yet**: npm still serves 2.6.0; no GitHub tag or Release has been created.
+**Published (2026-12-14)**: npm `2.7.0` (`latest`), tag `v2.7.0`, the GitHub Release (with the
+tarball asset) and market PR #22829 are in place; `compat/2.7.0-dsh-0.3` was fast-forwarded into
+`main` and pushed.
 
 ## Release Parameters
 

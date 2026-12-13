@@ -1,6 +1,6 @@
 # 市场条目更新 PR（2.7.0）/ Market entry update PR
 
-> 状态：待提交。上一次是 2026-12-11 的 [PR #22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（2.6.0 的条目更新）。
+> 状态：2026-12-14 已提交 [PR #22829](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22829)，等待维护者合并。上一次是 2026-12-11 的 [PR #22427](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22427)（2.6.0 的条目更新，已合并）。
 > 用途：把下面「正文」粘进 awesome-dsh-plugin 的 PR 描述。
 > 投稿文件本体：本仓库 `market/Zaljun__dsh-side-chat.yml` → 市场仓库 `data/plugins/Zaljun__dsh-side-chat.yml`。
 > 这次只改 `description.en` / `description.zh` 两行，其余字段不动。
