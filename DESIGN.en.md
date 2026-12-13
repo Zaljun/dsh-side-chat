@@ -988,7 +988,7 @@ saving again is idempotent and returns the existing branch.
 ## 11. Verification
 
 The entry points for automated and manual verification are in `tests/`: `TEST-PLAN.md` (release gate), `TEST-CASES.md` (2.6.0 cases),
-`RESULTS-2.6.0.md` (2.6.0 automated results), `SCENARIOS-HANDOFF.md` (manual handoff scenarios, already executed).
+`RESULTS-2.6.0.md` / `RESULTS-2.7.0.md` (automated results), `SCENARIOS-HANDOFF.md` (manual handoff scenarios, already executed).
 This file no longer keeps a per-version verification diary.
 
 ## 12. Evolution direction

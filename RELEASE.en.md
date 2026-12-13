@@ -10,12 +10,14 @@ scenarios 11/11 each, manual 24 scenarios with no issues, public documentation g
 
 ## 2.7.0 Release Gates (2026-12-13, pending release)
 
-Dual-compatibility release: one package serves DSH **0.2.2** (0.2.2-rc.2–0.2.9) and **0.3.x**;
+Dual-compatibility release: one package serves the DSH **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`) and **0.3.x**;
 `engines.dsh` is `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`.
+(`0.2.3-alpha.x` falls inside `<0.3.0-0` only when the host gate matches with
+`includePrerelease`; DSH does, and 0.2.3-alpha.4 was verified locally.)
 
 | Check | Result |
 |---|---|
-| Version gate | 0.2.2-rc.2 and 0.2.2-rc.5 start from their cached hosts with an empty stderr; on 0.3.0-rc.1 `plugin_manager` reports `include:side-discussion` as `fiberPhase=active` |
+| Version gate | 0.2.2-rc.2, 0.2.2-rc.5 and 0.2.3-alpha.4 start from their cached hosts with an empty stderr; on 0.3.0-rc.1 `plugin_manager` reports `include:side-discussion` as `fiberPhase=active` |
 | Smoke (routes / client / save / models / handoff-queue / archive / resources) | All green; the `smoke-storage` CLI child-process case cannot finish under the sandbox |
 | `sidechat.e2e` 0.2.2-rc.2 | **44/44** (`.tmp/dual-e2e-rc2/`) |
 | `sidechat.e2e` 0.2.2-rc.5 | **44/44** (`.tmp/dual-e2e-rc5b/`) |
@@ -36,7 +38,19 @@ top-level session" path is identical on both.
 2. run `npm dist-tag add @j3s5i3/dsh-side-chat@2.7.0 legacy`;
 3. keep "0.2.x stays on 2.7.x" in the README and the market description;
 4. 2.8.0 may drop the provider's `prepareContinuable()`, the `modelCatalog` fallback, the 0.2 copy and
-   the 0.2 e2e matrix; **keep** `buildSeed`/`openTurnClosers` (save path) and the Plan B Agent seam.
+   the 0.2 e2e matrix; **keep** `buildSeed`/`openTurnClosers` (save path) and the plugin-created
+   child's Agent seam.
+
+**Release assets** (ready):
+
+| Asset | Location | State |
+|---|---|---|
+| npm tarball | `npm pack` → `j3s5i3-dsh-side-chat-2.7.0.tgz` (21 files, 2.08 MB, 2.79 MB unpacked) | Installs in a clean directory; version / `engines` / entry files / `bin` all present |
+| GitHub Release body | [market/GITHUB-RELEASE-2.7.0.md](market/GITHUB-RELEASE-2.7.0.md) (EN + ZH) | Paste at publish time |
+| Market PR | [market/PR-BODY-2.7.0.md](market/PR-BODY-2.7.0.md) + [market/Zaljun__dsh-side-chat.yml](market/Zaljun__dsh-side-chat.yml) | Ready to submit (two description lines only) |
+| Version metadata | `package.json` (2.7.0 / dual `engines` / `files` list) | Aligned |
+| Docs | README / CHANGELOG / DESIGN / RELEASE / `tests/RESULTS-2.7.0.md` | Aligned |
+| Image assets | six `screenshots.json` images + `icon.svg` + four diagrams + two preview SVGs | All present |
 
 **Not released yet**: npm still serves 2.6.0; no GitHub tag or Release has been created.
 

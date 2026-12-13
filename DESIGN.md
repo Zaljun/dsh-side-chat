@@ -902,7 +902,7 @@ Host 不再保留全量日志镜像。保存成功写 `savedAs` 并关闭源侧�
 ## 11. 验证
 
 自动与手工验证的入口在 `tests/`：`TEST-PLAN.md`（发布门禁）、`TEST-CASES.md`（2.6.0 用例）、
-`RESULTS-2.6.0.md`（2.6.0 自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，已执行）。
+`RESULTS-2.6.0.md` / `RESULTS-2.7.0.md`（自动结果）、`SCENARIOS-HANDOFF.md`（手工回传场景，已执行）。
 本文件不再保留逐版本的验证日记。
 
 ## 12. 演进方向

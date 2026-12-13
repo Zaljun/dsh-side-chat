@@ -8,12 +8,14 @@
 
 ## 2.7.0 发布门禁（2026-12-13，待发布）
 
-双兼容版：一份包同时支持 DSH **0.2.2**（0.2.2-rc.2–0.2.9）与 **0.3.x**；
+双兼容版：一份包同时支持 DSH **0.2.2 线**（`>=0.2.2-rc.2`，`<0.3.0`）与 **0.3.x**；
 `engines.dsh` 为 `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`。
+（`0.2.3-alpha.x` 只有在宿主门禁按 `includePrerelease` 判定时才落进 `<0.3.0-0`；
+DSH 实际如此，且 0.2.3-alpha.4 已在本机实测通过。）
 
 | 检查 | 结果 |
 |---|---|
-| 版本门禁 | 0.2.2-rc.2 / 0.2.2-rc.5 用各自缓存宿主启动成功（stderr 为空）；0.3.0-rc.1 `plugin_manager` 报 `include:side-discussion` `fiberPhase=active` |
+| 版本门禁 | 0.2.2-rc.2 / 0.2.2-rc.5 / 0.2.3-alpha.4 用各自缓存宿主启动成功（stderr 为空）；0.3.0-rc.1 `plugin_manager` 报 `include:side-discussion` `fiberPhase=active` |
 | smoke（routes / client / save / models / handoff-queue / archive / resources） | 全绿；`smoke-storage` 的 CLI 子进程用例受沙箱限制未跑完 |
 | `sidechat.e2e` 0.2.2-rc.2 | **44/44**（`.tmp/dual-e2e-rc2/`） |
 | `sidechat.e2e` 0.2.2-rc.5 | **44/44**（`.tmp/dual-e2e-rc5b/`） |
@@ -33,7 +35,18 @@
 2. 执行 `npm dist-tag add @j3s5i3/dsh-side-chat@2.7.0 legacy`；
 3. README/市场描述保留「0.2.x 请装 2.7.x」；
 4. 2.8.0 可删：provider 的 `prepareContinuable()`、`modelCatalog` 回退、0.2 文案与 0.2 e2e 矩阵；
-   **保留** `buildSeed`/`openTurnClosers`（保存路径）与 Plan B 的 Agent 通道。
+   **保留** `buildSeed`/`openTurnClosers`（保存路径）与插件自建子级的 Agent 通道。
+
+**物料清单**（已就绪）：
+
+| 物料 | 位置 | 状态 |
+|---|---|---|
+| npm 包 | `npm pack` → `j3s5i3-dsh-side-chat-2.7.0.tgz`（21 个文件，2.08 MB，解包 2.79 MB） | 干净目录安装通过；版本 / `engines` / 入口文件 / `bin` 均在 |
+| GitHub Release 正文 | [market/GITHUB-RELEASE-2.7.0.md](market/GITHUB-RELEASE-2.7.0.md)（中英） | 待发布时粘贴 |
+| 市场 PR | [market/PR-BODY-2.7.0.md](market/PR-BODY-2.7.0.md) + [market/Zaljun__dsh-side-chat.yml](market/Zaljun__dsh-side-chat.yml) | 待提交（只改描述两行） |
+| 版本元数据 | `package.json`（2.7.0 / 双区间 `engines` / `files` 清单） | 已对齐 |
+| 文档 | README / CHANGELOG / DESIGN / RELEASE / `tests/RESULTS-2.7.0.md` | 已对齐 |
+| 图片资产 | `screenshots.json` 6 张 + `icon.svg` + 4 张流程图 + 2 张预览 SVG | 文件均在 |
 
 **未发布**：npm 仍为 2.6.0；GitHub tag 与 Release 尚未创建。
 
