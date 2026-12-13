@@ -41,11 +41,20 @@ top-level session" path is identical on both.
    the 0.2 e2e matrix; **keep** `buildSeed`/`openTurnClosers` (save path) and the plugin-created
    child's Agent seam.
 
+**Publish steps** (after the branch is merged into `main`):
+
+1. `git tag -a v2.7.0 -m "Side chat 2.7.0"` and `git push origin main --tags`;
+2. `npm publish --access public` (`latest`; `npm publish --dry-run` passed locally with `latest`+public and 21 files);
+3. `gh release create v2.7.0 --title "Side chat 2.7.0 — Bridge release" --notes-file market/GITHUB-RELEASE-2.7.0.md`;
+4. Market: submit the body in `market/PR-BODY-2.7.0.md` (only the two description lines of
+   `data/plugins/Zaljun__dsh-side-chat.yml` change);
+5. When 2.8.0 ships, run the transition plan above (`latest` move + `legacy` tag).
+
 **Release assets** (ready):
 
 | Asset | Location | State |
 |---|---|---|
-| npm tarball | `npm pack` → `j3s5i3-dsh-side-chat-2.7.0.tgz` (21 files, 2.08 MB, 2.79 MB unpacked) | Installs in a clean directory; version / `engines` / entry files / `bin` all present |
+| npm tarball | `npm pack` → `j3s5i3-dsh-side-chat-2.7.0.tgz` (21 files; 2,178,579 B, 2,791,367 B unpacked; shasum `13f67d3a…`) | `npm publish --dry-run` passes; a clean-directory install resolves 2.7.0 with the `engines`, entry files, `bin` and repo hashes matching |
 | GitHub Release body | [market/GITHUB-RELEASE-2.7.0.md](market/GITHUB-RELEASE-2.7.0.md) (EN + ZH) | Paste at publish time |
 | Market PR | [market/PR-BODY-2.7.0.md](market/PR-BODY-2.7.0.md) + [market/Zaljun__dsh-side-chat.yml](market/Zaljun__dsh-side-chat.yml) | Ready to submit (two description lines only) |
 | Version metadata | `package.json` (2.7.0 / dual `engines` / `files` list) | Aligned |

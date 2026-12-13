@@ -37,11 +37,19 @@ DSH 实际如此，且 0.2.3-alpha.4 已在本机实测通过。）
 4. 2.8.0 可删：provider 的 `prepareContinuable()`、`modelCatalog` 回退、0.2 文案与 0.2 e2e 矩阵；
    **保留** `buildSeed`/`openTurnClosers`（保存路径）与插件自建子级的 Agent 通道。
 
+**发布步骤**（分支合入 `main` 之后执行）：
+
+1. `git tag -a v2.7.0 -m "Side chat 2.7.0"`，随 `main` 一起 `git push origin main --tags`；
+2. `npm publish --access public`（`latest`；本机 `npm publish --dry-run` 已通过，记录 `latest`+public、21 文件）；
+3. `gh release create v2.7.0 --title "Side chat 2.7.0 — 过渡版" --notes-file market/GITHUB-RELEASE-2.7.0.md`；
+4. 市场：按 `market/PR-BODY-2.7.0.md` 提交（只改 `data/plugins/Zaljun__dsh-side-chat.yml` 的描述两行）；
+5. 2.8.0 发布时执行上面的过渡计划（`latest` 迁移 + `legacy` tag）。
+
 **物料清单**（已就绪）：
 
 | 物料 | 位置 | 状态 |
 |---|---|---|
-| npm 包 | `npm pack` → `j3s5i3-dsh-side-chat-2.7.0.tgz`（21 个文件，2.08 MB，解包 2.79 MB） | 干净目录安装通过；版本 / `engines` / 入口文件 / `bin` 均在 |
+| npm 包 | `npm pack` → `j3s5i3-dsh-side-chat-2.7.0.tgz`（21 个文件；2,178,579 B，解包 2,791,367 B；shasum `13f67d3a…`） | `npm publish --dry-run` 通过；干净目录安装为 2.7.0，`engines`、入口文件、`bin` 与仓库哈希一致 |
 | GitHub Release 正文 | [market/GITHUB-RELEASE-2.7.0.md](market/GITHUB-RELEASE-2.7.0.md)（中英） | 待发布时粘贴 |
 | 市场 PR | [market/PR-BODY-2.7.0.md](market/PR-BODY-2.7.0.md) + [market/Zaljun__dsh-side-chat.yml](market/Zaljun__dsh-side-chat.yml) | 待提交（只改描述两行） |
 | 版本元数据 | `package.json`（2.7.0 / 双区间 `engines` / `files` 清单） | 已对齐 |
