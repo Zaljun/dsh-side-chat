@@ -4,17 +4,16 @@
 
 Open a hidden side chat beside a DSH session. It starts from the session's
 visible history — on DSH 0.2.x the complete log, including the turn in progress
-(frozen as `interrupted`); on 0.3.x the completed turns the host forks — and can
-be saved as a normal top-level session. Unlike a plain
+(frozen as `interrupted`); on 0.3.x and the 0.4.0 line the completed turns the host
+forks — and can be saved as a normal top-level session. Unlike a plain
 side chat, it does not dead-end: save the thread as a real session, or forward
 only the confirmed result back to the main thread.
 
-Version **2.7.0**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
+Version **2.7.1**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
 
-> This release is **2.7.0**, the **bridge release**: the last version that supports
-> DSH 0.2.x while also serving 0.3.x. 2.8.0 and later target 0.3.x only, and 0.2.x
-> users stay on 2.7.x. `package.json`, README, DESIGN, CHANGELOG, RELEASE and
-> TEST-PLAN all carry 2.7.0.
+> This is **2.7.1**, a compatibility patch on the 2.7 line. It supports DSH 0.2.2,
+> 0.3.x and the 0.4.0 line (tested with the published `0.4.0-alpha.1`). 2.8.0 and
+> later drop the 0.2.x path, so 0.2.x users should stay on 2.7.x.
 
 ![Animated demo: open a side chat, reveal the inherited history, ask a question and get an answer](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/en/gifs/sidechat.gif)
 
@@ -26,13 +25,15 @@ walkthrough of side chat, save and forward.
 
 | DSH | Plugin | Status |
 | --- | --- | --- |
-| 0.2.2 line (≥0.2.2-rc.2, <0.3.0) | 2.7.x (2.6.x also works) | Final support: 2.7.0 is the last release |
-| 0.3.0-rc.1 – 0.3.x | 2.7.0 and later | Current line |
+| 0.2.2 line (≥0.2.2-rc.2, <0.3.0) | 2.7.x (2.6.x also works) | Final line for 0.2.x |
+| 0.3.0-rc.1 – 0.3.x | 2.7.0 and later | Supported |
+| 0.4.0 line (tested with `0.4.0-alpha.1`) | 2.7.1 | Current 0.4 preview |
 
-`engines.dsh` is `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`. The GUI suite passes
-44/44 on 0.2.2-rc.2, 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1. Once 2.8.0 ships,
-install 2.7.x explicitly on 0.2.x: `npm i @j3s5i3/dsh-side-chat@2.7` (also
-published under the `legacy` dist-tag).
+`engines.dsh` is `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`.
+The 44-check GUI suite passes on 0.4.0-alpha.1, 0.3.0-rc.4 and 0.3.0-rc.2; the
+0.2.2-rc.2 legacy path is rechecked as well. Earlier 2.7.0 runs covered
+0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1. Once 2.8.0 ships, install 2.7.x
+explicitly on 0.2.x: `npm i @j3s5i3/dsh-side-chat@2.7`.
 
 ## At a glance
 
@@ -54,8 +55,9 @@ published under the `legacy` dist-tag).
 
 ## Install
 
-Requires DSH Desktop on the **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`) **or 0.3.x** — see
-[Compatibility](#compatibility). On 0.2.x, stay on 2.7.x once 2.8 ships.
+Requires DSH Desktop on the **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`), **0.3.x**, or the
+**0.4.0 line** (tested with `0.4.0-alpha.1`) — see [Compatibility](#compatibility).
+On 0.2.x, stay on 2.7.x once 2.8 ships.
 
 - **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
   The unscoped name `dsh-side-chat` belongs to a different project.
@@ -160,10 +162,10 @@ managed-subagent path:
 - older threads created before 2.0 still use the legacy managed-subagent
   composer and its settlement-delivery limitation.
 
-2.7.0 is exercised by eight smoke suites and the GUI suite (44/44 on 0.2.2-rc.2,
-0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1), plus feature probes for the model
-selector, the blank-session entry, the archive page and the read-only/editable
-boundary. Skill selection is not offered in the composer (the child
+2.7.1 is exercised by eight smoke suites and the GUI suite (44/44 on 0.4.0-alpha.1,
+0.3.0-rc.4 and 0.3.0-rc.2, with the 0.2.2-rc.2 legacy path rechecked), plus
+feature probes for the model selector, next-turn model use, cold reload, the
+archive page and the read-only/editable boundary. Skill selection is not offered in the composer (the child
 skill catalog is often empty; the `skill` tool remains available to the model).
 
 ## Save

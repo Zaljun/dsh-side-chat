@@ -464,4 +464,29 @@ assert(
   'guide labels resolve',
 );
 
+// ChatSnapshot adapters: 0.3 exposes `legacy.nodes`; 0.4 removes it in favor of
+// `order` plus the keyed `nodes` store. Both shapes must feed the same actions.
+const legacyUser = { kind: 'user', seq: 4, content: [{ type: 'text', text: 'question' }] };
+const legacyAssistant = { kind: 'assistant', seq: 7, messageId: 'm-1', blocks: [{ kind: 'text', text: 'hello' }] };
+const legacySnapshot = { legacy: { nodes: [legacyUser, legacyAssistant] } };
+const keyedUser = { kind: 'user', anchorSeq: 4, data: { content: [{ type: 'text', text: 'question' }] } };
+const keyedAssistant = {
+  kind: 'assistant-step',
+  anchorSeq: 7,
+  data: { blocks: [{ kind: 'text', text: 'hello' }], finalNode: { seq: 7, messageId: 'm-1' } },
+};
+const keyedNodes = new Map([['u-1', keyedUser], ['a-1', keyedAssistant]]);
+const keyedSnapshot = { order: ['u-1', 'a-1'], nodes: { get: (key) => keyedNodes.get(key) } };
+for (const [label, snapshot, assistantNode] of [
+  ['0.3', legacySnapshot, legacyAssistant],
+  ['0.4', keyedSnapshot, keyedAssistant],
+]) {
+  equal(test.assistantTextOf(assistantNode), 'hello', `${label} assistant text reads from its Chat node`);
+  assert(test.findAssistantNode(snapshot, 'm-1') === assistantNode, `${label} finds an assistant by message id`);
+  equal(test.questionBefore(snapshot, assistantNode), 'question', `${label} finds the question before an assistant`);
+  equal(test.highestSeq(snapshot), 7, `${label} reads the highest sequence`);
+  equal(test.latestAssistantMessageId(snapshot), 'm-1', `${label} reads the latest assistant message id`);
+}
+equal(test.chatNodes(keyedSnapshot).length, 2, '0.4 order + keyed store normalizes to two Chat nodes');
+
 console.log('SMOKE OK (activation)');

@@ -2,7 +2,27 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/RELEASE.en.md)
 
-状态：2026-12-14，**2.7.0 已发布**：npm `@j3s5i3/dsh-side-chat@2.7.0`（`latest`，
+状态（2026-12-24）：**2.7.1 兼容修补候选，尚未发布**。`package.json` 为
+`@j3s5i3/dsh-side-chat@2.7.1`，`engines.dsh` 为
+`">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`，新增 DSH 0.4.0-alpha.1
+支持；详细证据见 [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md)。
+
+## 2.7.1 发布门禁（2026-12-24）
+
+| 检查 | 结果 |
+|---|---|
+| DSH 0.4.0-alpha.1 `sidechat.e2e`（link 与 tarball） | 各 **44/44** |
+| DSH 0.4.0-alpha.1 功能探针 | 模型选择 10/10、下一回合 7/7、冷恢复 4/4、只读/可编辑 7/7、显示审计 11/11 |
+| DSH 0.3.0-rc.4 / 0.3.0-rc.2 / 0.2.2-rc.2 `sidechat.e2e` | 各 **44/44** |
+| 8 个 smoke | 全绿（`smoke-client` 新增 11 条 ChatSnapshot 断言） |
+| `node tools/release-check.cjs` / `check-public-docs.cjs` | OK（20 files, 2.7.1）/ OK（14/14） |
+| `npm pack` | `j3s5i3-dsh-side-chat-2.7.1.tgz`（21 文件，2,180,524 B）；干净 0.4 profile 安装后 44/44 |
+| 记录 | [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md) |
+
+**发布步骤（尚未执行）**：提交并打 tag `v2.7.1` → `npm publish --access public` →
+GitHub Release → 市场条目描述按需更新。本轮未发布 npm、tag 或 Release。
+
+上一版状态：2026-12-14，**2.7.0 已发布**：npm `@j3s5i3/dsh-side-chat@2.7.0`（`latest`，
 `engines.dsh` 双区间，与本地 tarball 的 `dist.integrity` 一致）；GitHub tag `v2.7.0` = `39945ed`，
 Release [v2.7.0](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.7.0) 已创建并附
 `j3s5i3-dsh-side-chat-2.7.0.tgz`（2,178,579 B）；市场 PR
@@ -34,7 +54,7 @@ DSH 实际如此，且 0.2.3-alpha.4 已在本机实测通过。）
 行为差异：0.2.x 的种子包含进行中的回合（冻结为 `interrupted`）；0.3 起宿主按 `turn/end`
 切前缀，只继承**已完成回合**。保存为顶层会话的路径两代一致。
 
-**过渡计划**：2.7.0 是最后一个支持 0.2.x 的版本。发布 2.8.0（0.3-only）时：
+**过渡计划**：2.7.x 线（含 2.7.1 修补版）是最后一个支持 0.2.x 的版本。发布 2.8.0（0.3-only）时：
 
 1. `latest` 移到 2.8.0；
 2. 执行 `npm dist-tag add @j3s5i3/dsh-side-chat@2.7.0 legacy`；

@@ -181,7 +181,7 @@ function hasConversation(events) {
  */
 class SideDiscussionProvider {
   name = 'side-discussion'
-  capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }
+  capabilities = { agentOptions: false, agentPreset: false, depthLimit: false }
   inheritsParentContext = true
   continuable = true
 
@@ -1923,6 +1923,46 @@ export function apply(ctx) {
     return { resolved, setup }
   }
 
+  /**
+   * Create a seeded Session/Agent through the host's current factory API.
+   *
+   * DSH 0.3.0-rc.4 (and 0.4.0) rejects seed/history options on `agents.create()`:
+   * history must be created as writable `SessionData` and handed to
+   * `agents.createFromData()`. DSH 0.2.x has no `sessionData` service and keeps
+   * the legacy seed options on `agents.create()`.
+   */
+  async function createSeededAgent({ sessionId, seed, meta, agentOptions, setup }) {
+    const agents = ctx.get('agents')
+    const sessionData = ctx.get('sessionData')
+    if (typeof agents?.createFromData === 'function' && typeof sessionData?.create === 'function') {
+      // 0.4's Session constructor adds the inherited cut marker itself, but
+      // 0.3.0-rc.4's does not. Add it before handing over writable data so the
+      // owned/inherited boundary is the same on both host generations (and
+      // 0.4 sees the marker already present, so it does not add a duplicate).
+      const seeded = meta?.isSeeded === true
+        ? [...seed, {
+            type: 'session/end-seed',
+            seq: seed.length,
+            time: Date.now(),
+            data: { inherited: true },
+          }]
+        : seed
+      const data = await sessionData.create(sessionId, meta, {
+        seed: seeded,
+        inheritedEventCount: seed.length,
+      })
+      return agents.createFromData(data, { agentOptions, setup })
+    }
+    return agents.create({
+      sessionId,
+      seed,
+      inheritedEventCount: seed.length,
+      meta,
+      agentOptions,
+      setup,
+    })
+  }
+
   /** One immutable user message for a Host-owned prompt. */
   function sideUserMessage(text) {
     return Object.freeze({
@@ -1982,10 +2022,9 @@ export function apply(ctx) {
     const childSessionId = `session-${randomUUID()}`
     let handle
     try {
-      handle = await agents.create({
+      handle = await createSeededAgent({
         sessionId: childSessionId,
         seed,
-        inheritedEventCount: seed.length,
         meta: {
           ...(parent.session.header.cwd === undefined ? {} : { cwd: parent.session.header.cwd }),
           parentSession: parentSessionId,
@@ -2983,10 +3022,9 @@ export function apply(ctx) {
       inFlightBranches.add(sessionId)
       let handle
       try {
-        handle = await agents.create({
+        handle = await createSeededAgent({
           sessionId,
           seed,
-          inheritedEventCount: seed.length,
           meta: {
             ...(header.cwd === undefined ? {} : { cwd: header.cwd }),
             isSeeded: true,

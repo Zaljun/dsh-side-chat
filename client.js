@@ -1328,11 +1328,52 @@ window.__ModuleLoader__.load({
       snapshotBaselines.set(childId, seq);
     }
 
+    /**
+     * Read Chat nodes in display order. 0.3 exposes the legacy flat array
+     * (`snapshot.legacy.nodes`); 0.4 keeps only the keyed `order` + `nodes`
+     * store. The rest of the side-chat view works on this normalized list.
+     */
+    function chatNodes(snapshot) {
+      if (snapshot === null || typeof snapshot !== 'object') return [];
+      if (Array.isArray(snapshot.order) && snapshot.nodes !== null && typeof snapshot.nodes === 'object'
+        && typeof snapshot.nodes.get === 'function') {
+        const nodes = [];
+        for (const key of snapshot.order) {
+          const node = snapshot.nodes.get(key);
+          if (node !== null && typeof node === 'object') nodes.push(node);
+        }
+        return nodes;
+      }
+      const legacyNodes = snapshot.legacy && snapshot.legacy.nodes;
+      return Array.isArray(legacyNodes) ? legacyNodes : [];
+    }
+
+    /** 0.4 calls the assistant row `assistant-step`; 0.3 calls it `assistant`. */
+    function isAssistantNode(node) {
+      return node !== null && typeof node === 'object'
+        && (node.kind === 'assistant' || node.kind === 'assistant-step');
+    }
+
+    /** Durable message id of a finalized assistant node across both Chat shapes. */
+    function assistantMessageId(node) {
+      if (!isAssistantNode(node)) return undefined;
+      const id = node.kind === 'assistant-step'
+        ? node.data && node.data.finalNode && node.data.finalNode.messageId
+        : node.messageId;
+      return typeof id === 'string' ? id : undefined;
+    }
+
+    /** Assistant text blocks, on the 0.3 node or its 0.4 `data` payload. */
+    function assistantBlocks(node) {
+      if (!isAssistantNode(node)) return [];
+      const blocks = node.kind === 'assistant-step' ? node.data && node.data.blocks : node.blocks;
+      return Array.isArray(blocks) ? blocks : [];
+    }
+
     /** Readable text from one assistant node. */
     function assistantTextOf(node) {
-      if (node === null || typeof node !== 'object' || !Array.isArray(node.blocks)) return '';
       const parts = [];
-      for (const block of node.blocks) {
+      for (const block of assistantBlocks(node)) {
         if (block !== null && typeof block === 'object' && block.kind === 'text' && typeof block.text === 'string') {
           parts.push(block.text);
         }
@@ -1342,32 +1383,34 @@ window.__ModuleLoader__.load({
 
     /** Find the assistant node for one durable message id. */
     function findAssistantNode(snapshot, messageId) {
-      const nodes = snapshot && snapshot.legacy && snapshot.legacy.nodes;
-      if (!Array.isArray(nodes)) return undefined;
+      const nodes = chatNodes(snapshot);
       for (let index = nodes.length - 1; index >= 0; index--) {
         const node = nodes[index];
-        if (node !== null && typeof node === 'object'
-          && node.kind === 'assistant' && node.messageId === messageId) return node;
+        if (assistantMessageId(node) === messageId) return node;
       }
       return undefined;
     }
 
     /** Text of the user message that preceded one assistant reply. */
     function questionBefore(snapshot, assistantNode) {
-      const nodes = snapshot && snapshot.legacy && snapshot.legacy.nodes;
-      if (!Array.isArray(nodes) || assistantNode === undefined) return '';
-      const limit = Number(assistantNode.seq);
-      for (let index = nodes.length - 1; index >= 0; index--) {
+      const nodes = chatNodes(snapshot);
+      if (assistantNode === undefined) return '';
+      let limit = nodes.indexOf(assistantNode);
+      if (limit < 0) {
+        const messageId = assistantMessageId(assistantNode);
+        limit = nodes.findIndex((node) => assistantMessageId(node) === messageId);
+      }
+      if (limit < 0) return '';
+      for (let index = limit - 1; index >= 0; index--) {
         const node = nodes[index];
         if (node === null || typeof node !== 'object' || node.kind !== 'user') continue;
-        const seq = Number(node.seq);
-        if (Number.isFinite(seq) && Number.isFinite(limit) && seq >= limit) continue;
+        const content = Array.isArray(node.content)
+          ? node.content
+          : (node.data && Array.isArray(node.data.content) ? node.data.content : []);
         const parts = [];
-        if (Array.isArray(node.content)) {
-          for (const block of node.content) {
-            if (block !== null && typeof block === 'object'
-              && block.type === 'text' && typeof block.text === 'string') parts.push(block.text);
-          }
+        for (const block of content) {
+          if (block !== null && typeof block === 'object'
+            && block.type === 'text' && typeof block.text === 'string') parts.push(block.text);
         }
         const text = parts.join('').trim();
         if (text !== '') return text;
@@ -1377,24 +1420,27 @@ window.__ModuleLoader__.load({
 
     /** Highest event seq in the currently loaded chat window. */
     function highestSeq(snapshot) {
-      const nodes = snapshot && snapshot.legacy && snapshot.legacy.nodes;
-      if (!Array.isArray(nodes)) return 0;
       let max = 0;
-      for (const node of nodes) {
-        const seq = node && Number(node.seq);
-        if (Number.isFinite(seq) && seq > max) max = seq;
+      for (const node of chatNodes(snapshot)) {
+        const candidates = [
+          node.seq,
+          node.anchorSeq,
+          node.data && node.data.finalNode && node.data.finalNode.seq,
+        ];
+        for (const candidate of candidates) {
+          const seq = candidate === undefined ? NaN : Number(candidate);
+          if (Number.isFinite(seq) && seq > max) max = seq;
+        }
       }
       return max;
     }
 
     /** Latest finalized assistant message id in the loaded window. */
     function latestAssistantMessageId(snapshot) {
-      const nodes = snapshot && snapshot.legacy && snapshot.legacy.nodes;
-      if (!Array.isArray(nodes)) return undefined;
+      const nodes = chatNodes(snapshot);
       for (let index = nodes.length - 1; index >= 0; index--) {
-        const node = nodes[index];
-        if (node !== null && typeof node === 'object'
-          && node.kind === 'assistant' && typeof node.messageId === 'string') return node.messageId;
+        const messageId = assistantMessageId(nodes[index]);
+        if (messageId !== undefined) return messageId;
       }
       return undefined;
     }
@@ -4511,6 +4557,12 @@ window.__ModuleLoader__.load({
         sourceTabFor,
         newBranchId,
         childRows,
+        chatNodes,
+        assistantTextOf,
+        findAssistantNode,
+        questionBefore,
+        highestSeq,
+        latestAssistantMessageId,
       },
     };
   },

@@ -2,7 +2,7 @@
 
 **English** · [中文](GUIDE.zh.md)
 
-[Side chat](https://github.com/Zaljun/dsh-side-chat) (`@j3s5i3/dsh-side-chat` 2.7.0)
+[Side chat](https://github.com/Zaljun/dsh-side-chat) (`@j3s5i3/dsh-side-chat` 2.7.1)
 opens a hidden, saveable conversation beside a running DSH session. It starts from
 that session's **history** (the complete log on 0.2.x; completed turns from 0.3),
 is read-only by default, and can hand a
@@ -23,9 +23,10 @@ to the main session as a task.
 
 ## Before you start
 
-- **Requirement:** DSH Desktop on the **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`) **or 0.3.x**
-  (tested on `0.2.2-rc.2`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-rc.1`). 2.7.x is the last
-  release that supports 0.2.x, so 0.2.x users should stay there.
+- **Requirement:** DSH Desktop on the **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`), **0.3.x**, or the
+  **0.4.0 line** (tested with `0.4.0-alpha.1`; 2.7.1 also rechecked `0.3.0-rc.4`, `0.3.0-rc.2`
+  and `0.2.2-rc.2`).
+  2.7.x is the last line that supports 0.2.x, so 0.2.x users should stay there.
 - **Install:** Plugins → Add plugin → enter `@j3s5i3/dsh-side-chat`.
 - **Where the control is:** every finalized reply's action row has a **Side chat**
   button, immediately left of *Branch into a new conversation* above the composer.

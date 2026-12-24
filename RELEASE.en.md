@@ -2,7 +2,28 @@
 
 [English](RELEASE.en.md) · [中文](RELEASE.md)
 
-Status: 2026-12-14, **2.7.0 is released**: npm `@j3s5i3/dsh-side-chat@2.7.0` (`latest`, dual
+Status (2026-12-24): **2.7.1 compatibility patch candidate, not yet published**.
+`package.json` is `@j3s5i3/dsh-side-chat@2.7.1`; `engines.dsh` is
+`">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`, adding DSH 0.4.0-alpha.1
+support. Evidence: [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md).
+
+## 2.7.1 Release Gates (2026-12-24)
+
+| Check | Result |
+|---|---|
+| DSH 0.4.0-alpha.1 `sidechat.e2e` (link and tarball) | **44/44** each |
+| DSH 0.4.0-alpha.1 feature probes | selector 10/10, applied 7/7, cold 4/4, read-only+editable 7/7, display audit 11/11 |
+| DSH 0.3.0-rc.4 / 0.3.0-rc.2 / 0.2.2-rc.2 `sidechat.e2e` | **44/44** each |
+| 8 smoke suites | All green (`smoke-client` adds 11 ChatSnapshot assertions) |
+| `node tools/release-check.cjs` / `check-public-docs.cjs` | OK (20 files, 2.7.1) / OK (14/14) |
+| `npm pack` | `j3s5i3-dsh-side-chat-2.7.1.tgz` (21 files, 2,180,524 B); 44/44 after clean 0.4-profile install |
+| Record | [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md) |
+
+**Publish steps (not executed)**: commit and tag `v2.7.1` → `npm publish --access public` →
+GitHub Release → update the market listing description if needed. No npm publish, tag or
+Release was created in this round.
+
+Previous status: 2026-12-14, **2.7.0 is released**: npm `@j3s5i3/dsh-side-chat@2.7.0` (`latest`, dual
 `engines.dsh`, `dist.integrity` matching the local tarball); GitHub tag `v2.7.0` = `39945ed`;
 Release [v2.7.0](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.7.0) created with
 `j3s5i3-dsh-side-chat-2.7.0.tgz` (2,178,579 B); market PR
@@ -37,7 +58,7 @@ Behavior difference: on 0.2.x the seed includes the in-progress turn (frozen as 
 0.3 the host cuts the prefix at `turn/end`, so only **completed turns** are inherited. The "save as a
 top-level session" path is identical on both.
 
-**Transition plan**: 2.7.0 is the last release that supports 0.2.x. When 2.8.0 (0.3-only) ships:
+**Transition plan**: the 2.7.x line (including the 2.7.1 patch) is the last to support 0.2.x. When 2.8.0 (0.3-only) ships:
 
 1. move `latest` to 2.8.0;
 2. run `npm dist-tag add @j3s5i3/dsh-side-chat@2.7.0 legacy`;

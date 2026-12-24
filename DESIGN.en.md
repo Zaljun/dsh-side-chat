@@ -2,8 +2,8 @@
 
 **English** · [中文](DESIGN.md)
 
-- Version: 2.7.0
-- Date: 2026-12-13 (2.7.0; 2.6.0 on 2026-12-11, 2.5.2 on 2026-12-07)
+- Version: 2.7.1
+- Date: 2026-12-24 (2.7.1 for DSH 0.4 compatibility; 2.7.0 on 2026-12-13, 2.6.0 on 2026-12-11)
 - Scope: current implementation (repository https://github.com/Zaljun/dsh-side-chat)
 - Related docs: [README.md](README.md), [CHANGELOG.en.md](CHANGELOG.en.md)
 
@@ -158,12 +158,14 @@ Provider: `SideDiscussionProvider`
 - `continuable = true` (0.3 contract: the subagent manager creates and owns the child)
 - `prepareContinuable(request)` (0.2 contract: returns the complete seed; 0.3 never calls it, and
   0.2.2's `registerProvider` requires `start` or it)
-- `capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }`
+- `capabilities = { agentOptions: false, agentPreset: false, depthLimit: false }`
 
 The two host generations demand mutually exclusive provider shapes, so one object declares both:
-0.2.x calls `prepareContinuable()` for the `buildSeed` seed; 0.3 removed that method and instead
-forks the parent's **completed turns** itself (`forkAt` = the last `turn/end`) and creates the
-child through `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })`.
+0.2.x calls `prepareContinuable()` for the `buildSeed` seed; 0.3 and 0.4 removed that method and
+instead fork the parent's **completed turns** themselves (`forkAt` = the last `turn/end`). Seeded
+creation goes through `createSeededAgent()`: 0.3.0-rc.4+ first calls `ctx.sessionData.create()`
+for writable data and passes it to `ctx.agents.createFromData(data, ...)`; 0.2.x keeps the
+`ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })` fallback.
 `buildSeed` / `openTurnClosers` therefore serve both the 0.2 seed and the "save as a top-level
 session" path.
 
@@ -196,8 +198,9 @@ Flow:
 2. Refuse when the main session is itself a side chat (409 `nested-side-chat`).
 3. Assemble the seed (parent events + open-turn closers) and the descriptor
    (`provider: 'side-discussion'`).
-4. `agents.create({ sessionId, seed, inheritedEventCount, meta, agentOptions, setup })`;
-   failure returns 500 `create-failed`.
+4. `createSeededAgent({ sessionId, seed, meta, agentOptions, setup })` (`sessionData.create` →
+   `agents.createFromData` on 0.3.0-rc.4+/0.4, `agents.create` on 0.2.x); failure returns
+   500 `create-failed`.
 5. Append `subagent/descriptor` after the inherited boundary (a wrong position makes the
    history API report `subagent descriptor is unavailable`).
 6. Register `readOnlyChildren`, apply scoped restrict/guard, `captureChild`, `followup` the
@@ -241,8 +244,8 @@ Flow:
 3. `buildSeed(events)` produces a balanced seed.
 4. Parse `header.agentPreset` and prepare the preset mount.
 5. Read `agentDefaultModel.currentSelection()` as the new session's default provider/model.
-6. `agents.create({ sessionId, seed, inheritedEventCount: seed.length,
-   meta: { cwd, isSeeded: true, agentPreset }, agentOptions, setup })`.
+6. `createSeededAgent({ sessionId, seed, meta: { cwd, isSeeded: true, agentPreset },
+   agentOptions, setup })` (the same `createFromData` path or 0.2.x fallback).
 7. Find the workspace from the parent session and `workspace.attachSession(sessionId)`; a
    failure only warns and does not block save (the saved session can still land in
    Ungrouped).
@@ -486,7 +489,7 @@ origin/parentSession and is not restricted by the read-only guard.
   - Catalog: `ctx.get('modelController').catalog()` (the 0.3 `modelController` service, namespace
     `models`); on 0.2 it falls back to `sessionController.modelCatalog()`. Both return
     `{ default, groups: [{ id, name, models: [{ id, name, reasoning }] }] }`, which the composer renders directly.
-  - Switch: a child this plugin created through `agents.create()` uses `agent.model.select()`
+  - Switch: a child this plugin created through `agents.create()` / `agents.createFromData()` uses `agent.model.select()`
     (which appends the durable `model/selection`); a child the subagent manager owns uses
     `ctx.subagents.selectModelByUser()` (catalog check plus a persistence barrier). A manager
     refusal with `subagent/unauthorized` / `not-resumable` falls back to the Agent seam, which
@@ -870,7 +873,7 @@ sequenceDiagram
   C->>H: POST /save
   H->>H: live child ? snapshot : persist log
   H->>H: buildSeed / resolve preset
-  H->>A: agents.create(seed, isSeeded)
+  H->>A: createFromData(sessionData.create(seed))
   H->>A: workspace.attachSession
   H-->>C: sessionId
   C->>A: retain + openSession

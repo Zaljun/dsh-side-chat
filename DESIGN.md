@@ -2,8 +2,8 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/DESIGN.en.md)
 
-- 版本：2.7.0
-- 日期：2026-12-13（2.7.0；2.6.0 于 2026-12-11，2.5.2 于 2026-12-07）
+- 版本：2.7.1
+- 日期：2026-12-24（2.7.1（DSH 0.4 兼容）；2.7.0 于 2026-12-13，2.6.0 于 2026-12-11）
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 相关文档：[README.md](README.md)、[CHANGELOG.md](CHANGELOG.md)
 
@@ -142,12 +142,14 @@ Provider：`SideDiscussionProvider`
 - `continuable = true`（0.3 契约：由 subagent 管理器创建并托管子级）
 - `prepareContinuable(request)`（0.2 契约：返回完整种子；0.3 不会调用，且 0.2.2 的
   `registerProvider` 要求 `start` 或它）
-- `capabilities = { agentOptions: false, agentPreset: false, outputSchema: false, depthLimit: false }`
+- `capabilities = { agentOptions: false, agentPreset: false, depthLimit: false }`
 
 两代宿主对 provider 的要求互斥，所以同一个对象同时声明两者：0.2.x 调
-`prepareContinuable()` 拿 `buildSeed` 生成的完整种子；0.3 移除了该方法，改为按
-`inheritsParentContext` 自行 fork 父级**已完成回合**（`forkAt` = 最后一个 `turn/end`）
-并通过 `ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })` 建档。
+`prepareContinuable()` 拿 `buildSeed` 生成的完整种子；0.3 及 0.4 移除了该方法，改为按
+`inheritsParentContext` 自行 fork 父级**已完成回合**（`forkAt` = 最后一个 `turn/end`）。
+带历史建档走 `createSeededAgent()`：0.3.0-rc.4 起先 `ctx.sessionData.create()` 得到可写数据，
+再交给 `ctx.agents.createFromData(data, ...)`；0.2.x 则保留
+`ctx.agents.create({ seed, inheritedEventCount, meta.isSeeded })` 回退。
 `buildSeed` / `openTurnClosers` 因此同时服务 0.2 的种子与「保存为顶层会话」。
 
 `buildSeed(events)`：
@@ -178,7 +180,8 @@ Provider：`SideDiscussionProvider`
    `sessionController.resolveAgent`；主会话不 live 返回 409。
 2. 主会话本身是侧聊时拒绝（409 `nested-side-chat`）。
 3. 组装 seed（父会话事件 + open-turn closers）与 descriptor（`provider: 'side-discussion'`）。
-4. `agents.create({ sessionId, seed, inheritedEventCount, meta, agentOptions, setup })`；
+4. `createSeededAgent({ sessionId, seed, meta, agentOptions, setup })`（0.3.0-rc.4+/0.4 走
+   `sessionData.create` → `agents.createFromData`，0.2.x 走 `agents.create`）；
    创建失败 500 `create-failed`。
 5. 在 inherited 切点之后 append `subagent/descriptor`（位置错误会让历史 API 报
    `subagent descriptor is unavailable`）。
@@ -219,8 +222,8 @@ Host 不再保留全量日志镜像。保存/回传需要 child 的 header 与�
 3. `buildSeed(events)` 得到平衡 seed。
 4. 解析 `header.agentPreset`，准备 preset mount。
 5. 读取 `agentDefaultModel.currentSelection()`，作为新会话默认 provider/model。
-6. `agents.create({ sessionId, seed, inheritedEventCount: seed.length,
-   meta: { cwd, isSeeded: true, agentPreset }, agentOptions, setup })`。
+6. `createSeededAgent({ sessionId, seed, meta: { cwd, isSeeded: true, agentPreset },
+   agentOptions, setup })`（同样使用 0.3.0-rc.4+/0.4 的 `createFromData` 路径或 0.2.x 回退）。
 7. 根据父会话找到 workspace，`workspace.attachSession(sessionId)`；失败仅
    warn，不阻断保存（保存会话仍可落在 Ungrouped）。
 8. 记录 `savedAs[childId] = sessionId` 并关闭源侧聊；再次保存幂等返回已有分支。
@@ -438,7 +441,7 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
   - 目录：`ctx.get('modelController').catalog()`（0.3 的服务 `modelController`，namespace `models`）；
     0.2 回退 `sessionController.modelCatalog()`。两者同形：
     `{ default, groups: [{ id, name, models: [{ id, name, reasoning }] }] }`，composer 直接渲染。
-  - 切换：本插件自己 `agents.create()` 的子级走 `agent.model.select()`（追加 durable
+  - 切换：本插件自己 `agents.create()` / `agents.createFromData()` 创建的子级走 `agent.model.select()`（追加 durable
     `model/selection`）；subagent 管理器托管的子级走 `ctx.subagents.selectModelByUser()`（目录校验 +
     持久化屏障）；管理器以 `subagent/unauthorized` / `not-resumable` 拒绝时回退到 Agent 通道，
     兼容 2.6 及更早创建、管理器不认识的旧线程。
@@ -785,7 +788,7 @@ sequenceDiagram
   C->>H: POST /save
   H->>H: live child ? snapshot : persist log
   H->>H: buildSeed / resolve preset
-  H->>A: agents.create(seed, isSeeded)
+  H->>A: createFromData(sessionData.create(seed))
   H->>A: workspace.attachSession
   H-->>C: sessionId
   C->>A: retain + openSession

@@ -4,12 +4,39 @@
 
 User-facing version changes. Incident retrospectives, verification records and internal design details are not part of this file; see `design/` in the repository for maintainer documentation.
 
+## 2.7.1 — 2026-12-24
+
+### Compatibility
+
+- **Supports the DSH 0.4.0 line** (currently `0.4.0-alpha.1` on npm): `engines.dsh` is
+  `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`, keeping the 0.2.2 line,
+  0.3.x and 0.4.x on one package.
+- DSH 0.4 requires seeded history to be handed to `ctx.agents.createFromData()`. Both creating
+  a side chat and saving it as a top-level session now create writable data through
+  `ctx.sessionData.create()` before starting the Agent. DSH 0.2.x has no such service and keeps
+  the `agents.create({ seed })` fallback; 0.3.0-rc.4 and later use the same new contract as 0.4.
+- DSH 0.4 removes `ChatSnapshot.legacy`. Assistant text, question context, the entry selection
+  and the forward action now read `assistant-step` nodes through `snapshot.order` /
+  `snapshot.nodes.get(key)`, while keeping the earlier 0.3 node shape compatible.
+- The subagent provider drops the retired `outputSchema` capability declaration.
+
+### Fixed
+
+- **Creating a side chat returned 500 on DSH 0.4** with `ctx.agents.create() starts an empty
+  Session. Use ctx.agents.createFromData() to import or fork history.`; saving to a top-level
+  session failed through the same path.
+- **The “Forward to main chat” button did not appear on DSH 0.4**: the action relied on the
+  removed `ChatSnapshot.legacy`; question previews, the multi-turn selector and handoff cards
+  could also miss their text.
+- Also verified the new session-data boundary on DSH 0.3.0-rc.4 and the fallback on DSH 0.2.2-rc.2.
+
 ## 2.7.0 — 2026-12-13
 
 ### Compatibility
 
-- **Bridge release**: 2.7.0 is the **last version that supports DSH 0.2.x**. 2.8.0 and later
-  target 0.3.x only, so 0.2.x users stay on 2.7.x (also published under the `legacy` dist-tag).
+- **Bridge release**: 2.7.0 is the **last feature release for the DSH 0.2.x line** (the
+  follow-up 2.7.1 patch still supports 0.2.x). 2.8.0 and later target 0.3.x only, so 0.2.x
+  users stay on 2.7.x (also published under the `legacy` dist-tag).
 - **One package supports DSH 0.2.2 and 0.3.x**: `engines.dsh` is
   `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1"`. The GUI suite passes **44/44** on isolated hosts
   for `0.2.2-rc.2`, `0.2.2-rc.5`, `0.2.3-alpha.4` and `0.3.0-rc.1`.
