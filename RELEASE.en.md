@@ -2,7 +2,7 @@
 
 [English](RELEASE.en.md) · [中文](RELEASE.md)
 
-Status (2026-12-28): **2.7.2 (DSH `0.4.0-rc.1` compatibility patch candidate, not yet published)**.
+Status (2026-12-28): **2.7.2 published**.
 `package.json` is `@j3s5i3/dsh-side-chat@2.7.2`; `engines.dsh` stays
 `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`, which already covers
 `0.4.0-rc.1` while keeping compatibility with `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.3.x`, and `0.2.2`, with the
@@ -29,9 +29,23 @@ and in the same results record.
 Previous candidate (2026-12-24): 2.7.1 passed the 44/44 GUI suite and feature probes on
 `0.4.0-alpha.1`, `0.3.0-rc.4`, `0.3.0-rc.2`, and `0.2.2-rc.2`. Evidence: [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md).
 
-**2.7.2 publish steps (not executed)**: commit and tag `v2.7.2` → `npm publish --access public` →
-create the GitHub Release from [market/GITHUB-RELEASE-2.7.2.md](market/GITHUB-RELEASE-2.7.2.md) →
-update the marketplace entry as needed. This round did not publish npm, a tag, or a Release.
+**Published (2026-12-28)**:
+
+- Git: commit `02f0b8b589d1b77581d827cdebc8542c681fc2f1`; annotated tag `v2.7.2`;
+  `main` and the tag have been pushed to `origin`.
+- npm: `@j3s5i3/dsh-side-chat@2.7.2` is public with `dist-tags.latest = 2.7.2`;
+  `gitHead = 02f0b8b…`, `dist.shasum = f80bcd13…`, and
+  `dist.integrity = sha512-pDMIu5InK4pp+…LMl1CwjZ3fQHg==`. The tarball fetched again from
+  the registry is 21 files / 2,189,042 B with SHA-256
+  `19C60D771B06BF79454A1543E6ECAEEECB099343ED4A0B904F5EC9038857B75B`, matching the locally
+  tested package; installing it into a temporary directory confirms version 2.7.2 and all entry files.
+- GitHub Release: [v2.7.2](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.7.2) is created
+  and set as Latest, with the `j3s5i3-dsh-side-chat-2.7.2.tgz` asset uploaded; the downloaded
+  SHA-256 matches the local tarball.
+- Marketplace: the existing entry ([#22829](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22829))
+  is merged; its description is generic and has no version field, so no update was needed this round.
+- npm publish normalized `bin.dsh-side-chat-prune` to `./tools/prune-sidechats.cjs`; the
+  installed registry package has a valid `bin` and the script is present.
 
 ## 2.7.1 Release Gates (2026-12-24)
 
@@ -120,9 +134,9 @@ tarball asset) and market PR #22829 are in place; `compat/2.7.0-dsh-0.3` was fas
 ## Release Parameters
 
 - npm: `@j3s5i3/dsh-side-chat` (the bare name `dsh-side-chat` is taken by another project and cannot be used)
-- GitHub: `Zaljun/dsh-side-chat` (public; `main` and `v2.6.0` pushed)
+- GitHub: `Zaljun/dsh-side-chat` (public; `main` and `v2.7.2` pushed)
 - License: MIT, attribution Zaljun
-- Version: **2.7.2** (candidate; package.json / README / DESIGN / CHANGELOG / RELEASE aligned; npm's latest published version remains 2.7.0)
+- Version: **2.7.2** (published; package.json / README / DESIGN / CHANGELOG / RELEASE aligned; npm `latest = 2.7.2`)
 - UI title stays "侧边对话 / Side chat"
 - Marketplace entry: `data/plugins/Zaljun__dsh-side-chat.yml`, name `Zaljun/dsh-side-chat`, category `session`
 

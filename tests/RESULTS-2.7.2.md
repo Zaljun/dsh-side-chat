@@ -134,3 +134,18 @@ node .tmp\dual\0402\alpha2-reclaim-verify.cjs --url "<URL>" --home "$run\home" -
   `.tmp/dual/0402`，更早通道的历史结论未重新宣称通过。
 - 后续 0.4 正式版或其他 rc 升级仍应至少复跑：44 项主套件、5 组功能探针、
   `alpha2-gui-contracts`，以及重启后的 `alpha2-reclaim-*` / `alpha2-delete-archived`。
+
+## 7. 发布结果（2026-12-28）
+
+- Git：发布提交 `02f0b8b589d1b77581d827cdebc8542c681fc2f1`，annotated tag `v2.7.2`，
+  `main` 与 tag 已推送至 GitHub。
+- npm：`@j3s5i3/dsh-side-chat@2.7.2` 已公开，`latest = 2.7.2`，`gitHead = 02f0b8b…`；
+  registry tarball 为 21 文件、2,189,042 B，`shasum f80bcd13…`、SHA-256
+  `19C60D77…`，与本地已测包一致。从 registry 重新拉取并在临时目录安装成功，版本 2.7.2，
+  `index.js` / `client.js` / `cordis.patch.yml` / `locale/zh.json` / prune 脚本均在。
+- GitHub Release：[v2.7.2](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.7.2) 已创建并设为
+  Latest；附件 `j3s5i3-dsh-side-chat-2.7.2.tgz`（2,189,042 B）下载后的 SHA-256 与本地一致。
+- 市场：既有条目已合并（[awesome-dsh-plugin#22829](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22829)），
+  描述为通用文案且无版本字段，本次无需提交市场 PR。
+- npm 发布时自动将 `bin.dsh-side-chat-prune` 规范化为 `./tools/prune-sidechats.cjs`；
+  registry 安装结果的 `bin` 指向该脚本且文件存在。

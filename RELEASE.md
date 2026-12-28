@@ -2,7 +2,7 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/RELEASE.en.md)
 
-状态（2026-12-28）：**2.7.2（DSH `0.4.0-rc.1` 兼容修补候选，尚未发布）**。`package.json` 为
+状态（2026-12-28）：**2.7.2 已发布**。`package.json` 为
 `@j3s5i3/dsh-side-chat@2.7.2`，`engines.dsh` 保持
 `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`，已覆盖 `0.4.0-rc.1`，
 并保持对 `0.4.0-alpha.1`、`0.4.0-alpha.2`、`0.3.x` 与 `0.2.2` 的兼容，且
@@ -29,9 +29,21 @@
 上一版候选（2026-12-24）：2.7.1 已在 `0.4.0-alpha.1`、`0.3.0-rc.4`、`0.3.0-rc.2` 与
 `0.2.2-rc.2` 上完成 GUI 44/44 与功能探针验证，详细证据见 [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md)。
 
-**2.7.2 发布步骤（尚未执行）**：提交并打 tag `v2.7.2` → `npm publish --access public` →
-按 [market/GITHUB-RELEASE-2.7.2.md](market/GITHUB-RELEASE-2.7.2.md) 创建 GitHub Release → 按需更新市场条目。
-本轮未发布 npm、tag 或 Release。
+**已发布（2026-12-28）**：
+
+- Git：提交 `02f0b8b589d1b77581d827cdebc8542c681fc2f1`；annotated tag `v2.7.2`；
+  `main` 与 tag 已推送至 `origin`。
+- npm：`@j3s5i3/dsh-side-chat@2.7.2` 已公开，`dist-tags.latest = 2.7.2`；`gitHead = 02f0b8b…`，
+  `dist.shasum = f80bcd13…`，`dist.integrity = sha512-pDMIu5InK4pp+…LMl1CwjZ3fQHg==`。
+  从 registry 重新拉取的 tarball 为 21 文件、2,189,042 B，SHA-256
+  `19C60D771B06BF79454A1543E6ECAEEECB099343ED4A0B904F5EC9038857B75B` 与本地已测包一致；
+  临时目录安装确认版本 2.7.2、入口文件齐全。
+- GitHub Release：[v2.7.2](https://github.com/Zaljun/dsh-side-chat/releases/tag/v2.7.2) 已创建并设为
+  Latest，附件 `j3s5i3-dsh-side-chat-2.7.2.tgz` 已上传，下载后的 SHA-256 与本地一致。
+- 市场：既有条目 [#22829](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22829) 已合并，
+  条目描述为通用文案且无版本字段，本轮无需修改。
+- npm 发布时将 `bin.dsh-side-chat-prune` 规范化为 `./tools/prune-sidechats.cjs`；
+  registry 安装后的 `bin` 与脚本均正常。
 
 ## 2.7.1 发布门禁（2026-12-24）
 
@@ -113,9 +125,9 @@ DSH 实际如此，且 0.2.3-alpha.4 已在本机实测通过。）
 ## 发布参数
 
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
-- GitHub：`Zaljun/dsh-side-chat`（public，已推送 `main` 与 `v2.6.0`）
+- GitHub：`Zaljun/dsh-side-chat`（public，已推送 `main` 与 `v2.7.2`）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.7.2**（候选；package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐；npm 最新发布仍为 2.7.0）
+- 版本：**2.7.2**（已发布；package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐；npm `latest = 2.7.2`）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
 
