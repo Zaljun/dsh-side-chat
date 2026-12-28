@@ -4,6 +4,48 @@
 
 面向用户的版本变更。事故复盘、验证记录与内部设计细节不在本文件；维护者文档见仓库内 `design/`。
 
+## 2.7.2 — 2026-12-28
+
+### 兼容
+
+- **适配 DSH `0.4.0-rc.1`（保持 `0.4.0-alpha.1` / `0.4.0-alpha.2` / `0.3.x` / `0.2.2` 全兼容）**：
+  `engines.dsh` 保持 `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`，
+  已覆盖 `0.4.0-rc.1` 与后续 0.4.x；客户端
+  `localStorage['dsh.side-discussion.v1.children']` 键名与结构保持不变。
+- **永久删除会话与停止事件协作**：监听 `workspace/session-stop`（同时兼容 `0.4.0-alpha.2` 的
+  `{ sessionIds }` 与旧版 `{ sessionId }`）与 `workspace/session-deleted({ sessionIds })`。
+  收到停止事件时在 `< 1.5s` 预算内取消运行中的侧聊回合（不保留排队 inbox）并 `handle.dispose()`，
+  防止宿主 `deleteSession` 遭遇 `SessionAlreadyOwnedError` 或 3 秒释放超时；收到删除事件后
+  清理内存状态并将状态行标记为 `deleted`，不再对已删日志发起无效归档。
+- **启动回收优先走宿主持久化删除契约**：启动清理按能力探测
+  `sessionPersistence.capabilities().delete` 与 `reserveDeletion()`，在 `0.4.0-alpha.2+`
+  上通过保留删除完成原子移除并触发搜索索引刷新（同时继续清理 `session_projcache`）；
+  遇到已被占用的会话（`SessionAlreadyOwnedError`）时跳过等待下次启动，在旧宿主或其他异常
+  场景下平滑回退直接文件删除。
+- **卸载刷盘保护**：按能力探测 Cordis `ctx.fiber.task()`，保护在途的 `state.json` 写入、
+  单次归档与启动删除刷盘，旧版 Cordis 自动无感跳过。
+- **验证范围说明**：已完成本地语法检查、8 个 smoke 套件（含新增的 `0.4.0-alpha.2` 单元测试
+  与契约断言）、公开文档门禁与发布检查；并在本机 DSH `0.4.0-rc.1` 真机 GUI 上完成回归：
+  44/44 GUI 主套件、模型/只读/冷恢复/界面探针 39 项、`QuoteSummary`/安全截断/`/status` 专项
+  17 项，以及停止释放（9/9）、启动回收（7/7 + 7/7）与永久删除清理（8/8）；上一轮
+  `0.4.0-alpha.2` 的同组回归也全部通过。详见
+  `tests/RESULTS-2.7.2.md`。
+
+### 修复
+
+- **引用截断与 `QuoteSummary` 渲染**：加固 `insertQuote` 的 8,000 字截断逻辑——截断落在
+  未闭合的代码围栏（```` ``` ```` / `~~~`）或展示数学块（`$$`）内时，在长度上限内自动补齐
+  闭合标记，避免吞掉后续用户输入；`inputActions.insertQuote` 代理透传 `(quoted, summary)`，
+  在引用 chip 与 v2 草稿中支持显示并持久化 `0.4.0-alpha.2` 的 `QuoteSummary`
+  （`{ label, title, detail?, body }`），无 `summary` 时保持原有行为。
+- **`/status` 模型可用性判定**：改用 `modelCatalogSource()`（优先 `modelController.catalog()`，
+  回退 `sessionController.modelCatalog()`），修复在 0.3/0.4 上始终回报 `models.available: false`
+  的问题。
+- **团队任务板工具隔离**：根 guard 对所有侧边对话子级（含开启编辑权限后的线程与旧托管 `/start`
+  线程）始终拒绝共享团队任务板工具 `team_task_create` / `team_task_list` / `team_task_get` /
+  `team_task_update`，防止侧聊误改父会话的共享任务板。
+- 更新 launcher 说明文案，移除过时的“0.3 起只含已完成回合”描述。
+
 ## 2.7.1 — 2026-12-24
 
 ### 兼容

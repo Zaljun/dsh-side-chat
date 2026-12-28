@@ -2,8 +2,8 @@
 
 **English** · [中文](DESIGN.md)
 
-- Version: 2.7.1
-- Date: 2026-12-24 (2.7.1 for DSH 0.4 compatibility; 2.7.0 on 2026-12-13, 2.6.0 on 2026-12-11)
+- Version: 2.7.2
+- Date: 2026-12-28 (2.7.2 for DSH `0.4.0-rc.1` compatibility while retaining `0.4.0-alpha.1` / `0.4.0-alpha.2` compatibility; 2.7.1 on 2026-12-24, 2.7.0 on 2026-12-13, 2.6.0 on 2026-12-11)
 - Scope: current implementation (repository https://github.com/Zaljun/dsh-side-chat)
 - Related docs: [README.md](README.md), [CHANGELOG.en.md](CHANGELOG.en.md)
 
@@ -421,7 +421,10 @@ Host and none relying on a prompt:
 button. When enabling, the client first shows a native confirmation; the Host's
 `POST /side-discussion/api/set-editable` requires `confirmed: true`, then disposes the child's
 scoped `restrict`/`guard` and adds the childId to `editableChildren`, where the root guard
-allows it; disabling re-applies the read-only restriction. Permissions are not persisted to
+allows workspace write tools (while shared agent-team task board tools `team_task_create`,
+`team_task_list`, `team_task_get` and `team_task_update` remain unconditionally denied in the
+root guard so side chats and legacy managed `/start` threads cannot mutate the parent's team
+task board); disabling re-applies the read-only restriction. Permissions are not persisted to
 disk and revert to read-only after a plugin reload or DSH restart. On refresh or page close,
 the client sends a keepalive request from `pagehide` to revoke the grant opened by that page
 (the Host removes `editableChildren` and re-applies read-only); if the browser drops the
@@ -485,9 +488,10 @@ origin/parentSession and is not restricted by the read-only guard.
 { "ok": false, "error": { "code": "string", "message": "string" } }
 ```
 
-- Model selection (0.3 adaptation):
-  - Catalog: `ctx.get('modelController').catalog()` (the 0.3 `modelController` service, namespace
-    `models`); on 0.2 it falls back to `sessionController.modelCatalog()`. Both return
+- Model selection (0.3/0.4 adaptation):
+  - Catalog: `ctx.get('modelController').catalog()` (the 0.3/0.4 `modelController` service, namespace
+    `models`); on 0.2 it falls back to `sessionController.modelCatalog()` (shared by both `/models`
+    and `/status`). Both return
     `{ default, groups: [{ id, name, models: [{ id, name, reasoning }] }] }`, which the composer renders directly.
   - Switch: a child this plugin created through `agents.create()` / `agents.createFromData()` uses `agent.model.select()`
     (which appends the durable `model/selection`); a child the subagent manager owns uses
@@ -504,14 +508,21 @@ origin/parentSession and is not restricted by the read-only guard.
 advisory only: another window still holding the tab prevents termination); `close` only acts on
 a side chat whose tab is already closed, with no running turn and no queued handoff; a
 successful save marks the source `savedAs` and closes it. Plugin unload, `agent/disposed` and
-`session/disposed` clear every per-child table (handle, restriction, readOnly, editable,
-lastUsed, handoff records, lifecycle, presence). There is no "close means delete, reopen
+`session/disposed` clear per-child tables. The Host also subscribes to `workspace/session-stop`
+(supporting both `0.4.0-alpha.2` `{ sessionIds }` and legacy `{ sessionId }`) and
+`workspace/session-deleted({ sessionIds })`: on stop, running side-chat turns are cancelled
+without keeping queued inbox items and `handle.dispose()` settles within a `< 1.5s` budget so
+`WorkspaceRegistry.deleteSession` does not hit `SessionAlreadyOwnedError` or its 3 s release
+timeout; on delete, in-memory tables are cleared and state rows transition to `deleted` without
+enqueueing doomed archives against deleted logs. There is no "close means delete, reopen
 automatically": closing only frees memory and triggers later archiving.
 
 **State registry**: `<DSH_HOME>/side-discussion/state.json` is the plugin's own closed registry,
-with a single writer (serial queue + tmp/fsync/rename). Each row records `parent` / `closedAt` /
-`savedAs` / `reason` / `pendingDelete` and so on; on startup closed rows are rehydrated into
-`lifecycle=closed` + `savedAs`, and `runtime/<pid>-<host>.json` marks this process as alive.
+with a single writer (serial queue + tmp/fsync/rename; tracked with Cordis `ctx.fiber.task()`
+when available so plugin unload waits for durable flushes). Each row records `parent` /
+`closedAt` / `savedAs` / `reason` / `pendingDelete` and so on; on startup closed rows are
+rehydrated into `lifecycle=closed` + `savedAs`, and `runtime/<pid>-<host>.json` marks this
+process as alive.
 
 **Archive**: after closing (or saving and closing the source), the Host asynchronously writes
 the side chat's **own events** (after the marker, never a copy of the parent) to
@@ -520,13 +531,16 @@ the side chat's **own events** (after the marker, never a copy of the parent) to
 (sha256/bytes). A failed archive is marked `failed` and does not delete the source; a readable
 `savedAs` branch is marked `skipped-saved`.
 
-**Startup reclamation**: on the next normal start, before the Web service comes up, delete only
-rows with `state=closed + pendingDelete + verified archive` (or a saved branch that is
-readable) and no live handle: recompute ownSha first and mark `stale` when it no longer
-matches; `ENOENT` counts as success. Then asynchronously re-archive pending/failed/stale rows.
-Legacy side chats without a registry row are only archived as `adopted` and are not deleted
-automatically; the archive page offers an explicit cleanup button (effective on the next
-start).
+**Startup reclamation**: on the next normal start, delete only rows with `state=closed +
+pendingDelete + verified archive` (or a saved branch that is readable) and no live handle:
+recompute ownSha first and mark `stale` when it no longer matches. On `0.4.0-alpha.2+`
+(`sessionPersistence.capabilities().delete === true`), removal goes through `reserveDeletion()`
++ `reservation.delete()` so the search index flushes immediately (while still removing
+`session_projcache`; `SessionAlreadyOwnedError` leaves the row pending for the next start, and
+other failures fall back to direct removal). Older hosts keep synchronous pre-web deletion.
+Then asynchronously re-archive pending/failed/stale rows. Legacy side chats without a registry
+row are only archived as `adopted` and are not deleted automatically; the archive page offers an
+explicit cleanup button (effective on the next start).
 
 **Archive page and routes**: `archive-list` / `archive-search` / `archive-read` /
 `archive-delete`; `archive-delete` only marks rows (closed -> pendingDelete, adopted ->
@@ -538,7 +552,8 @@ cleanup, and links to the parent session.
 escape hatch: `--dry-run` (default) / `--apply` / `--yes` / `--force` / `--process-name` /
 `--backup-dir` / `--restore` / `--import` / `--mark-closed` / `--mark-closed-all`; a live
 runtime marker is hard-refused even with `--force`; archive-managed rows are skipped; a full
-backup includes a sha256 manifest.
+backup includes a sha256 manifest; on DSH `0.4.0-alpha.2+`, offline removals are reconciled
+automatically by the SQLite session search index on the next startup.
 
 ## 5. Client design
 
@@ -810,22 +825,28 @@ select: owner => owner.kind === 'user'
 - quoting reuses the host's selection interaction instead of adding a button: the
   `message-quotes` plugin registers a "Quote text" overlay under
   `conversation.chat.text-interaction` with key `quote`, and clicking it calls the current
-  Session's `inputActions.insertQuote(text)`;
+  Session's `inputActions.insertQuote(text, summary?)`;
 - the custom composer is a **contenteditable inline editor** (2.5.0) and temporarily replaces
-  `inputActions.insertQuote` while mounted: the selection becomes an inline quote chip (`“`
-  icon + blue body + single-line ellipsis, `×` on hover), inserted at the current caret (the
+  `inputActions.insertQuote` while mounted, forwarding `(quoted, summary)`: the selection becomes
+  an inline quote chip (`“` icon + blue body + single-line ellipsis, `×` on hover; when a
+  `0.4.0-alpha.2` `QuoteSummary` is provided, the chip displays `label + body` inline and
+  `title / detail / body` as its tooltip), inserted at the current caret (the
   saved Range when unfocused, appended at the end when there is no Range), returning true so
   the host button still runs `clearSelection()` / `dismiss()`; unmounting restores the original
   method. The patch is per Session (each input shell has its own actions) and does not affect
   the main session or other side-chat tabs;
 - the chip is isomorphic with the host's `QuotePreview`:
   `span[data-sd-quote][contenteditable=false]` + `span.sd-sidechat-quote-source`
-  (`data-quote-preview-text`); the quoted body is plain text and cannot be edited inside the
+  (`data-quote-preview-text`), storing optional `QuoteSummary` metadata in
+  `data-sd-quote-summary`; the quoted body is plain text and cannot be edited inside the
   chip; Backspace at a chip boundary deletes the whole chip;
-- the editor persists as segments (`{v:2,segments}`, written to the same draft key): text and
-  quotes interleave, old plain text migrates automatically, with 300 ms debounce and a
-  `pagehide` flush; limits are `MAX_QUOTES = 8`, `MAX_QUOTE_CHARS = 8000` per quote, and
-  `MAX_QUOTE_TOTAL_CHARS` in total;
+- the editor persists as segments (`{v:2,segments}`, with optional `summary` per quote, written
+  to the same draft key): text and quotes interleave, old plain text migrates automatically,
+  with 300 ms debounce and a `pagehide` flush; limits are `MAX_QUOTES = 8`,
+  `MAX_QUOTE_CHARS = 8000` per quote, and `MAX_QUOTE_TOTAL_CHARS` in total; clipping a quote
+  that exceeds the character cap checks for unclosed Markdown code fences (```` ``` ```` / `~~~`)
+  and display math blocks (`$$`) and appends closing markers within the cap so user input is
+  never swallowed;
 - on send it serializes with the host's `serializeDraftPrompt` rules: trim the leading/trailing
   text, separate quotes with `\n\n`, prefix every line of each quote with `> ` (empty lines
   emit `> `), and never merge adjacent quotes; join each block with `\n\n` boundaries and trim

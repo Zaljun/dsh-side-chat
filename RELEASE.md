@@ -2,10 +2,36 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/RELEASE.en.md)
 
-状态（2026-12-24）：**2.7.1 兼容修补候选，尚未发布**。`package.json` 为
-`@j3s5i3/dsh-side-chat@2.7.1`，`engines.dsh` 为
-`">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`，新增 DSH 0.4.0-alpha.1
-支持；详细证据见 [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md)。
+状态（2026-12-28）：**2.7.2（DSH `0.4.0-rc.1` 兼容修补候选，尚未发布）**。`package.json` 为
+`@j3s5i3/dsh-side-chat@2.7.2`，`engines.dsh` 保持
+`">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`，已覆盖 `0.4.0-rc.1`，
+并保持对 `0.4.0-alpha.1`、`0.4.0-alpha.2`、`0.3.x` 与 `0.2.2` 的兼容，且
+`localStorage['dsh.side-discussion.v1.children']`
+结构不变。
+
+## 2.7.2 发布门禁（2026-12-28）
+
+| 检查 | 结果 |
+|---|---|
+| `node --check index.js client.js tools/prune-sidechats.cjs` | 通过 |
+| 8 个 smoke 套件（含新增的 `0.4.0-alpha.2` 停止/删除事件、`reserveDeletion`、`QuoteSummary`/围栏安全截断、`/status` 与 `team_task_*` 隔离用例） | 全绿 |
+| `node tools/release-check.cjs` / `check-public-docs.cjs` | OK（20 files, 2.7.2）/ OK（14/14） |
+| `npm pack` | `j3s5i3-dsh-side-chat-2.7.2.tgz`（21 文件，2,189,042 B，解包 2,820,224 B；shasum `f80bcd13…`） |
+| DSH `0.4.0-rc.1` 真机 GUI `sidechat.e2e`（44 checks，隔离 profile，link 当前工作树） | **44/44** |
+| DSH `0.4.0-rc.1` 从 tarball 在全新隔离 profile 安装后复跑 `sidechat.e2e` | **44/44**（安装版本 2.7.2，`engines.dsh` 未变） |
+| DSH `0.4.0-rc.1` 功能探针 | 模型选择 10/10、下一回合实际路由 7/7、冷恢复 4/4、只读/可编辑 7/7、界面审计 11/11 |
+| DSH `0.4.0-rc.1` 专项回归 | `/status` + `QuoteSummary`/草稿/刷新/发送 + 围栏/数学块安全截断 17/17；运行中侧聊停止释放 9/9（38ms）；启动持久化回收 7/7 + 7/7；永久删除与 `workspace/session-deleted` 清理 8/8 |
+| 记录 | [tests/RESULTS-2.7.2.md](tests/RESULTS-2.7.2.md) |
+
+2.7.2 的上一轮验证（2026-12-26）在 DSH `0.4.0-alpha.2` 上同样通过 44 项 GUI 主套件、
+39 项功能探针及各专项回归，证据保留在 `.tmp/dual/0402` 与同一份结果记录中。
+
+上一版候选（2026-12-24）：2.7.1 已在 `0.4.0-alpha.1`、`0.3.0-rc.4`、`0.3.0-rc.2` 与
+`0.2.2-rc.2` 上完成 GUI 44/44 与功能探针验证，详细证据见 [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md)。
+
+**2.7.2 发布步骤（尚未执行）**：提交并打 tag `v2.7.2` → `npm publish --access public` →
+按 [market/GITHUB-RELEASE-2.7.2.md](market/GITHUB-RELEASE-2.7.2.md) 创建 GitHub Release → 按需更新市场条目。
+本轮未发布 npm、tag 或 Release。
 
 ## 2.7.1 发布门禁（2026-12-24）
 
@@ -89,7 +115,7 @@ DSH 实际如此，且 0.2.3-alpha.4 已在本机实测通过。）
 - npm：`@j3s5i3/dsh-side-chat`（裸名 `dsh-side-chat` 已被其他项目占用，不能用）
 - GitHub：`Zaljun/dsh-side-chat`（public，已推送 `main` 与 `v2.6.0`）
 - 协议：MIT，署名 Zaljun
-- 版本：**2.7.0**（package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐；npm 上仍是 2.6.0）
+- 版本：**2.7.2**（候选；package.json / README / DESIGN / CHANGELOG / RELEASE 已对齐；npm 最新发布仍为 2.7.0）
 - 界面标题保持「侧边对话 / Side chat」
 - 市场条目：`data/plugins/Zaljun__dsh-side-chat.yml`，name `Zaljun/dsh-side-chat`，category `session`
 

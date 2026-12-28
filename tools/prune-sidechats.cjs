@@ -7,6 +7,11 @@
  * any live marker and treats every other case as "user must confirm with
  * --force". It never deletes saved top-level sessions or parent sessions.
  *
+ * Note for DSH 0.4.0-alpha.2+: normal in-app startup reclamation uses
+ * `sessionPersistence.reserveDeletion()` so the SQLite session search index
+ * updates immediately. Offline removals performed by this CLI are reconciled
+ * automatically by DSH's search index on the next startup.
+ *
  * Usage: see design/2.6/S5-STORAGE.md §3.1 and README.
  */
 'use strict';
@@ -90,7 +95,7 @@ function parseArgs(argv) {
       case '--mark-closed': options.markClosed = next().split(',').map((value) => value.trim()).filter(Boolean); break;
       case '--mark-closed-all': options.markClosedAll = true; break;
       case '--help': case '-h':
-        info('See design/2.6/S5-STORAGE.md §3.1 for usage.');
+        info('See design/2.6/S5-STORAGE.md §3.1 for usage. On DSH 0.4.0-alpha.2+, offline removals are reconciled by the SQLite search index on next startup.');
         process.exit(0);
         break;
       default:

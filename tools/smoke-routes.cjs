@@ -670,6 +670,40 @@ async function main() {
   });
   equal(status.status, 200, 'status is reachable');
   equal(status.value.lifecycle, 'open', 'status reports the open lifecycle');
+  equal(status.value.models.available, false, 'status reports models unavailable when no catalog service exists');
+  services.set('modelController', { catalog: async () => ({ default: {}, groups: [] }) });
+  const statusWithModelController = await call({
+    url: `${PREFIX}/status`,
+    body: { childSessionId: ownChild.id, parentSessionId: 'session-parent' },
+  });
+  equal(statusWithModelController.status, 200, 'status succeeds with modelController');
+  equal(statusWithModelController.value.models.available, true, 'status detects 0.3/0.4 modelController catalog');
+  services.delete('modelController');
+  services.set('sessionController', { modelCatalog: async () => ({ default: {}, groups: [] }) });
+  const statusWithLegacyCatalog = await call({
+    url: `${PREFIX}/status`,
+    body: { childSessionId: ownChild.id, parentSessionId: 'session-parent' },
+  });
+  equal(statusWithLegacyCatalog.value.models.available, true, 'status still detects legacy sessionController.modelCatalog');
+  services.delete('sessionController');
+
+  // Team task board tools must remain denied for side-chat agents even after
+  // workspace editing is turned on, while non-side-chat agents stay untouched.
+  const editableGranted = await call({
+    url: `${PREFIX}/set-editable`,
+    body: { childSessionId: ownChild.id, parentSessionId: 'session-parent', editable: true, confirmed: true },
+  });
+  equal(editableGranted.status, 200, 'set-editable succeeds for own child');
+  equal(rootGuard({ agent: ownChild, name: 'write' }), undefined, 'write is allowed once side chat is editable');
+  for (const teamTool of ['team_task_create', 'team_task_list', 'team_task_get', 'team_task_update']) {
+    assert(typeof rootGuard({ agent: ownChild, name: teamTool })?.reason === 'string', `${teamTool} stays denied even when side chat is editable`);
+    assert(rootGuard({ agent: plainAgent, name: teamTool }) === undefined, `${teamTool} stays untouched for non-side-chat agents`);
+  }
+  await call({
+    url: `${PREFIX}/set-editable`,
+    body: { childSessionId: ownChild.id, parentSessionId: 'session-parent', editable: false, confirmed: true },
+  });
+
   const statusWrongParent = await call({
     url: `${PREFIX}/status`,
     body: { childSessionId: ownChild.id, parentSessionId: 'session-other' },

@@ -9,11 +9,12 @@ forks — and can be saved as a normal top-level session. Unlike a plain
 side chat, it does not dead-end: save the thread as a real session, or forward
 only the confirmed result back to the main thread.
 
-Version **2.7.1**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
+Version **2.7.2**; see [CHANGELOG.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/CHANGELOG.en.md) for the change history.
 
-> This is **2.7.1**, a compatibility patch on the 2.7 line. It supports DSH 0.2.2,
-> 0.3.x and the 0.4.0 line (tested with the published `0.4.0-alpha.1`). 2.8.0 and
-> later drop the 0.2.x path, so 0.2.x users should stay on 2.7.x.
+> This is **2.7.2**, a compatibility patch on the 2.7 line. It supports DSH 0.2.2,
+> 0.3.x and the 0.4.0 line (GUI-verified on `0.4.0-rc.1`; `0.4.0-alpha.1` and
+> `0.4.0-alpha.2` remain compatible).
+> 2.8.0 and later drop the 0.2.x path, so 0.2.x users should stay on 2.7.x.
 
 ![Animated demo: open a side chat, reveal the inherited history, ask a question and get an answer](https://raw.githubusercontent.com/Zaljun/dsh-side-chat/main/docs/assets/en/gifs/sidechat.gif)
 
@@ -27,11 +28,14 @@ walkthrough of side chat, save and forward.
 | --- | --- | --- |
 | 0.2.2 line (≥0.2.2-rc.2, <0.3.0) | 2.7.x (2.6.x also works) | Final line for 0.2.x |
 | 0.3.0-rc.1 – 0.3.x | 2.7.0 and later | Supported |
-| 0.4.0 line (tested with `0.4.0-alpha.1`) | 2.7.1 | Current 0.4 preview |
+| 0.4.0 line (`0.4.0-rc.1` / `0.4.0-alpha.1` / `0.4.0-alpha.2` tested) | 2.7.2 | Current 0.4 preview |
 
 `engines.dsh` is `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`.
-The 44-check GUI suite passes on 0.4.0-alpha.1, 0.3.0-rc.4 and 0.3.0-rc.2; the
-0.2.2-rc.2 legacy path is rechecked as well. Earlier 2.7.0 runs covered
+The 44-check GUI suite passes on 0.4.0-rc.1, 0.4.0-alpha.2, 0.4.0-alpha.1, 0.3.0-rc.4 and
+0.3.0-rc.2; the 0.2.2-rc.2 legacy path is rechecked as well. On 0.4.0-rc.1 the
+model/read-only/cold-recovery/UI probes (39 checks) and the 48 targeted checks for
+stop release, boot reclamation, permanent deletion and `QuoteSummary` also pass;
+the same targeted group passed on 0.4.0-alpha.2. Earlier 2.7.0 runs covered
 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.1. Once 2.8.0 ships, install 2.7.x
 explicitly on 0.2.x: `npm i @j3s5i3/dsh-side-chat@2.7`.
 
@@ -56,7 +60,7 @@ explicitly on 0.2.x: `npm i @j3s5i3/dsh-side-chat@2.7`.
 ## Install
 
 Requires DSH Desktop on the **0.2.2 line** (`>=0.2.2-rc.2`, `<0.3.0`), **0.3.x**, or the
-**0.4.0 line** (tested with `0.4.0-alpha.1`) — see [Compatibility](#compatibility).
+**0.4.0 line** (`0.4.0-rc.1` / `0.4.0-alpha.1` / `0.4.0-alpha.2` tested) — see [Compatibility](#compatibility).
 On 0.2.x, stay on 2.7.x once 2.8 ships.
 
 - **npm**: open Plugins → Add plugin and enter `@j3s5i3/dsh-side-chat`.
@@ -119,7 +123,9 @@ this with a scoped tool guard and a root guard; it is not just a prompt:
 The sub-session composer shows a **No workspace writes** badge. Click it to opt in
 to editing for that thread: a native confirmation appears, the Host requires
 `confirmed: true`, and the default read-only boundary is lifted for that child
-only until you click it again, close or save the thread, or restart DSH.
+only until you click it again, close or save the thread, or restart DSH
+(shared team task board tools `team_task_*` remain denied even while editing is
+enabled).
 **Save** still creates a top-level session, which is not restricted.
 
 ## Runtime
@@ -154,19 +160,22 @@ managed-subagent path:
   can be mixed with other text and quotes. On send the draft is serialized with
   the host's own quote rules (blank line between blocks, `> ` on every line), so
   the Host renders a native quote in the user message. At most 8 quotes per
-  draft, 8,000 characters each; the draft (text + quotes) is per child and
-  survives tab switches and reloads;
+  draft, 8,000 characters each (clipping auto-closes unclosed code fences or
+  `$$` math blocks, and supports `0.4.0-alpha.2` `QuoteSummary` previews); the
+  draft (text + quotes) is per child and survives tab switches and reloads;
 - the child's durable title starts with `Side: `, which keeps Better Sidebar's
   auto-task detector from treating it as a new subagent; a 20-second tab-close
   fallback is also installed;
 - older threads created before 2.0 still use the legacy managed-subagent
   composer and its settlement-delivery limitation.
 
-2.7.1 is exercised by eight smoke suites and the GUI suite (44/44 on 0.4.0-alpha.1,
-0.3.0-rc.4 and 0.3.0-rc.2, with the 0.2.2-rc.2 legacy path rechecked), plus
-feature probes for the model selector, next-turn model use, cold reload, the
-archive page and the read-only/editable boundary. Skill selection is not offered in the composer (the child
-skill catalog is often empty; the `skill` tool remains available to the model).
+2.7.2 is exercised by eight smoke suites (including `0.4.0-alpha.2` lifecycle,
+persistence-deletion, quote-clipping, `QuoteSummary`, and team-task isolation
+assertions); the 44-check GUI suite and feature probes were verified on
+`0.4.0-rc.1`, `0.4.0-alpha.2`, `0.4.0-alpha.1`, `0.3.0-rc.4`, `0.3.0-rc.2`, and
+`0.2.2-rc.2`, with additional targeted regressions for quotes, stop release, boot
+reclamation and permanent deletion on `0.4.0-rc.1`. Skill selection is not offered in the
+composer (the child skill catalog is often empty; the `skill` tool remains available to the model).
 
 ## Save
 
@@ -207,8 +216,10 @@ Host logs are reclaimed automatically on the **next normal DSH start**:
 1. Close a side chat (or save it; the source closes).
 2. Archive is written and verified; the row is marked `pendingDelete`.
 3. On the next start, the plugin removes the old side-chat host log and its
-   projection cache; the archive remains. If the process crashed earlier, the
-   same startup pass resumes. No terminal command is required.
+   projection cache (using `sessionPersistence.reserveDeletion()` on DSH
+   `0.4.0-alpha.2+` so the SQLite search index updates immediately, with direct
+   removal fallback on older hosts); the archive remains. If the process crashed
+   earlier, the same startup pass resumes. No terminal command is required.
 
 Old side chats without a plugin state row are archived as **legacy** entries on
 startup but are **not** deleted automatically; use the archive page's explicit
@@ -221,7 +232,9 @@ dsh-side-chat-prune --dry-run
 dsh-side-chat-prune --apply --yes --force --process-name "DeepSeek Harness"
 ```
 
-It skips archive-managed rows and preserves unknown state fields. See
+It skips archive-managed rows and preserves unknown state fields. On DSH
+`0.4.0-alpha.2+`, offline removals made by this CLI are reconciled automatically
+by the SQLite session search index on the next startup. See
 [DESIGN.en.md](https://github.com/Zaljun/dsh-side-chat/blob/main/DESIGN.en.md) for the archive layout and the CLI contract.
 
 ## Forward
@@ -324,9 +337,9 @@ Shared behaviour:
   generic files are exposed as read-only paths. Skill selection is intentionally
   out of scope for 2.2; the model can still use the allowlisted `skill` tool from
   a text request.
-- The model catalog comes from the Host's
-  `sessionController.modelCatalog()`; deployments without a readable catalog
-  keep only the inherited model.
+- The model catalog comes from the Host's `modelController.catalog()` on
+  0.3/0.4 (falling back to `sessionController.modelCatalog()` on 0.2.x);
+  deployments without a readable catalog keep only the inherited model.
 - Editing opt-in is per live child and is not persisted: closing or saving the
   thread, reloading the plugin, or restarting DSH returns it to the default
   read-only boundary. The badge reads the Host state through `/permissions`, so

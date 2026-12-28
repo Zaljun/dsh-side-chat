@@ -391,6 +391,57 @@ equal(test.formatQuoteBlock('a\nb'), '> a\n> b', 'multi-line quotes prefix every
 equal(test.segmentsHaveContent([{ type: 'text', text: '   ' }]), false, 'whitespace alone is not content');
 equal(test.segmentsHaveContent([{ type: 'quote', text: 'x' }]), true, 'a quote alone is content');
 
+// 2.7.2 (0.4.0-alpha.2): Markdown-safe quote clipping, QuoteSummary support,
+// and accurate launcher description copy.
+equal(test.clipQuoteText('short text', 8000), 'short text', 'clipQuoteText leaves short quotes untouched');
+equal(test.clipQuoteText('abcdefghij', 5), 'abcde', 'clipQuoteText clips plain text to the exact limit');
+const fencedLong = `\`\`\`ts\n${'const a = 1;\n'.repeat(30)}\`\`\``;
+const clippedFence = test.clipQuoteText(fencedLong, 40);
+assert(clippedFence.length <= 40, 'clipped backtick fence stays within maxChars');
+assert(clippedFence.endsWith('\n```'), 'clipped backtick fence auto-closes with matching fence');
+const tildeLong = `~~~~markdown\n${'line of text\n'.repeat(20)}~~~~`;
+const clippedTilde = test.clipQuoteText(tildeLong, 45);
+assert(clippedTilde.length <= 45, 'clipped tilde fence stays within maxChars');
+assert(clippedTilde.endsWith('\n~~~~'), 'clipped tilde fence auto-closes with matching tilde length');
+const mathLong = `$$\n${'x + y = z\n'.repeat(20)}$$`;
+const clippedMath = test.clipQuoteText(mathLong, 30);
+assert(clippedMath.length <= 30, 'clipped display math block stays within maxChars');
+assert(clippedMath.endsWith('\n$$'), 'clipped display math block auto-closes with $$');
+const mathInsideFence = `\`\`\`tex\n$$\n${'a + b\n'.repeat(20)}$$\n\`\`\``;
+const clippedMathInFence = test.clipQuoteText(mathInsideFence, 36);
+assert(clippedMathInFence.length <= 36, 'clipped fence containing $$ stays within maxChars');
+assert(clippedMathInFence.endsWith('\n```') && !clippedMathInFence.endsWith('\n$$'), '$$ inside a fenced code block does not add a spurious $$ closer');
+const inlineMathLong = `Use \`$$\` or $$a+b$$ then ${'word '.repeat(30)}`;
+const clippedInlineMath = test.clipQuoteText(inlineMathLong, 40);
+assert(!clippedInlineMath.endsWith('$$'), 'balanced inline math and code-span $$ do not trigger a closer');
+const surrogateLong = `${'a'.repeat(9)}\u{1F600}tail`;
+const clippedSurrogate = test.clipQuoteText(surrogateLong, 10);
+equal(clippedSurrogate, 'a'.repeat(9), 'clipQuoteText does not split a UTF-16 surrogate pair');
+
+const summarySample = { label: 'app.ts', title: 'src/app.ts', detail: 'L10-L20', body: 'Check error path' };
+equal(test.normalizeQuoteSummary(summarySample), summarySample, 'valid QuoteSummary is normalized');
+equal(test.normalizeQuoteSummary({ label: 'only-label' }), undefined, 'incomplete QuoteSummary is ignored');
+equal(
+  test.quoteDisplayFor('raw code', summarySample),
+  { inline: 'app.ts Check error path', tooltip: 'src/app.ts\nL10-L20\nCheck error path', summary: summarySample },
+  'quoteDisplayFor renders QuoteSummary inline and tooltip',
+);
+equal(
+  test.quoteDisplayFor('raw code', undefined),
+  { inline: 'raw code', tooltip: 'raw code', summary: undefined },
+  'quoteDisplayFor preserves exact text when summary is absent',
+);
+const mergedWithSummary = test.mergeComposerSegments([
+  { type: 'quote', text: 'raw code', summary: summarySample },
+  { type: 'text', text: 'explain' },
+]);
+equal(mergedWithSummary[0].summary, summarySample, 'mergeComposerSegments preserves QuoteSummary in v2 drafts');
+equal(test.serializeComposerSegments(mergedWithSummary), '> raw code\n\nexplain', 'QuoteSummary does not alter prompt serialization');
+assert(source.includes('const patched = (quoted, summary) => quoteInsertionRef.current(quoted, summary)'), 'insertQuote patch forwards both quoted text and summary');
+assert(source.includes('data-sd-quote-summary'), 'quote chip stores summary metadata for draft round-trips');
+assert(!localeRegistration.dict.zh['launcher.description'].includes('0.3 起只含已完成回合'), 'zh launcher description drops outdated 0.3-only claim');
+assert(!localeRegistration.dict.en['launcher.description'].includes('0.3 and later carry only completed turns'), 'en launcher description drops outdated 0.3-only claim');
+
 const spec = (name, id) => slotEntries.find((entry) => entry.options.name === name && entry.options.id === id);
 
 const ordered = [

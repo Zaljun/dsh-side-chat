@@ -205,6 +205,66 @@ async function main() {
   equal(hook.lifecycleOf(fifth), 'closed', 'parent archive closes the child');
   archived.length = 0;
 
+  // 5b. 0.4.0-alpha.2 workspace/session-stop({ sessionIds }) cancels without
+  //     keepInbox, clears inbox, disposes fast (<1500ms) and does not trigger
+  //     markClosed/archive on a deleting session.
+  const sixth = await createChild();
+  const sixthAgent = live.get(sixth);
+  const cancelCalls = [];
+  let inboxCleared = 0;
+  sixthAgent.status = 'running';
+  sixthAgent.session.append('turn/start', { turn: 1 });
+  sixthAgent.inbox.clear = () => { inboxCleared += 1; };
+  sixthAgent.cancel = (reason, options) => {
+    cancelCalls.push({ reason, options });
+    sixthAgent.status = 'idle';
+    sixthAgent.session.append('turn/end', { turn: 1 });
+  };
+  const onClosedBeforeStop = hook.onClosedCalls();
+  const stopStarted = Date.now();
+  await listeners.get('workspace/session-stop')({ sessionIds: ['session-parent', sixth] });
+  const stopElapsed = Date.now() - stopStarted;
+  equal(cancelCalls.length, 1, 'workspace/session-stop cancels a running child');
+  equal(cancelCalls[0].options, undefined, 'workspace/session-stop cancels without keepInbox');
+  assert(inboxCleared >= 1, 'workspace/session-stop clears queued inbox');
+  equal(disposals.includes(sixth), true, 'workspace/session-stop disposes the child handle');
+  equal(hook.sizes().childHandles, 0, 'workspace/session-stop drops childHandles');
+  equal(hook.lifecycleOf(sixth), 'released', 'workspace/session-stop marks released rather than closed');
+  equal(hook.onClosedCalls(), onClosedBeforeStop, 'workspace/session-stop does not fire onClosed');
+  assert(stopElapsed < 1500, `workspace/session-stop settles well under 1500ms (${stopElapsed}ms)`);
+
+  // 5c. Legacy 0.4.0-alpha.1/0.3.x workspace/session-stop({ sessionId }) also works.
+  const seventh = await createChild();
+  await listeners.get('workspace/session-stop')({ sessionId: 'session-parent' });
+  equal(disposals.includes(seventh), true, 'legacy sessionId stop disposes matching child');
+  equal(hook.sizes().childHandles, 0, 'legacy sessionId stop clears childHandles');
+
+  // 5d. A hung handle.dispose() still settles within the fast release budget (<1500ms).
+  const eighth = await createChild();
+  let finishEighthDispose;
+  handles.get(eighth).dispose = () => new Promise((resolve) => { finishEighthDispose = resolve; });
+  const hungStarted = Date.now();
+  await listeners.get('workspace/session-stop')({ sessionIds: [eighth] });
+  const hungElapsed = Date.now() - hungStarted;
+  assert(hungElapsed < 1500, `hung dispose during workspace/session-stop still settles under 1500ms (${hungElapsed}ms)`);
+  finishEighthDispose();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  equal(hook.sizes().childHandles, 0, 'in-flight dispose still cleans up once it settles');
+
+  // 5e. 0.4.0-alpha.2 workspace/session-deleted({ sessionIds }) cleans memory
+  //     and marks stateRows deleted without enqueueing an archive.
+  const ninth = await createChild();
+  await post('presence', { clientId: 'c1', childSessionIds: [ninth] });
+  const onClosedBeforeDelete = hook.onClosedCalls();
+  listeners.get('workspace/session-deleted')({ sessionIds: ['session-parent', ninth] });
+  await hook.flushState();
+  equal(hook.sizes().childHandles, 0, 'workspace/session-deleted clears handles');
+  equal(hook.presenceOf().find((entry) => entry.clientId === 'c1')?.childIds ?? [], [], 'workspace/session-deleted strips deleted id from presence');
+  equal(hook.archiveState(ninth)?.state, 'deleted', 'workspace/session-deleted marks state row deleted');
+  assert(typeof hook.archiveState(ninth)?.deletedAt === 'string', 'workspace/session-deleted stamps deletedAt');
+  equal(hook.archiveState(ninth)?.pendingDelete, false, 'workspace/session-deleted clears pendingDelete');
+  equal(hook.onClosedCalls(), onClosedBeforeDelete, 'workspace/session-deleted does not fire onClosed/archive');
+
   // 6. Unload clears everything.
   for (const dispose of effects.reverse()) {
     try { dispose(); } catch { /* provider effect has no work */ }

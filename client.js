@@ -54,7 +54,7 @@ window.__ModuleLoader__.load({
       'tab.chatTitle': 'Side chat',
       'entry.label': '侧边对话',
       'launcher.title': '开启侧边对话',
-      'launcher.description': '从当前会话的历史开始（0.3 起只含已完成回合）。它不会自动把回复带回主会话。',
+      'launcher.description': '从当前会话的历史开始，不会自动把回复带回主会话。',
       'launcher.thisSession': '当前会话',
       'launcher.from': '来自 {title}',
       'launcher.fullHistory': '会话历史',
@@ -260,7 +260,7 @@ window.__ModuleLoader__.load({
       'tab.chatTitle': 'Side chat',
       'entry.label': 'Side chat',
       'launcher.title': 'Start a side chat',
-      'launcher.description': 'Start from this session’s history (0.3 and later carry only completed turns). Replies never return to the main session automatically.',
+      'launcher.description': 'Start from this session’s history. Replies never return to the main session automatically.',
       'launcher.thisSession': 'this session',
       'launcher.from': 'From {title}',
       'launcher.fullHistory': 'Session history',
@@ -1029,10 +1029,130 @@ window.__ModuleLoader__.load({
       window.addEventListener('pagehide', revokeEditableThreads);
     }
 
+    /** Validate an optional Host QuoteSummary (`{ label, title, detail?, body }`). */
+    function normalizeQuoteSummary(summary) {
+      if (summary === null || typeof summary !== 'object') return undefined;
+      if (typeof summary.label !== 'string' || typeof summary.title !== 'string' || typeof summary.body !== 'string') {
+        return undefined;
+      }
+      const detail = typeof summary.detail === 'string' && summary.detail !== '' ? summary.detail : undefined;
+      return detail === undefined
+        ? { label: summary.label, title: summary.title, body: summary.body }
+        : { label: summary.label, title: summary.title, detail, body: summary.body };
+    }
+
+    /** Compute inline chip text and hover tooltip for a quote with optional summary. */
+    function quoteDisplayFor(text, summary) {
+      const valid = normalizeQuoteSummary(summary);
+      if (valid === undefined) return { inline: text, tooltip: text, summary: undefined };
+      const inline = [valid.label, valid.body].filter((part) => part !== '').join(' ') || text;
+      const tooltip = [valid.title, valid.detail, valid.body]
+        .filter((part) => typeof part === 'string' && part !== '')
+        .join('\n') || text;
+      return { inline, tooltip, summary: valid };
+    }
+
+    /**
+     * Find closing markers needed for any Markdown fenced code block (```/~~~)
+     * or display math block ($$) left open by truncating a quote.
+     */
+    function quoteClosingSuffix(snippet) {
+      let fence = null;
+      let mathOpen = false;
+      for (const line of snippet.split('\n')) {
+        if (fence !== null) {
+          const close = line.match(/^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$/u);
+          if (close !== null && close[1][0] === fence.char && close[1].length >= fence.length) {
+            fence = null;
+          }
+          continue;
+        }
+        const openBacktick = line.match(/^[ \t]{0,3}(`{3,})([^`]*)$/u);
+        if (openBacktick !== null) {
+          fence = { char: '`', length: openBacktick[1].length };
+          continue;
+        }
+        const openTilde = line.match(/^[ \t]{0,3}(~{3,})(.*)$/u);
+        if (openTilde !== null) {
+          fence = { char: '~', length: openTilde[1].length };
+          continue;
+        }
+        // Scan for unescaped `$$` outside inline backtick code spans.
+        let index = 0;
+        while (index < line.length) {
+          const ch = line[index];
+          if (ch === '\\') {
+            index += 2;
+            continue;
+          }
+          if (ch === '`') {
+            let run = 1;
+            while (line[index + run] === '`') run += 1;
+            const end = line.indexOf('`'.repeat(run), index + run);
+            if (end !== -1) {
+              index = end + run;
+              continue;
+            }
+            index += run;
+            continue;
+          }
+          if (ch === '$' && line[index + 1] === '$') {
+            mathOpen = !mathOpen;
+            index += 2;
+            continue;
+          }
+          index += 1;
+        }
+      }
+      let suffix = '';
+      const needsLeadingNewline = snippet !== '' && !snippet.endsWith('\n');
+      if (fence !== null) {
+        suffix += `${needsLeadingNewline ? '\n' : ''}${fence.char.repeat(fence.length)}`;
+      }
+      if (mathOpen) {
+        suffix += `${suffix !== '' || needsLeadingNewline ? '\n' : ''}$$`;
+      }
+      return suffix;
+    }
+
+    /**
+     * Clip a quoted selection to `maxChars` without leaving unclosed Markdown
+     * code fences or display math blocks that would swallow user input.
+     */
+    function clipQuoteText(text, maxChars) {
+      const normalized = String(text ?? '').replace(/\r\n?/gu, '\n');
+      if (!Number.isFinite(maxChars) || maxChars <= 0) return '';
+      if (normalized.length <= maxChars) return normalized;
+      const safeCut = (limit) => {
+        let cut = Math.max(0, Math.min(normalized.length, Math.floor(limit)));
+        if (cut > 0 && cut < normalized.length) {
+          const prev = normalized.charCodeAt(cut - 1);
+          const next = normalized.charCodeAt(cut);
+          if (prev >= 0xd800 && prev <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) cut -= 1;
+        }
+        return cut;
+      };
+      let cut = safeCut(maxChars);
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const head = normalized.slice(0, cut);
+        const suffix = quoteClosingSuffix(head);
+        if (suffix === '') return head;
+        if (head.length + suffix.length <= maxChars) return `${head}${suffix}`;
+        const nextCut = safeCut(maxChars - suffix.length);
+        if (nextCut <= 0) return normalized.slice(0, safeCut(maxChars));
+        if (nextCut === cut) break;
+        cut = nextCut;
+      }
+      const head = normalized.slice(0, cut);
+      const suffix = quoteClosingSuffix(head);
+      if (suffix !== '' && head.length + suffix.length <= maxChars) return `${head}${suffix}`;
+      return head;
+    }
+
     /**
      * Composer drafts may hold quote chips next to plain text. The stored
-     * shape is `{ v: 2, segments: [{ type: 'text' | 'quote', text }] }`; a
-     * legacy plain string is read back as one text segment.
+     * shape is `{ v: 2, segments: [{ type: 'text' | 'quote', text, summary? }] }`;
+     * a legacy plain string is read back as one text segment.
      */
     function mergeComposerSegments(segments) {
       const merged = [];
@@ -1040,14 +1160,19 @@ window.__ModuleLoader__.load({
         if (segment === null || typeof segment !== 'object' || typeof segment.text !== 'string') continue;
         if (segment.text === '') continue;
         const kind = segment.type === 'quote' ? 'quote' : 'text';
+        if (kind === 'quote') {
+          const summary = normalizeQuoteSummary(segment.summary);
+          merged.push(summary === undefined ? { type: 'quote', text: segment.text } : { type: 'quote', text: segment.text, summary });
+          continue;
+        }
         const last = merged[merged.length - 1];
         // Only plain text coalesces: two adjacent chips stay two quotes, just
         // like two adjacent Host quote nodes keep their own block.
-        if (last !== undefined && last.type === 'text' && kind === 'text') {
+        if (last !== undefined && last.type === 'text') {
           last.text += segment.text;
           continue;
         }
-        merged.push({ type: kind, text: segment.text });
+        merged.push({ type: 'text', text: segment.text });
       }
       return merged;
     }
@@ -1150,13 +1275,17 @@ window.__ModuleLoader__.load({
     }
 
     /** Quote chip mirroring the Host's QuotePreview markup and hover swap. */
-    function createQuoteChip(text, removeLabel, onRemove) {
+    function createQuoteChip(text, removeLabel, onRemove, summary) {
+      const display = quoteDisplayFor(text, summary);
       const chip = document.createElement('span');
       chip.className = 'sd-sidechat-quote';
       chip.setAttribute('data-sd-quote', '');
       chip.setAttribute('data-quote-preview', '');
       chip.setAttribute('data-removable', '');
       chip.setAttribute('data-sd-quote-text', text);
+      if (display.summary !== undefined) {
+        chip.setAttribute('data-sd-quote-summary', JSON.stringify(display.summary));
+      }
       // The chip must be an atomic inline object: without this the caret can
       // enter it and the next keystrokes become blue children of the quote.
       chip.setAttribute('contenteditable', 'false');
@@ -1181,8 +1310,8 @@ window.__ModuleLoader__.load({
       const source = document.createElement('span');
       source.className = 'sd-sidechat-quote-source';
       source.setAttribute('data-quote-preview-text', '');
-      source.textContent = text;
-      source.title = text;
+      source.textContent = display.inline;
+      source.title = display.tooltip;
       chip.append(button, source);
       return chip;
     }
@@ -1202,7 +1331,14 @@ window.__ModuleLoader__.load({
         }
         if (child.nodeType !== 1) continue;
         if (child.hasAttribute('data-sd-quote')) {
-          segments.push({ type: 'quote', text: child.getAttribute('data-sd-quote-text') ?? '' });
+          const rawSummary = child.getAttribute('data-sd-quote-summary');
+          let summary;
+          if (typeof rawSummary === 'string' && rawSummary !== '') {
+            try { summary = normalizeQuoteSummary(JSON.parse(rawSummary)); } catch { summary = undefined; }
+          }
+          segments.push(summary === undefined
+            ? { type: 'quote', text: child.getAttribute('data-sd-quote-text') ?? '' }
+            : { type: 'quote', text: child.getAttribute('data-sd-quote-text') ?? '', summary });
           continue;
         }
         if (child.tagName === 'BR') {
@@ -1218,7 +1354,7 @@ window.__ModuleLoader__.load({
       editor.textContent = '';
       const fragment = document.createDocumentFragment();
       for (const segment of mergeComposerSegments(segments)) {
-        if (segment.type === 'quote') fragment.append(createQuoteChip(segment.text, removeLabel, onRemove));
+        if (segment.type === 'quote') fragment.append(createQuoteChip(segment.text, removeLabel, onRemove, segment.summary));
         else fragment.append(document.createTextNode(segment.text));
       }
       editor.append(fragment);
@@ -2578,10 +2714,10 @@ window.__ModuleLoader__.load({
           syncDraftFromEditor();
         };
         removeQuoteChipRef.current = removeQuoteChip;
-        const insertChipAtCaret = (text) => {
+        const insertChipAtCaret = (text, summary) => {
           const editor = editorRef.current;
           if (editor === null) return;
-          const chip = createQuoteChip(text, tt('composer.removeQuote'), removeQuoteChip);
+          const chip = createQuoteChip(text, tt('composer.removeQuote'), removeQuoteChip, summary);
           const selection = document.getSelection();
           let range = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
           if (range === null || !editor.contains(range.startContainer)) {
@@ -2623,7 +2759,7 @@ window.__ModuleLoader__.load({
          * inline quote chip at the caret, and is serialized as `> ` lines on
          * send so the Host renders it natively.
          */
-        const insertQuote = (quoted) => {
+        const insertQuote = (quoted, summary) => {
           if (dragStateRef.current.busy || dragStateRef.current.fileBusy) return false;
           const normalized = String(quoted ?? '').replace(/\r\n?/gu, '\n').trim();
           if (normalized === '') return false;
@@ -2634,7 +2770,9 @@ window.__ModuleLoader__.load({
           const used = quotes.reduce((total, segment) => total + segment.text.length, 0);
           const room = MAX_QUOTE_TOTAL_CHARS - used;
           if (room <= 0) return false;
-          insertChipAtCaret(normalized.slice(0, Math.min(MAX_QUOTE_CHARS, room)));
+          const clipped = clipQuoteText(normalized, Math.min(MAX_QUOTE_CHARS, room));
+          if (clipped === '') return false;
+          insertChipAtCaret(clipped, normalizeQuoteSummary(summary));
           syncDraftFromEditor();
           return true;
         };
@@ -2756,7 +2894,7 @@ window.__ModuleLoader__.load({
           // is per Session because each input shell owns its own actions.
           if (inputActions === undefined || inputActions === null || typeof inputActions.insertQuote !== 'function') return undefined;
           const original = inputActions.insertQuote;
-          const patched = (quoted) => quoteInsertionRef.current(quoted);
+          const patched = (quoted, summary) => quoteInsertionRef.current(quoted, summary);
           try {
             inputActions.insertQuote = patched;
           } catch (cause) {
@@ -4519,6 +4657,9 @@ window.__ModuleLoader__.load({
         segmentsHaveContent,
         serializeComposerSegments,
         formatQuoteBlock,
+        clipQuoteText,
+        normalizeQuoteSummary,
+        quoteDisplayFor,
         planAttachments,
         clipboardFiles,
         safeAttachmentName,

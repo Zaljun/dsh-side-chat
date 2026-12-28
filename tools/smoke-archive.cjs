@@ -131,7 +131,7 @@ function readLog(file) {
   return { header, events: lines.filter((line) => line !== header) };
 }
 
-async function createPlugin(extraServices = {}) {
+async function createPlugin(extraServices = {}, extraCtx = {}) {
   const effects = [];
   const services = new Map();
   const live = new Map();
@@ -178,6 +178,7 @@ async function createPlugin(extraServices = {}) {
     subagents: { registerProvider: () => () => {} },
     webServer: { register(options) { handlers.push(options.handler); return () => {}; } },
     connection: { requestRejection: () => undefined },
+    ...extraCtx,
   };
   const { apply } = await import(pathToFileURL(path.join(__dirname, '..', 'index.js')).href);
   apply(ctx);
@@ -389,6 +390,88 @@ async function main() {
   const legacyRow = readState().children[legacyId];
   equal(legacyRow.archiveStatus, 'archived', 'v4 closed row is archived after normalization');
   equal(legacyRow.pendingDelete, true, 'v4 archived row becomes pendingDelete');
+
+  // P1-3 (0.4.0-alpha.2): boot deletion prefers sessionPersistence.reserveDeletion()
+  // when capabilities().delete is true, still removes projcache, skips active-owned
+  // sessions, falls back on other errors, and tracks async flushes via ctx.fiber.task().
+  const a2OkId = 'session-88888888-8888-8888-8888-888888888888';
+  const a2OwnedId = 'session-99999999-9999-9999-9999-999999999999';
+  const a2FallbackId = 'session-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  for (const id of [a2OkId, a2OwnedId, a2FallbackId]) {
+    writeLog(id, parentId, [
+      { type: 'user/message', seq: 2, time: 2, data: { message: { role: 'user', content: [{ type: 'text', text: `msg-${id}` }] } } },
+    ]);
+    writeProjcache(id);
+  }
+  await plugin.hook.flushState();
+  const prepState = readState().children;
+  for (const id of [a2OkId, a2OwnedId, a2FallbackId]) {
+    prepState[id] = { parentSessionId: parentId, state: 'closed', reason: 'close', archiveStatus: 'pending' };
+  }
+  writeState(prepState);
+  plugin.unload();
+  plugin = await createPlugin();
+  await plugin.hook.flushArchive();
+  equal(readState().children[a2OkId].pendingDelete, true, 'a2OkId is archived and pendingDelete');
+  equal(readState().children[a2OwnedId].pendingDelete, true, 'a2OwnedId is archived and pendingDelete');
+  equal(readState().children[a2FallbackId].pendingDelete, true, 'a2FallbackId is archived and pendingDelete');
+  plugin.unload();
+
+  const reservedIds = [];
+  const deletedViaReservation = [];
+  const releasedIds = [];
+  let fiberTaskCount = 0;
+  const alpha2Persistence = {
+    capabilities: () => ({ delete: true }),
+    open: async (id) => {
+      const found = [...walk(HOME)].find((file) => file.includes(id) && file.endsWith('session.v4.jsonl.zstd'));
+      if (found === undefined) throw new Error('not found');
+      const parsed = readLog(found);
+      return {
+        header: parsed.header,
+        inheritedEventCount: 0,
+        read: async () => ({ eventState: 'owned', events: parsed.events }),
+        close: async () => {},
+      };
+    },
+    reserveDeletion: async (id) => {
+      reservedIds.push(id);
+      if (id === a2OwnedId) {
+        const error = new Error(`session "${id}" is already owned by an active write handle`);
+        error.name = 'SessionAlreadyOwnedError';
+        throw error;
+      }
+      return {
+        sessionId: id,
+        delete: async () => {
+          if (id === a2FallbackId) throw new Error('simulated persistence delete failure');
+          deletedViaReservation.push(id);
+          fs.rmSync(path.join(HOME, 'sessions', 'work', id), { recursive: true, force: true });
+        },
+        release: async () => {
+          releasedIds.push(id);
+        },
+      };
+    },
+  };
+  plugin = await createPlugin(
+    { sessionPersistence: alpha2Persistence },
+    { fiber: { task: (fn) => { fiberTaskCount += 1; return Promise.resolve(fn()); } } },
+  );
+  await plugin.hook.flushArchive();
+  assert(reservedIds.includes(a2OkId) && reservedIds.includes(a2OwnedId) && reservedIds.includes(a2FallbackId),
+    'boot deletion calls reserveDeletion for all eligible candidates');
+  equal(deletedViaReservation, [a2OkId], 'a2OkId is deleted through reservation.delete()');
+  assert(releasedIds.includes(a2OkId) && releasedIds.includes(a2FallbackId), 'reservations are always released');
+  assert(!fs.existsSync(path.join(HOME, 'sessions', 'work', a2OkId)), 'persistence-deleted session directory is gone');
+  assert(!fs.existsSync(path.join(HOME, 'storages', 'session_projcache', 'sessions', `${a2OkId}.json`)), 'persistence boot deletion still removes projcache');
+  assert(typeof readState().children[a2OkId].deletedAt === 'string', 'persistence-deleted row records deletedAt');
+  assert(fs.existsSync(path.join(HOME, 'sessions', 'work', a2OwnedId)), 'SessionAlreadyOwnedError keeps session directory intact');
+  equal(readState().children[a2OwnedId].pendingDelete, true, 'SessionAlreadyOwnedError leaves row pendingDelete for next boot');
+  assert(!fs.existsSync(path.join(HOME, 'sessions', 'work', a2FallbackId)), 'non-ownership error falls back to direct file deletion');
+  assert(!fs.existsSync(path.join(HOME, 'storages', 'session_projcache', 'sessions', `${a2FallbackId}.json`)), 'fallback deletion removes projcache');
+  assert(typeof readState().children[a2FallbackId].deletedAt === 'string', 'fallback deletion records deletedAt');
+  assert(fiberTaskCount >= 1, 'ctx.fiber.task() tracks async boot deletion / state flushes when available');
 
   // K1: archive=0 disables archive and deletion.
   plugin.unload();

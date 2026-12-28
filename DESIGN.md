@@ -2,8 +2,8 @@
 
 **中文** · [English](https://github.com/Zaljun/dsh-side-chat/blob/main/DESIGN.en.md)
 
-- 版本：2.7.1
-- 日期：2026-12-24（2.7.1（DSH 0.4 兼容）；2.7.0 于 2026-12-13，2.6.0 于 2026-12-11）
+- 版本：2.7.2
+- 日期：2026-12-28（2.7.2（DSH `0.4.0-rc.1` 兼容修补，保持对 `0.4.0-alpha.1` / `0.4.0-alpha.2` 的兼容）；2.7.1 于 2026-12-24，2.7.0 于 2026-12-13，2.6.0 于 2026-12-11）
 - 范围：当前实现（仓库 https://github.com/Zaljun/dsh-side-chat）
 - 相关文档：[README.md](README.md)、[CHANGELOG.md](CHANGELOG.md)
 
@@ -376,8 +376,10 @@ P0：侧边对话默认只读。实现分三层，全部在 Host 侧，不依赖
 **2.0 显式编辑 opt-in**：默认仍只读；策略徽标是可点击按钮。开启时客户端先弹
 原生确认框，Host `POST /side-discussion/api/set-editable` 要求
 `confirmed: true`，随后 dispose 该 child 的 scoped `restrict`/`guard` 并把
-childId 加入 `editableChildren`，root guard 对该 child 放行；关闭时重新
-apply 只读限制。权限不持久化到磁盘，插件重载/DSH 重启后恢复默认只读。
+childId 加入 `editableChildren`，root guard 对该 child 放行工作区写工具
+（但共享团队任务板工具 `team_task_create` / `team_task_list` / `team_task_get` /
+`team_task_update` 在 root guard 中始终拒绝，避免侧聊及旧托管 `/start` 线程
+改写父会话任务板）；关闭时重新 apply 只读限制。权限不持久化到磁盘，插件重载/DSH 重启后恢复默认只读。
 刷新或关闭页面时，客户端在 `pagehide` 用 keepalive 请求撤销本次页面开启的
 授权（Host 删除 `editableChildren` 并重新施加只读）；该请求被浏览器丢弃时，
 重启仍会恢复只读。
@@ -437,9 +439,9 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 { "ok": false, "error": { "code": "string", "message": "string" } }
 ```
 
-- 模型选择（0.3 适配）：
-  - 目录：`ctx.get('modelController').catalog()`（0.3 的服务 `modelController`，namespace `models`）；
-    0.2 回退 `sessionController.modelCatalog()`。两者同形：
+- 模型选择（0.3/0.4 适配）：
+  - 目录：`ctx.get('modelController').catalog()`（0.3/0.4 的服务 `modelController`，namespace `models`）；
+    0.2 回退 `sessionController.modelCatalog()`（`/models` 与 `/status` 共用同一能力探测）。两者同形：
     `{ default, groups: [{ id, name, models: [{ id, name, reasoning }] }] }`，composer 直接渲染。
   - 切换：本插件自己 `agents.create()` / `agents.createFromData()` 创建的子级走 `agent.model.select()`（追加 durable
     `model/selection`）；subagent 管理器托管的子级走 `ctx.subagents.selectModelByUser()`（目录校验 +
@@ -453,12 +455,16 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 **生命周期**：每个侧聊在 Host 内存里有 `open` / `released` / `closing` / `closed` 四态。
 `presence` 由客户端在打开/关闭 tab 时上报（10 分钟 TTL，只作建议：别的窗口仍持有 tab 时不终止）；
 `close` 只作用于 tab 已关闭、无运行回合、无排队 handoff 的侧聊；保存成功会把源侧聊标记
-`savedAs` 并关闭。插件卸载或 `agent/disposed` / `session/disposed` 时清理所有 per-child 表
-（handle、restriction、readonly、editable、lastUsed、handoff 记录、lifecycle、presence）。
-不提供"关闭即删、自动找回"；关闭只代表释放内存与后续归档。
+`savedAs` 并关闭。插件卸载、`agent/disposed`、`session/disposed` 时清理 per-child 表；
+同时监听 `workspace/session-stop`（兼容 `0.4.0-alpha.2` 的 `{ sessionIds }` 与旧版
+`{ sessionId }`）与 `workspace/session-deleted({ sessionIds })`：停止事件在 `< 1.5s`
+预算内取消运行中的侧聊回合（不保留排队 inbox）并 `handle.dispose()`，避免宿主删除会话
+触发 `SessionAlreadyOwnedError` 或 3 秒释放超时；删除事件清理内存表并将状态行标记为
+`deleted`，不向已删日志发起无效归档。不提供"关闭即删、自动找回"；关闭只代表释放内存与后续归档。
 
 **状态登记**：`<DSH_HOME>/side-discussion/state.json` 是插件自有的 closed 登记，单一写者
-（串行队列 + tmp/fsync/rename）。每行记录 `parent` / `closedAt` / `savedAs` / `reason` /
+（串行队列 + tmp/fsync/rename；在支持 Cordis `ctx.fiber.task()` 的宿主上自动登记卸载
+刷盘保护）。每行记录 `parent` / `closedAt` / `savedAs` / `reason` /
 `pendingDelete` 等；启动时把 closed 行回灌为 `lifecycle=closed` + `savedAs`，并写
 `runtime/<pid>-<host>.json` 标记本进程存活。
 
@@ -467,10 +473,13 @@ create_goal / update_goal / office_* / MCP 自定义工具等。
 `meta.json`（parent/cut/title/model/ownSha256/adopted）、`manifest.json`（sha256/bytes）。
 归档失败标 `failed` 且不删源；`savedAs` 分支可读时标 `skipped-saved`。
 
-**启动回收**：下一次正常启动、Web 服务起来之前，只删除 `state=closed + pendingDelete +
+**启动回收**：下一次正常启动时，只删除 `state=closed + pendingDelete +
 verified archive`（或无保存源的分支）且无 live handle 的行：先重算 ownSha，过期转 `stale`；
-`ENOENT` 视为成功。随后异步重归档 pending/failed/stale。没有登记行的旧侧聊只作 `adopted`
-归档，不自动删除；归档页提供显式清理按钮（下一次启动生效）。
+在 `0.4.0-alpha.2+`（`sessionPersistence.capabilities().delete === true`）上通过
+`reserveDeletion()` + `reservation.delete()` 原子删除并即时触发搜索索引刷新（同时清理
+`session_projcache`；遇 `SessionAlreadyOwnedError` 则跳过等待下次启动，其他异常回退
+直接删除），旧宿主保持 Web 路由注册前的同步删除。随后异步重归档 pending/failed/stale。
+没有登记行的旧侧聊只作 `adopted` 归档，不自动删除；归档页提供显式清理按钮（下一次启动生效）。
 
 **归档页与路由**：`archive-list` / `archive-search` / `archive-read` / `archive-delete`；
 `archive-delete` 只做标记（closed → pendingDelete，adopted → deleteRequested），presence
@@ -480,7 +489,8 @@ adopted 清理与父会话链接。
 **离线 CLI**：`dsh-side-chat-prune`（`tools/prune-sidechats.cjs`）保留为运维逃生口：
 `--dry-run`（默认）/ `--apply` / `--yes` / `--force` / `--process-name` / `--backup-dir` /
 `--restore` / `--import` / `--mark-closed` / `--mark-closed-all`；live runtime marker 即使
-`--force` 也硬拒；跳过 archive-managed 行；完整备份含 sha256 manifest。
+`--force` 也硬拒；跳过 archive-managed 行；完整备份含 sha256 manifest；在 DSH
+`0.4.0-alpha.2+` 上离线删除的会话会在下一次启动时由 SQLite 搜索索引自动对账清理。
 
 ## 5. Client 设计
 
@@ -729,19 +739,23 @@ select: owner => owner.kind === 'user'
 
 - 引用复用宿主的选择交互，不另做按钮：`message-quotes` 插件在
   `conversation.chat.text-interaction` 注册 key `quote` 的「引用文本」浮层，
-  点击时调用当前 Session 的 `inputActions.insertQuote(text)`；
+  点击时调用当前 Session 的 `inputActions.insertQuote(text, summary?)`；
 - 自定义 composer 是 **contenteditable 行内编辑器**（2.5.0），挂载期间临时替换
-  `inputActions.insertQuote`：选区变成行内引用 chip（`“` 图标 + 蓝色正文 + 单行
-  省略，`×` 悬停出现），插到当前 caret（未聚焦时用保存的 Range，无 Range 时追加
-  到末尾），返回 true 让宿主按钮继续 `clearSelection()` / `dismiss()`；卸载时
-  恢复原方法。patch 按 Session 生效（每个 input shell 自有 actions），不影响
-  主会话或其他 side chat tab；
+  `inputActions.insertQuote` 并透传 `(quoted, summary)`：选区变成行内引用 chip
+  （`“` 图标 + 蓝色正文 + 单行省略，`×` 悬停出现；存在 `0.4.0-alpha.2` `QuoteSummary`
+  时行内展示 `label + body`，tooltip 展示 `title / detail / body`），插到当前 caret
+  （未聚焦时用保存的 Range，无 Range 时追加到末尾），返回 true 让宿主按钮继续
+  `clearSelection()` / `dismiss()`；卸载时恢复原方法。patch 按 Session 生效
+  （每个 input shell 自有 actions），不影响主会话或其他 side chat tab；
 - chip 与宿主 `QuotePreview` 同构：`span[data-sd-quote][contenteditable=false]`
-  + `span.sd-sidechat-quote-source`（`data-quote-preview-text`）；引用正文是纯
-  文本，不能在 chip 内编辑；Backspace 在 chip 边界整块删除；
-- 编辑器以 segments 持久化（`{v:2,segments}`，写入同一草稿键）：文本与 quote
-  交错、旧纯文本自动迁移、300ms 防抖、`pagehide` flush；上限 `MAX_QUOTES = 8`、
-  单条 `MAX_QUOTE_CHARS = 8000`、总量 `MAX_QUOTE_TOTAL_CHARS`；
+  + `span.sd-sidechat-quote-source`（`data-quote-preview-text`），并按需通过
+  `data-sd-quote-summary` 保留可选 `QuoteSummary`；引用正文是纯文本，不能在 chip 内
+  编辑；Backspace 在 chip 边界整块删除；
+- 编辑器以 segments 持久化（`{v:2,segments}`，每条 quote 可选携带 `summary`，写入同一
+  草稿键）：文本与 quote 交错、旧纯文本自动迁移、300ms 防抖、`pagehide` flush；上限
+  `MAX_QUOTES = 8`、单条 `MAX_QUOTE_CHARS = 8000`、总量 `MAX_QUOTE_TOTAL_CHARS`；
+  超出单条上限的截断会检测未闭合的代码围栏（```` ``` ```` / `~~~`）与展示数学块
+  （`$$`），在长度上限内自动补齐闭合标记，避免后续用户输入被吞入引用块；
 - 发送时按宿主 `serializeDraftPrompt` 的规则序列化：首尾文本 trim、quote 之间
   以 `\n\n` 分隔、每个 quote 逐行加 `> `（空行输出 `> `）、相邻 quote 不合并；
   每条以 `\n\n` 边界拼接后整体 trim，保证宿主渲染为独立原生引用块；

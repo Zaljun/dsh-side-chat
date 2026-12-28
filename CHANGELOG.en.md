@@ -4,6 +4,54 @@
 
 User-facing version changes. Incident retrospectives, verification records and internal design details are not part of this file; see `design/` in the repository for maintainer documentation.
 
+## 2.7.2 — 2026-12-28
+
+### Compatibility
+
+- **DSH `0.4.0-rc.1` adaptation (keeping full `0.4.0-alpha.1` / `0.4.0-alpha.2` / `0.3.x` / `0.2.2` compatibility)**:
+  `engines.dsh` stays `">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`, and the
+  range already covers `0.4.0-rc.1` and later 0.4.x; the
+  `localStorage['dsh.side-discussion.v1.children']` schema is completely unchanged.
+- **Permanent session deletion & stop coordination**: subscribe to `workspace/session-stop`
+  (accepting both `0.4.0-alpha.2` `{ sessionIds }` and legacy `{ sessionId }`) and
+  `workspace/session-deleted({ sessionIds })`. On stop, running side-chat turns are cancelled
+  without keeping queued inbox items and `handle.dispose()` settles within a `< 1.5s` budget
+  (below the host's 3 s release timeout), preventing `SessionAlreadyOwnedError` and release
+  timeouts during `WorkspaceRegistry.deleteSession`. On delete, in-memory maps are cleared and
+  state rows transition to `deleted` without enqueueing doomed archives against deleted logs.
+- **Persistence-backed startup reclamation**: boot deletion feature-detects
+  `sessionPersistence.capabilities().delete` and `reserveDeletion()` on `0.4.0-alpha.2+` for
+  atomic removal and immediate search-index flushing (while still cleaning `session_projcache`),
+  skips active-owned sessions on `SessionAlreadyOwnedError`, and falls back cleanly to direct
+  removal on older hosts or other errors.
+- **Unload flush guard**: feature-detects Cordis `ctx.fiber.task()` to protect short in-flight
+  `state.json`, archive and boot-deletion flushes during plugin unload, with a safe no-op
+  fallback on older Cordis builds.
+- **Verification note**: verified locally with syntax checks, all 8 smoke suites (extended with
+  `0.4.0-alpha.2` contract assertions), the public-docs gate and release checks, plus a live GUI
+  regression on DSH `0.4.0-rc.1`: 44/44 core GUI suite, 39 model/read-only/cold-recovery/UI
+  probe checks, 17 `QuoteSummary`/safe-clipping/`/status` GUI checks, stop-release (9/9),
+  boot reclamation (7/7 + 7/7), and permanent-deletion cleanup (8/8). See
+  `tests/RESULTS-2.7.2.md`. The prior `0.4.0-alpha.2` round also passed the same targeted group.
+
+### Fixed
+
+- **Markdown-safe quote clipping & `QuoteSummary` support**: hardened `insertQuote` 8,000-char
+  clipping so truncating inside an unclosed fenced code block (```` ``` ```` / `~~~`) or display
+  math block (`$$`) auto-closes it within the character cap instead of swallowing following user
+  input; updated the `inputActions.insertQuote` patch to forward `(quoted, summary)` and display
+  / persist `0.4.0-alpha.2` `QuoteSummary` (`{ label, title, detail?, body }`) in quote chips
+  and v2 drafts while keeping summary-less quotes unchanged.
+- **`/status` model availability check**: switched `statusThread` to `modelCatalogSource()`
+  (`modelController.catalog()` on 0.3/0.4 with `sessionController.modelCatalog()` fallback)
+  instead of checking only `sessionController.modelCatalog`.
+- **Agent-team task board isolation**: unconditionally deny `team_task_create`,
+  `team_task_list`, `team_task_get` and `team_task_update` in the root guard for all side-chat
+  agents (including editable threads and legacy managed `/start` threads) so side chats cannot
+  mutate the parent session's shared team task board.
+- Updated launcher description copy (`en`/`zh`) to remove the outdated "0.3 and later carry only
+  completed turns" claim.
+
 ## 2.7.1 — 2026-12-24
 
 ### Compatibility

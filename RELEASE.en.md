@@ -2,10 +2,36 @@
 
 [English](RELEASE.en.md) · [中文](RELEASE.md)
 
-Status (2026-12-24): **2.7.1 compatibility patch candidate, not yet published**.
-`package.json` is `@j3s5i3/dsh-side-chat@2.7.1`; `engines.dsh` is
-`">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`, adding DSH 0.4.0-alpha.1
-support. Evidence: [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md).
+Status (2026-12-28): **2.7.2 (DSH `0.4.0-rc.1` compatibility patch candidate, not yet published)**.
+`package.json` is `@j3s5i3/dsh-side-chat@2.7.2`; `engines.dsh` stays
+`">=0.2.2-rc.2 <0.3.0-0 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"`, which already covers
+`0.4.0-rc.1` while keeping compatibility with `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.3.x`, and `0.2.2`, with the
+`localStorage['dsh.side-discussion.v1.children']` schema unchanged.
+
+## 2.7.2 Release Gates (2026-12-28)
+
+| Check | Result |
+|---|---|
+| `node --check index.js client.js tools/prune-sidechats.cjs` | Passed |
+| 8 smoke suites (including new `0.4.0-alpha.2` stop/deleted events, `reserveDeletion`, `QuoteSummary`/fence-safe clipping, `/status`, and `team_task_*` isolation tests) | All green |
+| `node tools/release-check.cjs` / `check-public-docs.cjs` | OK (20 files, 2.7.2) / OK (14/14) |
+| `npm pack` | `j3s5i3-dsh-side-chat-2.7.2.tgz` (21 files, 2,189,042 B, 2,820,224 B unpacked; shasum `f80bcd13…`) |
+| Live DSH `0.4.0-rc.1` GUI `sidechat.e2e` (44 checks, isolated profile linked to the working tree) | **44/44** |
+| DSH `0.4.0-rc.1` `sidechat.e2e` after installing the tarball into a clean isolated profile | **44/44** (installed version 2.7.2, `engines.dsh` unchanged) |
+| DSH `0.4.0-rc.1` feature probes | model selector 10/10, applied model route 7/7, cold recovery 4/4, read-only/editable 7/7, display audit 11/11 |
+| DSH `0.4.0-rc.1` targeted regressions | `/status` + `QuoteSummary`/draft/reload/send + fence/math safe clipping 17/17; running side-chat stop release 9/9 (38ms); boot persistence reclamation 7/7 + 7/7; permanent deletion and `workspace/session-deleted` cleanup 8/8 |
+| Record | [tests/RESULTS-2.7.2.md](tests/RESULTS-2.7.2.md) |
+
+The previous 2.7.2 round (2026-12-26) also passed the 44-check GUI suite, the 39 feature-probe
+checks and the targeted regressions on DSH `0.4.0-alpha.2`; its evidence remains in `.tmp/dual/0402`
+and in the same results record.
+
+Previous candidate (2026-12-24): 2.7.1 passed the 44/44 GUI suite and feature probes on
+`0.4.0-alpha.1`, `0.3.0-rc.4`, `0.3.0-rc.2`, and `0.2.2-rc.2`. Evidence: [tests/RESULTS-2.7.1.md](tests/RESULTS-2.7.1.md).
+
+**2.7.2 publish steps (not executed)**: commit and tag `v2.7.2` → `npm publish --access public` →
+create the GitHub Release from [market/GITHUB-RELEASE-2.7.2.md](market/GITHUB-RELEASE-2.7.2.md) →
+update the marketplace entry as needed. This round did not publish npm, a tag, or a Release.
 
 ## 2.7.1 Release Gates (2026-12-24)
 
@@ -96,7 +122,7 @@ tarball asset) and market PR #22829 are in place; `compat/2.7.0-dsh-0.3` was fas
 - npm: `@j3s5i3/dsh-side-chat` (the bare name `dsh-side-chat` is taken by another project and cannot be used)
 - GitHub: `Zaljun/dsh-side-chat` (public; `main` and `v2.6.0` pushed)
 - License: MIT, attribution Zaljun
-- Version: **2.7.0** (package.json / README / DESIGN / CHANGELOG / RELEASE aligned; npm still serves 2.6.0)
+- Version: **2.7.2** (candidate; package.json / README / DESIGN / CHANGELOG / RELEASE aligned; npm's latest published version remains 2.7.0)
 - UI title stays "侧边对话 / Side chat"
 - Marketplace entry: `data/plugins/Zaljun__dsh-side-chat.yml`, name `Zaljun/dsh-side-chat`, category `session`
 
